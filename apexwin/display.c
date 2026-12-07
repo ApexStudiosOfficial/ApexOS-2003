@@ -20,8 +20,9 @@ static SHWINDOW KeepWindow;
 #define WHITE  RGB(255, 255, 255)
 #define SHADOW RGB(128, 128, 128)
 
-enum { P_BACK, P_SAVER, P_COLORS, P_SETTINGS, P_COUNT, P_PLUS };      /* Apex99: no Plus! tab */
-static PCSTR const TabNames[P_COUNT] = { "Background", "Screen Saver", "Colors", "Settings" };
+/* ApexOS 2003: XP's tabs - Themes first, then Desktop, Screen Saver, Appearance and Settings */
+enum { P_THEMES, P_BACK, P_SAVER, P_COLORS, P_SETTINGS, P_COUNT, P_PLUS };
+static PCSTR const TabNames[P_COUNT] = { "Themes", "Desktop", "Screen Saver", "Appearance", "Settings" };
 
 enum {
     DS_TAB = EL_FIRST,                      /* + page */
@@ -31,6 +32,8 @@ enum {
     DS_SCHEME, DS_ITEM, DS_SWATCH,          /* DS_SWATCH + colour */
     DS_DEPTH = EL_FIRST + 60, DS_AREA,
     DS_ANIM, DS_FOLLOW, DS_3D,
+    DS_THEME, DS_WINSTYLE, DS_XPSCHEME,     /* ApexOS 2003: Themes' theme, Appearance's "Windows and buttons" and "Color scheme" */
+    CMD_THEME = 700, CMD_WINSTYLE = 760, CMD_XPSCHEME = 770,
     CMD_RES = 100, CMD_DEPTH = 200, CMD_POS = 600, CMD_SAVER = 620, CMD_SCHEME = 640, CMD_ITEM = 680,
 };
 
@@ -337,6 +340,37 @@ static PCSTR AreaText(VOID)
     return b;
 }
 
+/* ------------------------------------------------------------ ApexOS 2003: Themes, and XP's Appearance */
+static RECT ThemeComboRect(RECT c) { RECT p = PageRect(c); return MakeRect(p.left + 12, p.top + 44, p.right - p.left - 24, 21); }
+static RECT WinStyleRect(RECT c) { RECT p = PageRect(c); return MakeRect(p.left + 12, p.top + 214, 220, 21); }
+static RECT XpSchemeRect(RECT c) { RECT p = PageRect(c); return MakeRect(p.left + 12, p.top + 264, 220, 21); }
+static BOOLEAN IsLunaTheme(ULONG t) { return t < SH_THEME_COUNT && ShThemes[t].Name && ShThemes[t].Style == STYLE_LUNA; }
+static ULONG FirstTheme(BOOLEAN Luna) { for (ULONG t = 0; t < SH_THEME_COUNT; t++) if (ShThemes[t].Name && ShThemeAllowed(t) && IsLunaTheme(t) == Luna) return t; return 0; }
+/* a little window, as the theme would draw it, on the preview screen */
+static VOID ThemeSample(PSURFACE s, RECT scr, ULONG t)
+{
+    const APX_THEME *th = &ShThemes[t];
+    RECT win = MakeRect(scr.left + 14, scr.top + 12, scr.right - scr.left - 28, scr.bottom - scr.top - 30);
+    BOOLEAN luna = th->Style == STYLE_LUNA;
+    ULONG tc = RGB(th->Tint[0], th->Tint[1], th->Tint[2]);
+    ULONG face = luna ? RGB(236, 233, 216) : RGB(th->Taskbar[0], th->Taskbar[1], th->Taskbar[2]);
+    GdiFillRect(s, win, face);
+    if (luna) {
+        GdiRoundRect(s, MakeRect(win.left, win.top, win.right - win.left, 14), 4, ShMix(tc, RGB(255, 255, 255), 60), ShMix(tc, RGB(0, 0, 0), 30));
+        GdiRoundFrame(s, MakeRect(win.left - 1, win.top, win.right - win.left + 2, win.bottom - win.top + 1), 4, ShMix(tc, RGB(0, 0, 0), 40));
+        GdiRoundRect(s, MakeRect(win.right - 12, win.top + 2, 10, 10), 2, RGB(240, 120, 90), RGB(200, 60, 40));
+    } else {
+        GdiGradientRect(s, MakeRect(win.left, win.top, win.right - win.left, 12), tc, tc);
+        Cl99Edge(s, win, WHITE, SHADOW);
+    }
+    FontDraw(s, Apxw.FontSmall, win.left + 5, win.top + 11, "Active Window", WHITE);
+    RECT tb = MakeRect(scr.left, scr.bottom - 10, scr.right - scr.left, 10);
+    if (luna) {
+        GdiGradientRect(s, tb, ShMix(tc, RGB(255, 255, 255), 40), tc);
+        GdiRoundRect(s, MakeRect(tb.left, tb.top, 26, 10), 4, RGB(110, 200, 90), RGB(40, 140, 30));
+    } else { GdiFillRect(s, tb, face); GdiFillRect(s, MakeRect(tb.left, tb.top, tb.right - tb.left, 1), WHITE); }
+}
+
 static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
 {
     GdiFillRect(s, c, FACE);
@@ -346,6 +380,19 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     CHAR b[160];
 
     switch (Page) {
+    case P_THEMES: {
+        ShDrawWrapped(s, Apxw.FontUi, p.left + 12, p.top + 20, p.right - p.left - 24,
+                      "A theme is a background plus a set of sounds, icons, and other elements to help you personalize your computer.", BLACK, 2);
+        FontDraw(s, Apxw.FontUi, p.left + 12, p.top + 40, "Theme:", BLACK);
+        RECT tr = ThemeComboRect(c);
+        tr.top += 4; tr.bottom += 4;
+        Cl99Combo(s, tr, ShThemes[ShSettings.Theme].Name, TRUE);
+        FontDraw(s, Apxw.FontUi, p.left + 12, p.top + 92, "Sample:", BLACK);
+        RECT scr = Cl99Monitor(s, cx, p.top + 100);
+        DrawScreenPreview(s, scr);
+        ThemeSample(s, scr, ShSettings.Theme);
+        break;
+    }
     case P_BACK: {
         DrawScreenPreview(s, Cl99Monitor(s, cx, p.top + 14));
         FontDraw(s, Apxw.FontUi, p.left + 12, p.top + 182, "Select a background picture to use as Wallpaper:", BLACK);
@@ -384,7 +431,20 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
                       BLACK, 3);
         break;
     }
-    case P_COLORS: {
+    case P_COLORS: if (ShStyle == STYLE_LUNA) {             /* XP's Appearance: the style and its colour scheme */
+        RECT scr = Cl99Monitor(s, cx, p.top + 14);
+        DrawScreenPreview(s, scr);
+        ThemeSample(s, scr, ShSettings.Theme);
+        FontDraw(s, Apxw.FontUi, p.left + 12, p.top + 206, "Windows and buttons:", BLACK);
+        Cl99Combo(s, WinStyleRect(c), "Windows XP style", TRUE);
+        FontDraw(s, Apxw.FontUi, p.left + 12, p.top + 256, "Color scheme:", BLACK);
+        Cl99Combo(s, XpSchemeRect(c), !strcmp(ShThemes[ShSettings.Theme].Name, "Blue") ? "Default (blue)" : ShThemes[ShSettings.Theme].Name, TRUE);
+        break;
+    } else {
+        if (Page == P_COLORS) {
+        RECT sr0 = WinStyleRect(c);
+        (void)sr0;
+        }
         DrawLook(s, LookRect(c));
         RECT sr = SchemeRect(c);
         FontDraw(s, Apxw.FontUi, sr.left, sr.top - 6, "Scheme:", BLACK);
@@ -401,6 +461,9 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
             Cl99Sunken(s, r, Palette[i]);
             if ((Palette[i] & 0xFFFFFF) == (ItemColor(Item) & 0xFFFFFF)) Cl99Edge(s, InflateRectR(r, 2), BLACK, BLACK);
         }
+        /* back to XP's look */
+        RECT ws = MakeRect(p.left + 12, p.bottom - 30, 220, 21);
+        Cl99Button(s, ws, "Windows XP style...", w->Pressed == DS_WINSTYLE, FALSE, TRUE);
         break;
     }
     case P_SETTINGS: {
@@ -465,6 +528,9 @@ static int HitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
     for (int i = 0; i < P_COUNT; i++) if (PtInRect(&tabs[i], x, y)) return DS_TAB + i;
     for (int id = DS_OK; id <= DS_APPLY; id++) { r = Button(c, id); if (PtInRect(&r, x, y)) return id; }
     switch (Page) {
+    case P_THEMES:
+        r = ThemeComboRect(c); r.top += 4; r.bottom += 4; if (PtInRect(&r, x, y)) return DS_THEME;
+        break;
     case P_BACK:
         r = WallListRect(c); if (PtInRect(&r, x, y)) return DS_WALLLIST;
         r = BrowseRect(c); if (PtInRect(&r, x, y)) return DS_BROWSE;
@@ -477,6 +543,12 @@ static int HitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
         if (PtInRect(&r, x, y)) return y < (r.top + r.bottom) / 2 ? DS_WAITUP : DS_WAITDOWN;
         break;
     case P_COLORS:
+        if (ShStyle == STYLE_LUNA) {
+            r = WinStyleRect(c); if (PtInRect(&r, x, y)) return DS_WINSTYLE;
+            r = XpSchemeRect(c); if (PtInRect(&r, x, y)) return DS_XPSCHEME;
+            break;
+        }
+        { RECT p0 = PageRect(c); r = MakeRect(p0.left + 12, p0.bottom - 30, 220, 21); if (PtInRect(&r, x, y)) return DS_WINSTYLE; }
         r = SchemeRect(c); if (PtInRect(&r, x, y)) return DS_SCHEME;
         r = ItemRect(c); if (PtInRect(&r, x, y)) return DS_ITEM;
         for (int i = 0; i < 20; i++) { r = SwatchRect(c, i); if (PtInRect(&r, x, y)) return DS_SWATCH + i; }
@@ -662,6 +734,25 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
         Combo(w, m, 5, DepthRect(c));
     } else if (id == DS_AREA && (Modes.CanChange || Modes.AtStartup) && Modes.Count)
         Pending = Cl99SliderPos(AreaRect(c), x, Modes.Count - 1);
+    else if (id == DS_THEME) {
+        int n = 0;
+        for (ULONG t = 0; t < SH_THEME_COUNT && n < 24; t++)
+            if (ShThemes[t].Name && ShThemeAllowed(t)) m[n++] = (SH_MENU_ITEM){ ShThemes[t].Name, CMD_THEME + (int)t, FALSE, ShSettings.Theme == t, .Radio = TRUE };
+        RECT tr = ThemeComboRect(c); tr.top += 4; tr.bottom += 4;
+        Combo(w, m, (ULONG)n, tr);
+    } else if (id == DS_WINSTYLE) {
+        if (ShStyle != STYLE_LUNA) { ShApplyThemeEx(FirstTheme(TRUE)); }
+        else {
+            m[0] = (SH_MENU_ITEM){ "Windows XP style", CMD_WINSTYLE, FALSE, TRUE, .Radio = TRUE };
+            m[1] = (SH_MENU_ITEM){ "Windows Classic style", CMD_WINSTYLE + 1, FALSE, FALSE, .Radio = TRUE };
+            Combo(w, m, 2, WinStyleRect(c));
+        }
+    } else if (id == DS_XPSCHEME) {
+        int n = 0;
+        for (ULONG t = 0; t < SH_THEME_COUNT && n < 8; t++)
+            if (IsLunaTheme(t) && ShThemeAllowed(t)) m[n++] = (SH_MENU_ITEM){ !strcmp(ShThemes[t].Name, "Blue") ? "Default (blue)" : ShThemes[t].Name, CMD_XPSCHEME + (int)t, FALSE, ShSettings.Theme == t, .Radio = TRUE };
+        Combo(w, m, (ULONG)n, XpSchemeRect(c));
+    }
     else if (id == DS_ANIM) { ShAnimations = !ShAnimations; ShSaveSettings(); }
     else if (id == DS_FOLLOW && ShProductInstalled("Apex Guest Additions")) { ShAutoResize = !ShAutoResize; ShSaveSettings(); }
     else if (id == DS_3D) Toggle3d(w);
@@ -685,6 +776,9 @@ static VOID Menu(PSHWINDOW w, int Cmd)
     else if (Cmd >= CMD_SAVER && Cmd < CMD_SAVER + SS_COUNT) { ShSaverKind = (ULONG)(Cmd - CMD_SAVER); Dirty = TRUE; }
     else if (Cmd >= CMD_SCHEME && Cmd < CMD_SCHEME + SCHEME_COUNT) PickScheme(Cmd - CMD_SCHEME);
     else if (Cmd >= CMD_ITEM && Cmd < CMD_ITEM + IT_COUNT) Item = Cmd - CMD_ITEM;
+    else if (Cmd >= CMD_THEME && Cmd < CMD_THEME + SH_THEME_COUNT && Cmd - CMD_THEME < 60) ShApplyThemeEx((ULONG)(Cmd - CMD_THEME));
+    else if (Cmd == CMD_WINSTYLE + 1) ShApplyThemeEx(FirstTheme(FALSE));          /* Windows Classic style: Classic Y2K */
+    else if (Cmd >= CMD_XPSCHEME && Cmd < CMD_XPSCHEME + SH_THEME_COUNT && Cmd - CMD_XPSCHEME < 40) ShApplyThemeEx((ULONG)(Cmd - CMD_XPSCHEME));
     ShInvalidateWindow(w);
 }
 

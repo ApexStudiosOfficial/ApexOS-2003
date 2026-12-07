@@ -159,7 +159,7 @@ typedef struct _SH_SETTINGS {
     ULONG DeskIcons;            /* DESKICON_* shown on the desktop (Milestone 32) */
 } SH_SETTINGS;
 enum { DESKICON_COMPUTER = 1, DESKICON_USER = 2, DESKICON_EXPLORER = 4, DESKICON_GARBAGE = 8,
-       DESKICON_DEFAULT = DESKICON_COMPUTER | DESKICON_GARBAGE };
+       DESKICON_DEFAULT = DESKICON_GARBAGE };      /* ApexOS 2003: XP's clean desktop, just the Garbage Bin */
 VOID ShSetDesktopIcons(ULONG Icons);   /* DESKICON_* bits: shows them, and saves the choice */
 extern SH_SETTINGS ShSettings;
 
@@ -259,6 +259,7 @@ BOOLEAN ShLaunch(PCSTR Command);
 VOID    ShRunOnDesktop(VOID (*Fn)(PVOID), PVOID Ctx);   /* runs Fn on the desktop thread (now, or soon) */
 BOOLEAN ExplorerFolderAt(LONG X, LONG Y, PWCHAR Out, ULONG Chars);   /* the folder window under a point */
 VOID    ShNotify(PCSTR Title, PCSTR Text);           /* a balloon over the notification area */
+VOID    ShNotifyAction(PCSTR Title, PCSTR Text, PCSTR Action);   /* ...that runs Action (ShLaunch) when it's clicked */
 VOID    ShProgramsChanged(VOID);                  /* shell.c: the recent list changed */
 
 /* the Start menu (startmenu.c); shell.c opens and closes it */
@@ -512,6 +513,14 @@ BOOLEAN  ShIsAudioFileName(PCWSTR Name);
 extern SHWINDOW SolitaireWindow;
 extern SHWINDOW FreeCellWindow, MahjongWindow, WarWindow;   /* Apex99 (games99.c) */
 VOID Games99Initialize(VOID);
+/* ApexOS 2003 (xpextras.c): Apex Update, Security Center, Help and Support, the Tour */
+extern SHWINDOW ApexUpdateWindow, SecurityCenterWindow, HelpCenterWindow, TourWindow;
+VOID XpExtrasInitialize(VOID);
+VOID XpAfterLogon(VOID);
+BOOLEAN XpInternetTest(VOID);
+VOID XpStartUpdateScan(VOID);
+LONG XpUpdateState(VOID);
+BOOLEAN XpAutoUpdatesOn(VOID);
 extern SHWINDOW MailWindow;                  /* Apex99: Apex Mail (mail99.c) */
 VOID MailInitialize(VOID);
 extern SHWINDOW DeviceManagerWindow, KeyboardPropsWindow, AddHardwareWindow;   /* Apex99 (devmgr99.c) */

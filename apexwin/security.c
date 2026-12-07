@@ -65,6 +65,7 @@ static BOOLEAN SecReady;
 static FAST_MUTEX SecLock;
 
 static BOOLEAN RealTime = TRUE, DetectPua = TRUE;
+BOOLEAN SecRealTimeOn(VOID) { return RealTime; }       /* ApexOS 2003: Security Center asks */
 static WCHAR Excl[MAX_EXCL][260];
 static ULONG ExclCount;
 static LARGE_INTEGER LastScan;

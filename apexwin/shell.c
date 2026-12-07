@@ -1167,7 +1167,7 @@ static LONG TrayLeft(VOID)
 }
 
 /* balloon notifications (Shell_NotifyIcon's NIF_INFO) above the notification area */
-static struct { BOOLEAN Open; CHAR Title[64]; CHAR Text[256]; ULONGLONG Until; } Balloon;
+static struct { BOOLEAN Open; CHAR Title[64]; CHAR Text[256]; ULONGLONG Until; CHAR Action[64]; } Balloon;   /* Action: run when clicked (ApexOS 2003) */
 static RECT BalloonRect(VOID)
 {
     RECT tb = TaskbarRect();
@@ -1175,8 +1175,11 @@ static RECT BalloonRect(VOID)
     LONG x = W - w - 12;
     return ShTaskbar.Top ? MakeRect(x, tb.bottom + 8, w, h) : MakeRect(x, tb.top - h - 8, w, h);
 }
-VOID ShNotify(PCSTR Title, PCSTR Text)
+VOID ShNotify(PCSTR Title, PCSTR Text) { ShNotifyAction(Title, Text, NULL); }
+VOID ShNotifyAction(PCSTR Title, PCSTR Text, PCSTR Action)
 {
+    strncpy(Balloon.Action, Action ? Action : "", sizeof(Balloon.Action) - 1);
+    Balloon.Action[sizeof(Balloon.Action) - 1] = 0;
     ShAcAddNote(Title, Text);                    /* kept for the notification panel (Milestone 27) */
     if (ShFocusAssist) return;                   /* Focus: collected quietly */
     if (Balloon.Open) ShInvalidate(InflateRectR(BalloonRect(), 8));
@@ -3350,8 +3353,8 @@ static VOID ReloadDesktop(VOID)
     memset(Desk, 0, sizeof(DESK_ITEM) * 5);
     if (ShSettings.DeskIcons & DESKICON_COMPUTER) {
         Desk[DeskCount].Kind = DK_COMPUTER;
-        wcscpy(Desk[DeskCount].Name, L"Computer");
-        strcpy(Desk[DeskCount++].Utf8, "Computer");
+        wcscpy(Desk[DeskCount].Name, L"My Computer");
+        strcpy(Desk[DeskCount++].Utf8, "My Computer");
     }
     WCHAR home[260];
     if ((ShSettings.DeskIcons & DESKICON_USER) && ShGetUserFolder(NULL, home, ARRAYSIZE(home), FALSE)) {
@@ -3641,7 +3644,7 @@ static VOID DesktopCommand(int Cmd)
         break;
     case DESK_MUTE: ShSetMute(!ShGetMute()); ShVolumeChanged(); ShSaveSettings(); break;
     case DESK_SHOWDESK: ShowDesktop(); break;
-    case DESK_RESOLUTION: DisplayOpenAt(3); break;
+    case DESK_RESOLUTION: DisplayOpenAt(4); break;
     case DESK_TASKMGR: ShOpenWindow(&TaskManagerWindow); break;
     case SM_CMD_SHUTDOWN: case SM_CMD_RESTART: case SM_CMD_LOGOFF: case SM_CMD_LOCK: case SM_CMD_SWITCH: ShPowerCommand(Cmd); break;
     case SM_CMD_OPEN: case SM_CMD_RUNAS: case SM_CMD_SHORTCUT: case SM_CMD_ACCOUNT: case SM_CMD_PIN: case SM_CMD_UNPIN: SmCommand(Cmd); break;
@@ -3713,7 +3716,7 @@ static VOID DesktopContextMenu(int Icon, LONG x, LONG y)
     view[4] = (SH_MENU_ITEM){ "Auto arrange icons", DESK_AUTOARRANGE, FALSE, ShSettings.DeskAutoArrange };
     view[5] = (SH_MENU_ITEM){ "Show desktop icons", DESK_SHOWICONS, FALSE, !ShSettings.DeskHideIcons };
     view[6] = (SH_MENU_ITEM){ NULL, 0 };                  /* which icons (Milestone 32) */
-    static const PCSTR deskIcons[4] = { "Computer", "User folder", "File Explorer", "Garbage Bin" };
+    static const PCSTR deskIcons[4] = { "My Computer", "My Documents", "File Explorer", "Garbage Bin" };
     for (int k = 0; k < 4; k++) view[7 + k] = (SH_MENU_ITEM){ deskIcons[k], DESK_DESKICON + k, FALSE, (ShSettings.DeskIcons >> k) & 1 };
     static const PCSTR sorts[] = { "Name", "Size", "Item type", "Date modified" };
     for (ULONG i = 0; i < 4; i++)
@@ -4117,7 +4120,7 @@ static VOID ActivateHit(HIT h, BOOLEAN Dbl, LONG x, LONG y)
     case HP_PREVIEW: PreviewClick(h.Element); break;
     case HP_SNAPLAYOUT: SnapLayoutClick(h.Element); break;
     case HP_APPTRAY: AppTrayMouse(h.Element, Dbl ? 0x203 /* WM_LBUTTONDBLCLK */ : 0x202 /* WM_LBUTTONUP */); break;
-    case HP_BALLOON: CloseBalloon(); break;
+    case HP_BALLOON: { CHAR a[64]; strcpy(a, Balloon.Action); CloseBalloon(); if (a[0] && x < BalloonRect().right - 26) ShLaunch(a); break; }   /* XP: clicking the balloon does its thing */
     case HP_VOLUME:
         if (h.Element == 2) { ShSetMute(!ShGetMute()); ShVolumeChanged(); ShSaveSettings(); if (!ShGetMute()) ShDing(); }
         break;
@@ -5257,6 +5260,7 @@ VOID ShLogonFinished(int Account)
     LogonSpin(400);
     ApplyUserSettings();
     ShPlaySound(SND_LOGON);                       /* the user's scheme (the startup sound played at boot) */
+    XpAfterLogon();                               /* ApexOS 2003: the first time, a balloon offers the Tour */
     ULONGLONG spent = ShTicks() - t0;
     LogonSpin(spent < 1300 ? (ULONG)(1300 - spent) : 200);
     RenderRegion(MakeRect(0, 0, W, H));
@@ -5593,6 +5597,7 @@ VOID DesktopThread(PVOID Context)
     PaintInitialize();
     SolitaireInitialize();
     Games99Initialize();                         /* Apex99: FreeCell, Mahjong, War */
+    XpExtrasInitialize();                        /* ApexOS 2003: Apex Update, Security Center, Help and Support, the Tour */
     MailInitialize();                            /* Apex99: Apex Mail */
     HardwareInitialize();
     FontViewInitialize();

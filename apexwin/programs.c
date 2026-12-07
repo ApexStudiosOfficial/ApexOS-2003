@@ -13,9 +13,9 @@ static VOID OpenLiveSetup(VOID) { ShRunProgramFile(L"\\SystemRoot\\EXTRAS\\LIVE\
 static VOID OpenNetChooser(VOID) { ShShowNetworkChooser(); }                          /* Milestone 25 */
 static VOID OpenDiskMgmt(VOID) { AdminToolsShow(0); }
 static VOID OpenEventViewer(VOID) { AdminToolsShow(1); }
-static VOID OpenDisplayBack(VOID) { DisplayOpenAt(0); }             /* Apex99: Display Properties, Apex97's */
-static VOID OpenDisplayColors(VOID) { DisplayOpenAt(2); }
-static VOID OpenDisplaySaver(VOID) { DisplayOpenAt(1); }
+static VOID OpenDisplayBack(VOID) { DisplayOpenAt(1); }             /* Apex99: Display Properties, Apex97's */
+static VOID OpenDisplayColors(VOID) { DisplayOpenAt(3); }
+static VOID OpenDisplaySaver(VOID) { DisplayOpenAt(2); }
 
 static const SH_PROGRAM BuiltIn[] = {
     /* first of the Explorer windows' programs, so they all sit on its taskbar button, like Windows 7's */
@@ -33,6 +33,10 @@ static const SH_PROGRAM BuiltIn[] = {
     { "Command Prompt", "cmd.exe", "Type commands: dir, cd, copy, type...", &ShIcons.Cmd, &CmdWindow, NULL, PC_ACCESSORIES, FALSE },
     { "Solitaire", "sol.exe", "Klondike: build each suit from Ace to King", &ShIcons.Cards, &SolitaireWindow, NULL, PC_GAMES, FALSE },
     { "FreeCell", "freecell.exe", "Move every card home, with four free cells to help", &ShIcons.Cards, &FreeCellWindow, NULL, PC_GAMES, FALSE },
+    { "Apex Update", "wuapp.exe", "Get the latest updates for ApexOS 2003", &ShIcons.Network, &ApexUpdateWindow, NULL, PC_MAIN, FALSE },
+    { "Help and Support", "helpctr.exe", "Help topics, tasks and articles about ApexOS 2003", &ShIcons.MbQuestion, &HelpCenterWindow, NULL, PC_ACCESSORIES, FALSE },
+    { "Tour ApexOS 2003", "tourstart.exe", "A quick look at what's new in ApexOS 2003", &ShIcons.Pc, &TourWindow, NULL, PC_ACCESSORIES, FALSE },
+    { "Security Center", "wscui.cpl", "The firewall, Automatic Updates and virus protection at a glance", &ShIcons.Shield, &SecurityCenterWindow, NULL, PC_CONTROL, FALSE },
     { "3D Pinball", "pinball.exe", "3D Pinball for Windows - Space Cadet (needs the game files from Windows XP)", &ShIcons.Pinball, &PinballWindow, NULL, PC_GAMES, FALSE },
     { "Mahjong", "mahjong.exe", "Take the tiles off in matching pairs", &ShIcons.Cards, &MahjongWindow, NULL, PC_GAMES, FALSE },
     { "War", "war.exe", "The card game: the higher card takes both", &ShIcons.Cards, &WarWindow, NULL, PC_GAMES, FALSE },
