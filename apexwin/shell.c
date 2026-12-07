@@ -343,7 +343,7 @@ VOID ShFormatTime(PCHAR Out, ULONG Size, LARGE_INTEGER Time)
 ULONG ShIconSet;
 const PCSTR ShIconSetNames[ICONSET_COUNT] = { "Match the theme", "Fluent (Windows 11)", "Metro Classic (Windows 8)", "Metro 2015 (Windows 10)",
                                               "Aero (Windows Vista/7)", "Kid's Toy (Windows XP)", "Classic (Windows 9x)" };
-static PCWSTR const IconSetDirs[ICONSET_COUNT] = { NULL, NULL, L"M8", L"M10", L"AERO", L"LUNA", L"CLASSIC" };
+static PCWSTR const IconSetDirs[ICONSET_COUNT] = { NULL, NULL, L"M8", L"M10", L"AERO", NULL, L"CLASSIC" };   /* (ApexOS 2003: Kid's Toy's are the base icons, XP's style) */
 ULONG ShEffectiveIconSet(VOID)
 {
     if (ShIconSet && ShIconSet < ICONSET_COUNT) return ShIconSet;
@@ -471,7 +471,7 @@ static VOID ShRefreshIcons(VOID)
     if (!ShIcons.Folder) return;                         /* not loaded yet (early in start-up) */
     ULONG set = ShEffectiveIconSet();
     if (set == ICONSET_MATCH) set = ICONSET_FLUENT;
-    if (set == ICONSET_CLASSIC && ShColorDepth <= 16) set = ICONSET_LUNA;     /* (Apex99: the 16-colour icons' own slot) */
+    if (set == ICONSET_CLASSIC && ShColorDepth <= 16) set = ICONSET_METRO8;       /* (the 16-colour W2K icons' own slot; ApexOS 2003 has no Metro) */
     if (IconsShown == (ULONG)-1) { IconsShown = set == ICONSET_FLUENT ? set : ICONSET_FLUENT; memcpy(IconCache[ICONSET_FLUENT], &ShIcons, sizeof(ShIcons)); }
     if (set == IconsShown) return;
     PAPXIMAGE old[ICON_SLOTS];

@@ -1455,11 +1455,21 @@ def make_icons(root):
              # Apex99: the applets that had none of their own
              ('KEYBD', 'KEYB16'), ('FONTS', 'FONTS16'), ('PRINTER', 'PRNT16'), ('GAMECTL', 'GAME16'), ('HARDWR', 'HARD16'),
              ('MAIL', 'MAIL16'), ('THEMES', 'THEM16'), ('SYSTEM', 'SYST16'), ('FOLDOPT', 'FOPT16')]
+    # ApexOS 2003: the base icons are XP's style (xpicons.py, Kid's Toy's); the W2K sets (Classic Y2K's) are
+    # still Apex99's drawings (w2kicons.py)
+    import xpicons
+    def both(name, size, leaf):
+        out = os.path.join(root, leaf + '.AIM')
+        iconsets.write_variants(w2kicons.draw(name, size), size, out, save_apxi)
+        global ICON_SETS
+        ICON_SETS = False
+        _finish_icon(xpicons.draw(name, size), size, out)
+        ICON_SETS = True
     for big, small in pairs:
-        _finish_icon(w2kicons.draw(big, 48), 48, os.path.join(root, big + '.AIM'))
-        _finish_icon(w2kicons.draw(big, 16), 16, os.path.join(root, small + '.AIM'))
+        both(big, 48, big)
+        both(big, 16, small)
     for name in ('MBERROR', 'MBWARN', 'MBINFO', 'MBQUEST'):
-        _finish_icon(w2kicons.draw(name, 32), 32, os.path.join(root, name + '.AIM'))
+        both(name, 32, name)
     iconsets.NATIVE = False
 
 
