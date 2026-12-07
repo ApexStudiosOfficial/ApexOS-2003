@@ -23,10 +23,11 @@
 #define MAX_RECENT  8
 #define MAX_ROWS    24
 
-enum { ROW_PROGRAM, ROW_FOLDER, ROW_HEADER, ROW_EMPTY };
+enum { ROW_PROGRAM, ROW_FOLDER, ROW_HEADER, ROW_EMPTY, ROW_PINNED, ROW_SEP };   /* (PINNED, SEP: XP's Internet and E-mail at the top) */
 typedef struct { UCHAR Kind; UCHAR Indent; SHORT Index; RECT Rect; } SM_ROW;
 
-typedef enum { LK_USER, LK_DOCS, LK_PICS, LK_SEP1, LK_COMPUTER, LK_SEP2, LK_CPANEL, LK_TASKMGR, LK_SEP3, LK_RUN, LK_COUNT } LINK;
+/* ApexOS 2003: XP's right column */
+typedef enum { LK_USER, LK_DOCS, LK_PICS, LK_MUSIC, LK_SEP1, LK_COMPUTER, LK_NETWORK, LK_SEP2, LK_CPANEL, LK_PRINTERS, LK_SEP3, LK_HELP, LK_SEARCHLK, LK_RUN, LK_COUNT } LINK;
 
 ULONG ShUserPictureIndex = 1;
 
@@ -207,8 +208,22 @@ static VOID BuildRows(RECT m)
         }
     } else {
         SHORT recent[MAX_RECENT];
-        int n = SmRecent(recent, MAX_RECENT);
-        for (int i = 0; i < n; i++) AddRow(ROW_PROGRAM, 0, recent[i], &y, ROW_RECENT, l);
+        int max = MAX_RECENT;
+        if (ShStyle == STYLE_LUNA) {                 /* XP: Internet and E-mail pinned at the top */
+            static const PCSTR pins[2] = { "iexplore.exe", "apexmail.exe" };
+            int added = 0;
+            for (int k = 0; k < 2; k++) {
+                const SH_PROGRAM *pp = ShFindProgram(pins[k]);
+                if (pp && ShProgramAvailable(pp)) { AddRow(ROW_PINNED, 0, (SHORT)(pp - ShPrograms), &y, ROW_RECENT + 4, l); added++; }
+            }
+            if (added) AddRow(ROW_SEP, 0, 0, &y, 9, l);
+            max = MAX_RECENT - 2;
+        }
+        int n = SmRecent(recent, max);
+        for (int i = 0; i < n; i++) {
+            if (ShStyle == STYLE_LUNA && (!_stricmp(ShPrograms[recent[i]].Exe, "iexplore.exe") || !_stricmp(ShPrograms[recent[i]].Exe, "apexmail.exe"))) continue;
+            AddRow(ROW_PROGRAM, 0, recent[i], &y, ROW_RECENT, l);
+        }
     }
     Total = Virtual;
     if (!AllPrograms || Search.Len) { Top = 0; break; }
@@ -218,13 +233,14 @@ static VOID BuildRows(RECT m)
     if (Sel >= RowCount) Sel = RowCount - 1;
 }
 
-static BOOLEAN Selectable(int i) { return i >= 0 && i < RowCount && (Rows[i].Kind == ROW_PROGRAM || Rows[i].Kind == ROW_FOLDER); }
+static BOOLEAN Selectable(int i) { return i >= 0 && i < RowCount && (Rows[i].Kind == ROW_PROGRAM || Rows[i].Kind == ROW_FOLDER || Rows[i].Kind == ROW_PINNED); }
 
 /* ------------------------------------------------------------ the right column */
 static const struct { PCSTR Text; PAPXIMAGE *Icon; } Links[LK_COUNT] = {
-    { NULL, NULL }, { "Documents", &ShIcons.Folder }, { "Pictures", &ShIcons.Picture }, { NULL, NULL },
-    { "Computer", &ShIcons.Pc }, { NULL, NULL }, { "Control Panel", &ShIcons.CPanel }, { "Task Manager", &ShIcons.TaskMgr },
-    { NULL, NULL }, { "Run...", &ShIcons.Cmd },
+    { NULL, NULL }, { "My Documents", &ShIcons.FDocuments }, { "My Pictures", &ShIcons.FPictures }, { "My Music", &ShIcons.FMusic }, { NULL, NULL },
+    { "My Computer", &ShIcons.Pc }, { "My Network Places", &ShIcons.Network }, { NULL, NULL },
+    { "Control Panel", &ShIcons.CPanel }, { "Printers and Faxes", &ShIcons.Printer }, { NULL, NULL },
+    { "Help and Support", &ShIcons.MbQuestion }, { "Search", &ShIcons.Folder }, { "Run...", &ShIcons.Cmd },
 };
 static BOOLEAN IsSep(int i) { return i == LK_SEP1 || i == LK_SEP2 || i == LK_SEP3; }
 
@@ -253,13 +269,23 @@ static RECT LinkRect(RECT m, int i)
     return MakeRect(r.left, y, r.right - r.left, IsSep(i) ? LINK_SEP : LINK_H - 2);
 }
 
-static RECT SearchRect(RECT m) { RECT l = LeftPane(m); return MakeRect(l.left + 6, m.bottom - BOTTOM_H + 10, l.right - l.left - 12, 28); }
-static RECT ShutRect(RECT m) { RECT r = RightCol(m); return MakeRect(r.left + 8, m.bottom - BOTTOM_H + 10, 96, 28); }
-static RECT ArrowRect(RECT m) { RECT s = ShutRect(m); return MakeRect(s.right, s.top, 24, 28); }
+static RECT SearchRect(RECT m) { if (ShStyle == STYLE_LUNA) return MakeRect(0, 0, 0, 0); RECT l = LeftPane(m); return MakeRect(l.left + 6, m.bottom - BOTTOM_H + 10, l.right - l.left - 12, 28); }
+/* XP's footer: Log Off and Turn Off Computer, at the right; others: Shut down and its arrow */
+static RECT ShutRect(RECT m)
+{
+    if (ShStyle == STYLE_LUNA) return MakeRect(m.right - 8 - FontMeasure(Apxw.FontUi, "Turn Off Computer") - 36, m.bottom - BOTTOM_H + 8, FontMeasure(Apxw.FontUi, "Turn Off Computer") + 34, 32);
+    RECT r = RightCol(m); return MakeRect(r.left + 8, m.bottom - BOTTOM_H + 10, 96, 28);
+}
+static RECT ArrowRect(RECT m)
+{
+    RECT s = ShutRect(m);
+    if (ShStyle == STYLE_LUNA) return MakeRect(s.left - 12 - FontMeasure(Apxw.FontUi, "Log Off") - 34, s.top, FontMeasure(Apxw.FontUi, "Log Off") + 34, 32);
+    return MakeRect(s.right, s.top, 24, 28);
+}
 
 /* ------------------------------------------------------------ geometry for shell.c */
 static LONG StdWidth(VOID) { return MENU_W; }
-static LONG StdHeight(VOID) { return 8 + 6 + MAX_RECENT * ROW_RECENT + 44 + BOTTOM_H + (ShStyle == STYLE_LUNA ? 56 : 0); }
+static LONG StdHeight(VOID) { return 8 + 6 + MAX_RECENT * ROW_RECENT + 44 + BOTTOM_H + (ShStyle == STYLE_LUNA ? 56 + 16 : 0); }
 
 static int StdHitTest(RECT m, LONG x, LONG y)
 {
@@ -360,6 +386,15 @@ static VOID PaintRow(PSURFACE s, int i, BOOLEAN Hot)
                                 rc.right - rc.left - 120, 1), ARGB(60, 128, 128, 128));
         return;
     }
+    if (r->Kind == ROW_SEP) { GdiFillRect(s, MakeRect(rc.left + 6, rc.top + 4, rc.right - rc.left - 12, 1), RGB(214, 220, 232)); return; }
+    if (r->Kind == ROW_PINNED) {                          /* XP: the program's bold name over what it is */
+        if (hl) StyDrawMenuHot(s, rc);
+        const SH_PROGRAM *pp = &ShPrograms[r->Index];
+        GdiDrawImageScaled(s, *pp->Icon, MakeRect(rc.left + 8, rc.top + 6, 32, 32), 255);
+        FontDrawFit(s, Apxw.FontUiBold, rc.left + 50, rc.top + 19, !_stricmp(pp->Exe, "iexplore.exe") ? "Internet" : "E-mail", StyMenuText(hl, FALSE), rc.right - rc.left - 56);
+        FontDrawFit(s, Apxw.FontSmall, rc.left + 50, rc.top + 35, pp->Name, StyMenuText(hl, TRUE), rc.right - rc.left - 56);
+        return;
+    }
     if (r->Kind == ROW_EMPTY) {
         FontDraw(s, Apxw.FontUi, rc.left + 10, rc.top + 22, "No items match your search.", StyMenuText(FALSE, TRUE));
         return;
@@ -457,20 +492,28 @@ static VOID StdPaint(PSURFACE s, RECT m, int Hot, int Pressed)
         if (AllPrograms) {
             DrawArrowLeft(s, a.left + 12, a.top + 11, c);
             FontDraw(s, Apxw.FontUiBold, a.left + 28, a.top + 20, "Back", c);
+        } else if (ShStyle == STYLE_LUNA) {             /* XP: "All Programs" in the middle, a green arrow after it */
+            LONG tw = FontMeasure(Apxw.FontUiBold, "All Programs"), x = (a.left + a.right) / 2 - (tw + 26) / 2;
+            FontDraw(s, Apxw.FontUiBold, x, a.top + 20, "All Programs", c);
+            RECT g = MakeRect(x + tw + 8, a.top + 7, 16, 16);
+            GdiRoundRect(s, g, 3, RGB(90, 186, 70), RGB(36, 132, 28));
+            DrawArrowRight(s, g.left + 6, g.top + 4, RGB(255, 255, 255));
         } else {
             DrawArrowRight(s, a.left + 12, a.top + 11, c);
             FontDraw(s, Apxw.FontUiBold, a.left + 28, a.top + 20, "All Programs", c);
         }
     }
 
-    /* the search box */
+    /* the search box (not XP's) */
     RECT sr = SearchRect(m);
+    if (sr.right > sr.left) {
     ShEditPaint(s, sr, &Search, TRUE, TRUE);
     if (!Search.Len) FontDraw(s, Apxw.FontUi, sr.left + 8, sr.top + 19, "Search programs and settings", RGB(128, 132, 140));
     /* a little magnifier */
     LONG gx = sr.right - 20, gy = sr.top + 8;
     GdiRoundFrame(s, MakeRect(gx, gy, 9, 9), 4, RGB(90, 100, 115));
     for (LONG i = 0; i < 4; i++) GdiFillRect(s, MakeRect(gx + 8 + i, gy + 8 + i, 2, 2), RGB(90, 100, 115));
+    }
 
     /* the right column */
     if (ShStyle != STYLE_LUNA) PaintPicture(s, m, Hot);
@@ -493,6 +536,30 @@ static VOID StdPaint(PSURFACE s, RECT m, int Hot, int Pressed)
         } else FontDrawFit(s, f, r.left + 12, r.top + 18, text, RightText(hot), r.right - r.left - 16);
     }
 
+    /* XP: Log Off (an orange key) and Turn Off Computer (a red power button) */
+    if (ShStyle == STYLE_LUNA) {
+        RECT sd = ShutRect(m), lo = ArrowRect(m);
+        for (int b = 0; b < 2; b++) {
+            RECT r = b ? sd : lo;
+            BOOLEAN hot = Hot == (b ? SM_SHUTDOWN : SM_ARROW);
+            if (hot) GdiRoundRect(s, r, 3, ARGB(70, 255, 255, 255), ARGB(40, 255, 255, 255));
+            RECT ic = MakeRect(r.left + 4, r.top + 5, 22, 22);
+            GdiRoundRect(s, ic, 4, b ? RGB(236, 96, 56) : RGB(250, 184, 64), b ? RGB(196, 48, 20) : RGB(216, 132, 20));
+            GdiRoundFrame(s, ic, 4, RGB(255, 255, 255));
+            LONG cx = ic.left + 11, cy = ic.top + 11;
+            if (b) {                                        /* the power symbol */
+                GdiRoundFrame(s, MakeRect(cx - 6, cy - 5, 12, 12), 6, RGB(255, 255, 255));
+                GdiFillRect(s, MakeRect(cx - 2, cy - 8, 4, 4), b ? RGB(226, 80, 40) : 0);
+                GdiFillRect(s, MakeRect(cx - 1, cy - 8, 2, 8), RGB(255, 255, 255));
+            } else {                                        /* a key */
+                GdiRoundFrame(s, MakeRect(cx - 7, cy - 5, 8, 8), 4, RGB(255, 255, 255));
+                GdiFillRect(s, MakeRect(cx, cy - 1, 7, 2), RGB(255, 255, 255));
+                GdiFillRect(s, MakeRect(cx + 4, cy + 1, 2, 3), RGB(255, 255, 255));
+            }
+            FontDraw(s, Apxw.FontUi, r.left + 32, r.top + 21, b ? "Turn Off Computer" : "Log Off", RGB(255, 255, 255));
+        }
+        return;
+    }
     /* Shut down, and the arrow for the other choices */
     RECT sd = ShutRect(m), ar = ArrowRect(m);
     ShDrawButton(s, sd, "Shut down", Hot == SM_SHUTDOWN, Pressed == SM_SHUTDOWN);
@@ -609,9 +676,13 @@ static BOOLEAN StdClick(RECT m, int Id)
         case LK_USER: SmOpenUserFolder(NULL); break;
         case LK_DOCS: SmOpenUserFolder(L"Documents"); break;
         case LK_PICS: SmOpenUserFolder(L"Pictures"); break;
+        case LK_MUSIC: SmOpenUserFolder(L"Music"); break;
         case LK_COMPUTER: ShLaunchProgram(ShFindProgram("explorer.exe")); break;
+        case LK_NETWORK: ShLaunch("ncpa.cpl"); break;
         case LK_CPANEL: ShLaunchProgram(ShFindProgram("control.exe")); break;
-        case LK_TASKMGR: ShLaunchProgram(ShFindProgram("taskmgr.exe")); break;
+        case LK_PRINTERS: ShLaunch("control printers"); break;
+        case LK_HELP: ShLaunch("helpctr.exe"); break;
+        case LK_SEARCHLK: ShLaunchProgram(ShFindProgram("explorer.exe")); break;
         case LK_RUN: ShCloseStartMenu(); ShShowRunDialog(); break;
         }
         return TRUE;
@@ -633,8 +704,8 @@ static BOOLEAN StdClick(RECT m, int Id)
         ShInvalidateStartMenu();
         return TRUE;
     case SM_SEARCH: ShEditClick(&Search, SearchRect(m), ShMouseX); ShInvalidate(SearchRect(m)); return TRUE;
-    case SM_SHUTDOWN: ShCloseStartMenu(); ShPowerCommand(SM_CMD_SHUTDOWN); return TRUE;
-    case SM_ARROW: ShowPowerMenu(m); return TRUE;
+    case SM_SHUTDOWN: ShCloseStartMenu(); if (ShStyle == STYLE_LUNA) ShShutDownDialog(); else ShPowerCommand(SM_CMD_SHUTDOWN); return TRUE;
+    case SM_ARROW: if (ShStyle == STYLE_LUNA) { ShCloseStartMenu(); ShLogOffDialog(); } else ShowPowerMenu(m); return TRUE;
     case SM_PICTURE: ShCloseStartMenu(); ShPictureClicked(); return TRUE;
     }
     return FALSE;
@@ -718,6 +789,7 @@ static BOOLEAN StdKey(RECT m, PKEY_EVENT k)
         }
         return TRUE;
     }
+    if (ShStyle == STYLE_LUNA) return FALSE;              /* XP's menu has no search box */
     ULONG before = Search.Len;
     CHAR old[260];
     strcpy(old, Search.Text);

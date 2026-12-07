@@ -990,7 +990,8 @@ VOID AdminToolsShow(ULONG Which);
 extern SHWINDOW SecurityWindow;
 VOID SecurityInitialize(VOID);
 BOOLEAN SecCheckNewFile(PCWSTR Path);       /* a file that just arrived: TRUE = it was a threat and is in quarantine */
-VOID ShShutDownDialog(VOID);                /* Apex99: Start > Shut Down... (logon.c) */
+VOID ShShutDownDialog(VOID);
+VOID ShLogOffDialog(VOID);                  /* ApexOS 2003: Start > Log Off (logon.c) */                /* Apex99: Start > Shut Down... (logon.c) */
 VOID ShExitWindows(BOOLEAN Restart);       /* asks apps with unsaved work first */
 NTSTATUS ShSetBootResolution(ULONG Width, ULONG Height);   /* Milestone 35: EDITION.INI's Resolution= */
 VOID NotepadOpenFile(PCWSTR Path);         /* from Computer: opens it (asks to save first) */

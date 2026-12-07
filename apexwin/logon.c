@@ -1358,6 +1358,24 @@ VOID LogonPaintExit(PSURFACE s, LONG W, LONG H, ULONG Style, BOOLEAN Restart)
  * and Help. */
 static SHWINDOW ShutWin;
 static PSURFACE ShutSnap;
+/* ApexOS 2003 (Kid's Toy): XP's Turn Off Computer and Log Off boxes, as toy boxes like the Welcome screen's.
+   The screen behind slowly loses its colour: the desktop, the taskbar and every window going grey. */
+static BOOLEAN ShutXp;                      /* the XP boxes (Kid's Toy), not Apex99's window */
+static BOOLEAN ShutLogOff;                  /* the Log Off box, not Turn Off Computer */
+static PSURFACE ShutGrey, ShutMix;
+static ULONGLONG ShutStart;
+static ULONG ShutFade;                      /* 0 (in colour) .. 256 (grey) */
+#define SHUT_FADE_MS 2200
+enum { SX_STANDBY = EL_FIRST + 20, SX_OFF, SX_RESTART, SX_CANCEL, SX_SWITCH, SX_LOGOFF };
+static RECT XpBox(RECT c) { return MakeRect((c.left + c.right) / 2 - 190, (c.top + c.bottom) / 2 - 110, 380, 220); }
+static RECT XpBtn(RECT c, int Id)
+{
+    RECT b = XpBox(c);
+    if (Id == SX_CANCEL) return MakeRect(b.right - 104, b.bottom - 42, 84, 26);
+    int n = ShutLogOff ? 2 : 3, i = ShutLogOff ? Id - SX_SWITCH : Id - SX_STANDBY;
+    LONG gap = (b.right - b.left) / (n + 1);
+    return MakeRect(b.left + gap * (i + 1) - 24, b.top + 78, 48, 48);
+}
 static int ShutChoice = 1;                  /* 0 log off, 1 shut down, 2 restart */
 enum { SD_OPT = EL_FIRST, SD_OK = EL_FIRST + 8, SD_CANCEL, SD_HELP };
 
@@ -1371,9 +1389,58 @@ static PCSTR ShutText(int i)
     return i == 1 ? "Shut down" : "Restart";
 }
 
+static VOID XpShutPaint(PSHWINDOW w, PSURFACE s, RECT c)
+{
+    /* the screen behind, as far as it has gone grey */
+    if (ShutSnap && ShutGrey && ShutMix) {
+        if (ShutFade >= 256) GdiBlit(s, c.left, c.top, ShutGrey);
+        else { GdiCrossfade(ShutMix, ShutSnap, ShutGrey, ShutFade); GdiBlit(s, c.left, c.top, ShutMix); }
+    } else GdiFillRect(s, c, RGB(90, 90, 90));
+    RECT b = XpBox(c);
+    ToyBox(s, b, ShutLogOff ? "Log Off ApexOS 2003" : "Turn off computer");
+    GdiDrawImageScaled(s, Apxw.Logo ? Apxw.Logo : Apxw.Orb, MakeRect(b.right - 52, b.top + 9, 32, 32), 255);
+    int first = ShutLogOff ? SX_SWITCH : SX_STANDBY, last = ShutLogOff ? SX_LOGOFF : SX_RESTART;
+    static const ULONG cols[6] = { RGB(250, 190, 50), RGB(236, 84, 48), RGB(76, 176, 64), 0, RGB(76, 176, 64), RGB(250, 160, 40) };
+    static PCSTR const names[6] = { "Stand By", "Turn Off", "Restart", NULL, "Switch User", "Log Off" };
+    for (int id = first; id <= last; id++) {
+        RECT r = XpBtn(c, id);
+        BOOLEAN hot = w->Hot == id;
+        ToyBubble(s, r, cols[id - SX_STANDBY], hot || w->Pressed == id);
+        LONG cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        switch (id) {
+        case SX_STANDBY:                                    /* a moon */
+            GdiRoundRect(s, MakeRect(cx - 10, cy - 10, 20, 20), 10, RGB(255, 255, 255), RGB(255, 255, 255));
+            GdiRoundRect(s, MakeRect(cx - 4, cy - 14, 20, 20), 10, ShMix(cols[0] | 0xFF000000, RGB(255, 255, 255), hot ? 110 : 70), ShMix(cols[0] | 0xFF000000, RGB(0, 0, 0), 20));
+            break;
+        case SX_OFF: PowerGlyph(s, InflateRectR(r, -10), FALSE, FALSE); break;
+        case SX_RESTART: PowerGlyph(s, InflateRectR(r, -10), FALSE, TRUE); break;
+        case SX_SWITCH:                                     /* two people */
+            for (int k = 0; k < 2; k++) {
+                LONG px = cx - 9 + k * 10, py = cy - 9 + k * 3;
+                GdiRoundRect(s, MakeRect(px, py, 9, 9), 4, RGB(255, 255, 255), RGB(255, 255, 255));
+                GdiRoundRect(s, MakeRect(px - 3, py + 10, 15, 9), 5, RGB(255, 255, 255), RGB(235, 240, 250));
+            }
+            break;
+        case SX_LOGOFF:                                     /* a key */
+            GdiRoundFrame(s, MakeRect(cx - 12, cy - 6, 12, 12), 6, RGB(255, 255, 255));
+            GdiRoundFrame(s, MakeRect(cx - 11, cy - 5, 10, 10), 5, RGB(255, 255, 255));
+            GdiFillRect(s, MakeRect(cx - 1, cy - 1, 13, 3), RGB(255, 255, 255));
+            GdiFillRect(s, MakeRect(cx + 6, cy + 2, 3, 5), RGB(255, 255, 255));
+            break;
+        }
+        LONG tw = FontMeasure(Apxw.FontUiBold, names[id - SX_STANDBY]);
+        FontDraw(s, Apxw.FontUiBold, cx - tw / 2, r.bottom + 22, names[id - SX_STANDBY], RGB(30, 60, 120));
+    }
+    RECT cn = XpBtn(c, SX_CANCEL);
+    GdiRoundRect(s, cn, 6, w->Hot == SX_CANCEL ? RGB(255, 255, 255) : RGB(246, 248, 252), w->Pressed == SX_CANCEL ? RGB(200, 212, 235) : RGB(214, 224, 242));
+    GdiRoundFrame(s, cn, 6, RGB(60, 110, 200));
+    LONG cw = FontMeasure(Apxw.FontUi, "Cancel");
+    FontDraw(s, Apxw.FontUi, (cn.left + cn.right) / 2 - cw / 2, cn.top + 18, "Cancel", RGB(20, 40, 90));
+}
+
 static VOID ShutPaint(PSHWINDOW w, PSURFACE s, RECT c)
 {
-    UNREFERENCED_PARAMETER(w);
+    if (ShutXp) { XpShutPaint(w, s, c); return; }
     if (ShutSnap) GdiBlit(s, c.left, c.top, ShutSnap);
     else GdiFillRect(s, c, RGB(64, 64, 64));
     RECT b = ShutBox(c);
@@ -1403,15 +1470,30 @@ static int ShutHit(PSHWINDOW w, LONG x, LONG y, RECT c)
 {
     UNREFERENCED_PARAMETER(w);
     RECT r;
+    if (ShutXp) {
+        for (int id = SX_STANDBY; id <= SX_LOGOFF; id++) {
+            if (id != SX_CANCEL && (ShutLogOff ? id < SX_SWITCH : id > SX_RESTART)) continue;
+            r = XpBtn(c, id);
+            if (PtInRect(&r, x, y)) return id;
+        }
+        return EL_FIRST + 7;
+    }
     for (int i = 0; i < 3; i++) { r = ShutOpt(c, i); if (PtInRect(&r, x, y)) return SD_OPT + i; }
     for (int id = SD_OK; id <= SD_HELP; id++) { r = ShutBtn(c, id); if (PtInRect(&r, x, y)) return id; }
     return EL_FIRST + 7;                        /* the greyed screen: nothing, but it's ours */
 }
 
+static VOID ShutFree(VOID)
+{
+    if (ShutSnap) { GdiFreeSurface(ShutSnap); ShutSnap = NULL; }
+    if (ShutGrey) { GdiFreeSurface(ShutGrey); ShutGrey = NULL; }
+    if (ShutMix) { GdiFreeSurface(ShutMix); ShutMix = NULL; }
+}
 static VOID ShutClose(VOID)
 {
+    ShSetFullScreen(&ShutWin, FALSE);
     ShCloseWindow(&ShutWin);
-    if (ShutSnap) { GdiFreeSurface(ShutSnap); ShutSnap = NULL; }
+    ShutFree();
 }
 
 static VOID ShutGo(VOID)
@@ -1425,6 +1507,13 @@ static VOID ShutClick(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
 {
     UNREFERENCED_PARAMETER(x); UNREFERENCED_PARAMETER(y);
     static PCSTR const ok[] = { "OK" };
+    if (ShutXp) {
+        int cmd = id == SX_STANDBY ? SM_CMD_LOCK : id == SX_OFF ? SM_CMD_SHUTDOWN : id == SX_RESTART ? SM_CMD_RESTART
+                : id == SX_SWITCH ? SM_CMD_SWITCH : id == SX_LOGOFF ? SM_CMD_LOGOFF : 0;
+        if (id == SX_CANCEL) { ShutClose(); return; }
+        if (cmd) { ShutClose(); ShPowerCommand(cmd); }
+        return;
+    }
     if (id >= SD_OPT && id < SD_OPT + 3) { ShutChoice = id - SD_OPT; if (Dbl) { ShutGo(); return; } }
     else if (id == SD_OK) { ShutGo(); return; }
     else if (id == SD_CANCEL) { ShutClose(); return; }
@@ -1436,21 +1525,64 @@ static VOID ShutClick(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
 
 static VOID ShutKey(PSHWINDOW w, PKEY_EVENT k)
 {
+    if (ShutXp) {                                   /* XP's letters: S(tand By), U (Turn Off), R(estart); Esc */
+        if (k->Code == 0x01 && !k->E0) ShutClose();
+        else if (!ShutLogOff && k->Code == 0x1F) ShutClick(w, SX_STANDBY, 0, 0, FALSE);
+        else if (!ShutLogOff && (k->Code == 0x16 || k->Code == 0x1C)) ShutClick(w, SX_OFF, 0, 0, FALSE);
+        else if (!ShutLogOff && k->Code == 0x13) ShutClick(w, SX_RESTART, 0, 0, FALSE);
+        else if (ShutLogOff && k->Code == 0x11) ShutClick(w, SX_SWITCH, 0, 0, FALSE);
+        else if (ShutLogOff && (k->Code == 0x26 || k->Code == 0x1C)) ShutClick(w, SX_LOGOFF, 0, 0, FALSE);
+        return;
+    }
     if (k->E0 && (k->Code == 0x48 || k->Code == 0x50)) { ShutChoice = (ShutChoice + (k->Code == 0x50 ? 1 : 2)) % 3; ShInvalidateWindow(w); }
     else if (k->Code == 0x1C) ShutGo();
     else if (k->Code == 0x01 && !k->E0) ShutClose();
 }
 
-static BOOLEAN ShutQueryClose(PSHWINDOW w) { UNREFERENCED_PARAMETER(w); if (ShutSnap) { GdiFreeSurface(ShutSnap); ShutSnap = NULL; } return TRUE; }
+static BOOLEAN ShutQueryClose(PSHWINDOW w) { ShSetFullScreen(w, FALSE); ShutFree(); return TRUE; }
 
-VOID ShShutDownDialog(VOID)
+/* the grey creeping in */
+static VOID ShutTick(PSHWINDOW w)
+{
+    if (!ShutXp || ShutFade >= 256) return;
+    ULONGLONG el = ShTicks() - ShutStart;
+    ULONG f = el >= SHUT_FADE_MS ? 256 : (ULONG)(el * 256 / SHUT_FADE_MS);
+    if (f != ShutFade) { ShutFade = f; ShInvalidateWindow(w); }
+}
+
+static VOID OpenShut(BOOLEAN LogOff);
+VOID ShLogOffDialog(VOID) { OpenShut(TRUE); }
+VOID ShShutDownDialog(VOID) { OpenShut(FALSE); }
+static VOID OpenShut(BOOLEAN LogOff)
 {
     if (ShutWin.Open) { ShBringToFront(&ShutWin); return; }
     LONG W = Apxw.Width, H = Apxw.Height;
+    ShutXp = ShStyle == STYLE_LUNA;
+    ShutLogOff = LogOff && ShutXp;
+    if (LogOff && !ShutXp) { ShPowerCommand(SM_CMD_LOGOFF); return; }
+    if (ShutXp) {                                   /* the screen as it is, and a grey copy of it to fade to */
+        ShutFree();
+        ShutSnap = GdiCreateSurface(W, H);
+        ShutGrey = GdiCreateSurface(W, H);
+        ShutMix = GdiCreateSurface(W, H);
+        if (ShutSnap && ShutGrey && ShutMix) {
+            GdiCopySurface(ShutSnap, Apxw.Back, MakeRect(0, 0, W, H));
+            LONG n = ShutSnap->Width * ShutSnap->Height;
+            for (LONG i = 0; i < n; i++) {
+                ULONG p = ShutSnap->Bits[i];
+                ULONG l = (((p >> 16) & 255) * 30 + ((p >> 8) & 255) * 59 + (p & 255) * 11) / 100;
+                ShutGrey->Bits[i] = 0xFF000000 | (l << 16) | (l << 8) | l;
+            }
+        }
+        ShutFade = 0;
+        ShutStart = ShTicks();
+    }
     /* the screen as it is, greyed out: every other pixel black, like Apex97's */
+    if (!ShutXp) {
     if (ShutSnap) GdiFreeSurface(ShutSnap);
     ShutSnap = GdiCreateSurface(W, H);
-    if (ShutSnap) {
+    }
+    if (!ShutXp && ShutSnap) {
         GdiCopySurface(ShutSnap, Apxw.Back, MakeRect(0, 0, W, H));
         for (LONG y = 0; y < H; y++) {
             PULONG row = ShutSnap->Bits + y * ShutSnap->Stride;
@@ -1458,7 +1590,7 @@ VOID ShShutDownDialog(VOID)
         }
     }
     SHWINDOW *t = &ShutWin;
-    t->Title = "Shut Down ApexOS 2003";
+    t->Title = ShutLogOff ? "Log Off ApexOS 2003" : ShutXp ? "Turn off computer" : "Shut Down ApexOS 2003";
     t->Rect = MakeRect(0, 0, W, H);
     t->Frameless = TRUE;
     t->FixedSize = TRUE;
@@ -1469,10 +1601,12 @@ VOID ShShutDownDialog(VOID)
     t->Click = ShutClick;
     t->Key = ShutKey;
     t->QueryClose = ShutQueryClose;
+    t->Tick = ShutTick;
     static BOOLEAN registered;
     if (!registered) { ShRegisterWindow(t); registered = TRUE; }
     ShutChoice = 1;
     ShOpenWindow(t);
+    ShSetFullScreen(t, TRUE);                   /* over the taskbar too: it greys with the rest */
     ShBringToFront(t);
     ShInvalidateWindow(t);
 }
