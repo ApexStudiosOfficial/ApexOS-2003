@@ -134,7 +134,7 @@ def make_all(root, save_apxi):
     save_apxi(aero(40), os.path.join(s32, 'ORB.AIM'))
     save_apxi(aero(40, True), os.path.join(s32, 'ORBHOT.AIM'))
     save_apxi(aero(128), os.path.join(s32, 'ORBBIG.AIM'))
-    save_apxi(apex97(128), os.path.join(s32, 'LOGO.AIM'))      # Apex99: Apex97's mark with its trail of diamonds
+    save_apxi(matte(128), os.path.join(s32, 'LOGO.AIM'))       # ApexOS 2003: the mark in matte plastic, like XP's flag
     fl = ((0x5F, 0xC8, 0xFF), (0x00, 0x5F, 0xD8))
     save_apxi(flat(48, grad=fl), os.path.join(logos, 'FLUENT.AIM'))
     save_apxi(flat(48, grad=((0x8A, 0xDA, 0xFF), (0x1A, 0x80, 0xF0))), os.path.join(logos, 'FLUENTH.AIM'))
@@ -144,7 +144,7 @@ def make_all(root, save_apxi):
     save_apxi(flat(128, mono=(16, 16, 20)), os.path.join(s32, 'LOGOBLK.AIM'))
     save_apxi(flat(48, mono=(255, 255, 255)), os.path.join(logos, 'METRO.AIM'))
     save_apxi(flat(48, mono=(160, 220, 255)), os.path.join(logos, 'METROH.AIM'))
-    save_apxi(luna(48), os.path.join(logos, 'LUNA.AIM'))
+    save_apxi(matte(48, shadow=False), os.path.join(logos, 'LUNA.AIM'))
     save_apxi(classic(16), os.path.join(logos, 'CLASSIC.AIM'))
 
 
@@ -184,3 +184,39 @@ def apex97(size=128):
     im.alpha_composite(mk)
     a = np.asarray(im.resize((size, size), Image.LANCZOS)).astype(np.float32) / 255
     return a
+
+
+def matte(size=128, shadow=True):
+    """ApexOS 2003's logo: the four-piece mark moulded in matte plastic, like XP's flag is made of - softly rounded
+       pieces lit from the top left with no shine, a gentle wave through them, a soft shadow under them and
+       nothing behind (no box, no orb)"""
+    from scipy import ndimage
+    S = size * 4
+    img = np.zeros((S, S, 4), np.float32)
+    y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S
+    pieces = parts(S, 0.06, 0.05, 0.88)
+    if shadow:
+        sh = np.zeros((S, S), np.float32)
+        for poly, rgb in parts(S, 0.075, 0.085, 0.88): sh = np.maximum(sh, mask(S, poly))
+        sh = ndimage.gaussian_filter(sh, S / 45)
+        over(img, (10, 20, 40), sh * 0.38)
+    for poly, rgb in pieces:
+        m = mask(S, poly)
+        m = np.clip((ndimage.gaussian_filter(m, S / 90) - 0.5) * 6 + 0.5, 0, 1)       # softly rounded corners
+        h = ndimage.gaussian_filter(m, S / 55)                                         # a moulded, pillowed surface
+        gy, gx = np.gradient(h)
+        k = S / 6.0
+        nx, ny, nz = -gx * k, -gy * k, np.ones_like(h)
+        nl = np.sqrt(nx * nx + ny * ny + nz * nz)
+        lx, ly, lz = -0.45, -0.6, 0.66                                                 # light from the top left
+        diff = np.clip((nx * lx + ny * ly + nz * lz) / nl, 0, 1)
+        wave = 0.06 * np.sin((x * 1.6 + y * 0.9) * math.pi * 2)                       # the gentle wave of a flag
+        c = np.array(rgb, np.float32) / 255
+        shade_ = 0.62 + 0.42 * diff + wave
+        shade_ = shade_ - 0.10 * y                                                     # darker towards the bottom
+        col = np.clip(c[None, None] * shade_[..., None], 0, 1)
+        grain = (np.random.RandomState(7).rand(S, S).astype(np.float32) - 0.5) * 0.025  # a fine matte grain
+        col = np.clip(col + grain[..., None], 0, 1)
+        img[..., :3] = img[..., :3] * (1 - m[..., None]) + col * m[..., None]
+        img[..., 3] = np.maximum(img[..., 3], m)
+    return finish(img, size)
