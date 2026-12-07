@@ -60,6 +60,7 @@ typedef struct _WEBJS {
     PCHAR Write;                /* document.write output while a script runs */
     ULONG WriteLen, WriteCap;
     CHAR Navigate[HTTP_URL_MAX];
+    CHAR Popup[HTTP_URL_MAX];               /* ApexOS 2003: a window.open the pop-up blocker stopped */
     CHAR Alert[512];
     BOOLEAN AlertPending;
     ULONG Errors;
@@ -910,6 +911,14 @@ static JSValue W_navigate(JSContext *ctx, JSValueConst this_val, int argc, JSVal
     StrsFree(&s);
     return JS_UNDEFINED;
 }
+static JSValue W_popup(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
+{
+    WEBJS *J = JsOf(ctx);
+    STRS s = { .Ctx = ctx };
+    HttpResolveUrl(J->D->Url, Str(&s, ARG(0), NULL), J->Popup, sizeof(J->Popup));
+    StrsFree(&s);
+    return JS_UNDEFINED;
+}
 static JSValue W_alert(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
 {
     WEBJS *J = JsOf(ctx);
@@ -1256,7 +1265,7 @@ static const char Bootstrap[] =
 " clipboard:{writeText:()=>Promise.resolve(),readText:()=>Promise.resolve('')},sendBeacon:()=>true,serviceWorker:undefined};"
 "g.screen={width:1024,height:768,availWidth:1024,availHeight:728,colorDepth:32,pixelDepth:32};"
 "g.innerWidth=1000;g.innerHeight=650;g.outerWidth=1024;g.outerHeight=768;g.devicePixelRatio=1;g.scrollX=g.scrollY=g.pageXOffset=g.pageYOffset=0;"
-"g.scrollTo=g.scroll=g.scrollBy=()=>{};g.focus=g.blur=()=>{};g.open=u=>{if(u)__navigate(u);return null;};g.close=()=>{};g.print=()=>{};"
+"g.scrollTo=g.scroll=g.scrollBy=()=>{};g.focus=g.blur=()=>{};g.open=u=>{if(u)__popup(u);return null;};g.close=()=>{};g.print=()=>{};"
 "g.confirm=m=>{alert(m);return true;};g.prompt=(m,v)=>v===undefined?null:v;"
 "const lg=(...a)=>__log(...a.map(x=>{try{return typeof x==='object'&&x!==null&&!(x instanceof Error)?JSON.stringify(x):String(x);}catch(e){return String(x);}}));"
 "g.console={log:lg,info:lg,warn:lg,error:lg,debug:lg,trace:lg,dir:lg,table:lg,assert:(c,...a)=>{if(!c)lg('Assertion failed:',...a);},"
@@ -1448,6 +1457,7 @@ static const JSCFunctionListEntry GlobalFuncs[] = {
     JS_CFUNC_DEF("__log", 1, W_log),
     JS_CFUNC_DEF("__err", 1, W_err),
     JS_CFUNC_DEF("__navigate", 1, W_navigate),
+    JS_CFUNC_DEF("__popup", 1, W_popup),
     JS_CFUNC_DEF("__url", 0, W_url),
     JS_CFUNC_DEF("__resolve", 2, W_resolve),
     JS_CFUNC_DEF("__now", 0, W_now),
@@ -1764,6 +1774,16 @@ BOOLEAN WebJsTakeNavigation(WDOC *D, PCHAR Url, ULONG Size)
     strncpy(Url, J->Navigate, Size - 1);
     Url[Size - 1] = 0;
     J->Navigate[0] = 0;
+    return TRUE;
+}
+
+BOOLEAN WebJsTakePopup(WDOC *D, PCHAR Url, ULONG Size)
+{
+    WEBJS *J = D ? D->Js : NULL;
+    if (!J || !J->Popup[0]) return FALSE;
+    strncpy(Url, J->Popup, Size - 1);
+    Url[Size - 1] = 0;
+    J->Popup[0] = 0;
     return TRUE;
 }
 

@@ -28,7 +28,8 @@ SHWINDOW BrowserWindow;
 #define LIVE_H     36                       /* the Apex Live Toolbar, when Apex Live put it in */
 static BOOLEAN LiveBarOn(VOID);
 static BOOLEAN LiveFocus;                   /* typing in its search box */
-#define BAR_H      (MENU_H + TOOL_H + ADDR_H + (LiveBarOn() ? LIVE_H : 0))
+#define INFO_H     24                       /* ApexOS 2003: XP SP2's Information Bar (a pop-up was blocked) */
+#define BAR_H      (MENU_H + TOOL_H + ADDR_H + (LiveBarOn() ? LIVE_H : 0) + (PopupBlocked[0] ? INFO_H : 0))
 #define STATUS_H   22                       /* IE5's status bar: the message, the progress, the zone */
 #define MAX_TABS   10
 #define APP_NAME   "Apex Thundershock"
@@ -38,7 +39,7 @@ static BOOLEAN LiveFocus;                   /* typing in its search box */
 #define SEARCH_URL "https://html.duckduckgo.com/html/?q="
 
 enum { BR_BACK = EL_FIRST, BR_FORWARD, BR_REFRESH, BR_HOME, BR_ADDRESS, BR_GO, BR_PAGE, BR_SCROLL, BR_NEWTAB, BR_MENU,
-       BR_STOP, BR_SEARCH, BR_MBAR,           /* + the menu bar's title */
+       BR_STOP, BR_SEARCH, BR_INFOBAR, BR_MBAR,   /* + the menu bar's title */
        BR_TAB = 60, BR_TABCLOSE = 80,
        BR_LV_ENGINE = 120, BR_LV_SEARCH, BR_LV_GO, BR_LV_CLOSE, BR_LV_BUTTON = 130 };
 enum { CMD_NEWTAB = 200, CMD_CLOSETAB, CMD_HOME, CMD_ABOUT, CMD_LIVEBAR, CMD_OPTIONS, CMD_STOP, CMD_REFRESH, CMD_COPYADDR,
@@ -84,6 +85,7 @@ static BOOLEAN AddressFocus;
 static WNODE *Focus;                        /* a form field */
 static WNODE *HotLink, *HotNode;
 static CHAR Status[300];
+static CHAR PopupBlocked[HTTP_URL_MAX];      /* ApexOS 2003: the pop-up the blocker stopped (the Information Bar shows) */
 static CHAR TitleBuf[200];
 static BOOLEAN CaretOn;
 static ULONGLONG CaretAt;
@@ -91,53 +93,57 @@ static LONG DragY0, DragScroll0;
 static WNODE *MenuSelect;
 
 /* ------------------------------------------------------------ built-in pages */
-static const char StartPage[] =                /* Apex99: the start page as a portal of 1999 would have built it */
-    "<html><head><title>Start Page</title></head>"
-    "<body bgcolor='#ffffff' text='#000000' link='#0000cc' vlink='#663399' topmargin=0 leftmargin=0 marginwidth=0 marginheight=0>"
-    "<table width='100%' border=0 cellpadding=0 cellspacing=0><tr><td bgcolor='#000066'>"
-    "<table width='100%' border=0 cellpadding=8 cellspacing=0><tr>"
-    "<td><font face='Arial' size=6 color='#ffcc00'><b>Apex</b></font><font face='Arial' size=6 color='#ffffff'><b> Thundershock</b></font><br>"
-    "<font face='Arial' size=2 color='#ccccff'>Your start page on the World Wide Web</font></td>"
-    "<td align=right valign=bottom><font face='Arial' size=1 color='#ccccff'>Best viewed at 800 x 600</font></td></tr></table>"
-    "</td></tr><tr><td bgcolor='#ffcc00' height=4></td></tr></table>"
-    "<table width='100%' border=0 cellpadding=6 cellspacing=0 bgcolor='#cccccc'><tr><td align=center>"
-    "<form action='https://html.duckduckgo.com/html/' method=get>"
-    "<font face='Arial' size=2><b>Search the Web:</b></font> <input type=text name=q size=40> <input type=submit value='Search'>"
-    "</form></td></tr></table>"
-    "<table width='100%' border=0 cellpadding=10 cellspacing=0><tr>"
-    "<td width=170 valign=top bgcolor='#e8e8f8'><font face='Arial' size=2>"
-    "<b><font color='#000066'>Channels</font></b><br><hr size=1 noshade>"
-    "<a href='https://en.wikipedia.org/wiki/Main_Page'>Reference</a><br>"
-    "<a href='https://lite.cnn.com/'>News</a><br>"
-    "<a href='https://text.npr.org/'>Radio</a><br>"
-    "<a href='https://www.gutenberg.org/'>Books</a><br>"
-    "<a href='https://news.ycombinator.com/'>Computing</a><br>"
-    "<a href='http://info.cern.ch/hypertext/WWW/TheProject.html'>Web History</a><br><br>"
-    "<b><font color='#000066'>Search Engines</font></b><br><hr size=1 noshade>"
-    "<a href='http://frogfind.com/'>FrogFind</a><br>"
-    "<a href='https://wiby.me/'>Wiby</a><br>"
-    "<a href='https://html.duckduckgo.com/html/'>DuckDuckGo</a><br>"
-    "</font></td>"
-    "<td valign=top><font face='Arial' size=2>"
-    "<font face='Arial' size=4 color='#000066'><b>Welcome to ApexOS 2003!</b></font><br>"
-    "Thank you for choosing Apex Thundershock, the Web browser included with ApexOS 2003. "
-    "Type an address in the Address bar above, or start with one of these sites.<br><br>"
-    "<table width='100%' border=1 cellpadding=6 cellspacing=0 bordercolor='#999999'>"
-    "<tr bgcolor='#000066'><td colspan=2><font face='Arial' size=2 color='#ffffff'><b>Cool Sites of the Week</b></font></td></tr>"
-    "<tr><td width='50%' valign=top><font face='Arial' size=2><a href='http://frogfind.com/'><b>FrogFind</b></a><br>A search engine that makes the Web simple again.</font></td>"
-    "<td valign=top><font face='Arial' size=2><a href='http://68k.news/'><b>68k.news</b></a><br>Today's headlines, made for yesterday's computers.</font></td></tr>"
-    "<tr><td valign=top><font face='Arial' size=2><a href='https://en.wikipedia.org/wiki/Main_Page'><b>Wikipedia</b></a><br>The free encyclopedia anyone can edit.</font></td>"
-    "<td valign=top><font face='Arial' size=2><a href='https://www.gutenberg.org/'><b>Project Gutenberg</b></a><br>Thousands of free books to read.</font></td></tr>"
-    "<tr><td valign=top><font face='Arial' size=2><a href='https://wiby.me/'><b>Wiby</b></a><br>A search engine for the classic Web.</font></td>"
-    "<td valign=top><font face='Arial' size=2><a href='http://info.cern.ch/hypertext/WWW/TheProject.html'><b>The First Web Site</b></a><br>Where it all began.</font></td></tr>"
-    "</table><br>"
-    "<font face='Arial' size=4 color='#000066'><b>Tips</b></font><br><ul>"
-    "<li>Press <b>F5</b> to refresh a page and <b>Alt+Left Arrow</b> to go back.</li>"
-    "<li>Press <b>Ctrl+L</b> to type a new address.</li>"
-    "<li>Secure sites (https) work when they offer TLS 1.2.</li></ul>"
-    "</font></td></tr></table>"
-    "<hr size=1 noshade><center><font face='Arial' size=1 color='#666666'>"
-    "Copyright &copy; 2003 ApexSoft. All rights reserved.</font></center><br>"
+static const char StartPage[] =                /* ApexOS 2003: the start page as a portal of 2003 would have built it */
+    "<html><head><title>Apex Online - Start Page</title><style>"
+    "body{margin:0;background:#ffffff;font-family:Tahoma,Verdana,Arial,sans-serif;font-size:12px;color:#000}"
+    "a{color:#0033cc}a:visited{color:#663399}td{font-size:12px}.bb td{font-size:11px}"
+    ".hd{background:#003399;border-bottom:4px solid #ff9900}"
+    ".hd td{color:#fff}.logo{font-size:26px;font-weight:bold;color:#fff}.logo b{color:#ffcc33}"
+    ".nav{background:#e3ebfb;border-bottom:1px solid #a0b4e0;padding:4px 8px;font-size:11px}"
+    ".nav a{color:#003399;font-weight:bold;text-decoration:none;margin-right:12px}"
+    ".srch{background:#f2f5fd;border:1px solid #a0b4e0;padding:8px}"
+    ".box{border:1px solid #a0b4e0;margin-bottom:10px}"
+    ".bh{background:#6b8ed6;color:#fff;font-weight:bold;padding:3px 6px;font-size:12px}"
+    ".bb{padding:6px 8px;font-size:11px;line-height:150%}"
+    ".hl{font-size:13px;font-weight:bold;color:#003399}"
+    ".tip{background:#fffbe6;border:1px solid #e6c96b;padding:6px 8px;font-size:11px}"
+    ".ft{font-size:10px;color:#666;text-align:center;padding:10px;border-top:1px solid #ccc}"
+    "</style></head><body>"
+    "<table width='100%' cellpadding=0 cellspacing=0 class=hd><tr>"
+    "<td style='padding:8px 12px'><span class=logo><b>Apex</b> Online</span><br><span style='font-size:11px;color:#c8d6ff'>Your start page for ApexOS 2003</span></td>"
+    "<td align=right style='padding:8px 12px;font-size:11px;color:#c8d6ff'>Welcome! <a href='https://html.duckduckgo.com/html/' style='color:#fff'>Search</a> | <a href='apex://start' style='color:#fff'>Home</a></td></tr></table>"
+    "<div class=nav><a href='https://lite.cnn.com/'>News</a><a href='https://en.wikipedia.org/wiki/Main_Page'>Reference</a>"
+    "<a href='https://www.gutenberg.org/'>Books</a><a href='https://news.ycombinator.com/'>Tech</a><a href='https://text.npr.org/'>Radio</a>"
+    "<a href='http://frogfind.com/'>Simple Web</a><a href='https://wiby.me/'>Classic Web</a></div>"
+    "<table width='100%' cellpadding=10 cellspacing=0><tr>"
+    "<td valign=top>"
+    "<div class=srch><form action='https://html.duckduckgo.com/html/' method=get><b style='color:#003399'>Search the Web</b>&nbsp; "
+    "<input type=text name=q size=36> <input type=submit value='Search'></form></div><br>"
+    "<span class=hl>Welcome to ApexOS 2003!</span><br>"
+    "<p style='font-size:12px'>Apex Thundershock 6 is ready to go. Type an address in the Address bar, search the Web above, "
+    "or start with one of these sites.</p>"
+    "<div class=box><div class=bh>Today's Picks</div><div class=bb>"
+    "<table width='100%' cellpadding=4 cellspacing=0>"
+    "<tr><td width='50%' valign=top style='font-size:11px'><a href='http://frogfind.com/'><b>FrogFind</b></a><br>The search engine that makes the Web simple again.</td>"
+    "<td valign=top><a href='http://68k.news/'><b>68k.news</b></a><br>Today's headlines, made for vintage computers.</td></tr>"
+    "<tr><td valign=top><a href='https://en.wikipedia.org/wiki/Main_Page'><b>Wikipedia</b></a><br>The free encyclopedia anyone can edit.</td>"
+    "<td valign=top><a href='https://www.gutenberg.org/'><b>Project Gutenberg</b></a><br>Thousands of free books to read.</td></tr>"
+    "<tr><td valign=top><a href='https://wiby.me/'><b>Wiby</b></a><br>A search engine for the classic Web.</td>"
+    "<td valign=top><a href='http://info.cern.ch/hypertext/WWW/TheProject.html'><b>The First Web Site</b></a><br>Where it all began.</td></tr>"
+    "</table></div></div>"
+    "<div class=tip><b>New in Thundershock 6:</b> the pop-up blocker. When a site tries to open a pop-up window, the yellow "
+    "Information Bar tells you, and you can choose to see it anyway.</div>"
+    "</td>"
+    "<td width=190 valign=top>"
+    "<div class=box><div class=bh>Channels</div><div class=bb>"
+    "<a href='https://lite.cnn.com/'>News</a><br><a href='https://text.npr.org/'>Radio</a><br>"
+    "<a href='https://en.wikipedia.org/wiki/Main_Page'>Reference</a><br><a href='https://www.gutenberg.org/'>Books</a><br>"
+    "<a href='https://news.ycombinator.com/'>Computing</a><br><a href='http://info.cern.ch/hypertext/WWW/TheProject.html'>Web History</a></div></div>"
+    "<div class=box><div class=bh>Tips</div><div class=bb>"
+    "Press <b>F5</b> to refresh a page.<br>Press <b>Alt+Left Arrow</b> to go back.<br>Press <b>Ctrl+L</b> to type an address.<br>"
+    "Secure sites (https) work when they offer TLS 1.2.</div></div>"
+    "</td></tr></table>"
+    "<div class=ft>&copy; 2003 ApexSoft. All rights reserved. | Apex Online</div>"
     "</body></html>";
 
 static PCHAR BuildPage(PCSTR Title, PCSTR Heading, PCSTR Body, PCSTR Detail, PULONG Len)
@@ -493,6 +499,7 @@ static VOID SaveScroll(VOID)
 
 static VOID Navigate(PCSTR Url, PCSTR Post, ULONG PostLen)
 {
+    PopupBlocked[0] = 0;                            /* a new page: the Information Bar goes */
     if (!History) History = ExAllocatePoolZero(NonPagedPool, sizeof(*History) * HISTORY, 'tsHW');
     if (!strncmp(Url, "javascript:", 11)) { strcpy(Status, APP_NAME " runs a page's scripts, not ones typed as an address."); ShInvalidateWindow(&BrowserWindow); return; }
     if (!strncmp(Url, "mailto:", 7)) { _snprintf(Status, sizeof(Status), "E-mail: %s", Url + 7); ShInvalidateWindow(&BrowserWindow); return; }
@@ -929,6 +936,10 @@ static const struct { int Id; PCSTR Label; } TbBtns[] = {
     { 0, NULL }, { BR_SEARCH, "Search" },
 };
 #define TB_W 54
+/* ApexOS 2003 (Kid's Toy): IE6's buttons - the picture with its name to the right ("Back", "Search"), or the picture alone */
+static BOOLEAN Ie6(VOID) { return ShStyle == STYLE_LUNA; }
+static BOOLEAN Ie6Label(int id) { return id == BR_BACK || id == BR_SEARCH; }
+static LONG TbWidth(int id) { if (!Ie6()) return TB_W; return !id ? 8 : Ie6Label(id) ? 34 + FontMeasure(Apxw.FontUi, id == BR_BACK ? "Back" : "Search") + 8 : 38; }
 static RECT ButtonRect(RECT c, int id)
 {
     if (id >= BR_MBAR && id < BR_MBAR + 6) {
@@ -938,8 +949,8 @@ static RECT ButtonRect(RECT c, int id)
     }
     LONG x = c.left + 6, y = c.top + MENU_H + 2;
     for (ULONG i = 0; i < ARRAYSIZE(TbBtns); i++) {
-        if (TbBtns[i].Id == id && id) return MakeRect(x, y, TB_W, TOOL_H - 4);
-        x += TbBtns[i].Id ? TB_W : 8;
+        if (TbBtns[i].Id == id && id) return Ie6() ? MakeRect(x, y + 4, TbWidth(id), TOOL_H - 12) : MakeRect(x, y, TB_W, TOOL_H - 4);
+        x += TbBtns[i].Id ? TbWidth(TbBtns[i].Id) : 8;
     }
     LONG ay = c.top + MENU_H + TOOL_H + 3;
     switch (id) {
@@ -965,9 +976,53 @@ static VOID Px(PSURFACE s, LONG x, LONG y, LONG w, LONG h, ULONG Color, BOOLEAN 
     GdiFillRect(s, MakeRect(x, y, w, h), Color);
 }
 
+/* IE6's pictures (24 x 24 at x, y): round green arrows, a red Stop, a page with green arrows, a house, a magnifier */
+static VOID Ie6Glyph(PSURFACE s, LONG x, LONG y, int id, BOOLEAN En)
+{
+    ULONG g0 = En ? RGB(130, 214, 106) : RGB(214, 214, 214), g1 = En ? RGB(36, 140, 30) : RGB(160, 160, 160);
+    switch (id) {
+    case BR_BACK: case BR_FORWARD: case BR_GO: {
+        LONG d = id == BR_GO ? 18 : 24;
+        RECT b = MakeRect(x + (24 - d) / 2, y + (24 - d) / 2, d, d);
+        GdiRoundRect(s, b, d / 2, g0, g1);
+        GdiRoundFrame(s, b, d / 2, En ? RGB(26, 110, 22) : RGB(150, 150, 150));
+        LONG cx = b.left + d / 2, cy = b.top + d / 2, k = d / 4;
+        BOOLEAN left = id == BR_BACK;
+        for (LONG i = 0; i <= k; i++) GdiFillRect(s, MakeRect(left ? cx - k + i : cx + k - i, cy - i, 1, 2 * i + 1), RGB(255, 255, 255));
+        GdiFillRect(s, MakeRect(left ? cx : cx - k - 1, cy - 1, k + 1, 3), RGB(255, 255, 255));
+        break;
+    }
+    case BR_STOP:
+        GdiRoundRect(s, MakeRect(x + 2, y + 1, 20, 22), 3, En ? RGB(250, 250, 252) : RGB(236, 236, 236), En ? RGB(214, 220, 232) : RGB(214, 214, 214));
+        GdiRoundFrame(s, MakeRect(x + 2, y + 1, 20, 22), 3, RGB(130, 140, 160));
+        GdiRoundRect(s, MakeRect(x + 7, y + 7, 14, 14), 7, En ? RGB(250, 110, 80) : RGB(200, 200, 200), En ? RGB(200, 40, 30) : RGB(160, 160, 160));
+        for (LONG i = 0; i < 6; i++) { GdiFillRect(s, MakeRect(x + 10 + i, y + 10 + i, 2, 2), RGB(255, 255, 255)); GdiFillRect(s, MakeRect(x + 16 - i, y + 10 + i, 2, 2), RGB(255, 255, 255)); }
+        break;
+    case BR_REFRESH:
+        GdiRoundRect(s, MakeRect(x + 2, y + 1, 20, 22), 3, RGB(250, 250, 252), RGB(214, 220, 232));
+        GdiRoundFrame(s, MakeRect(x + 2, y + 1, 20, 22), 3, RGB(130, 140, 160));
+        GdiRoundFrame(s, MakeRect(x + 7, y + 7, 12, 12), 6, g1); GdiRoundFrame(s, MakeRect(x + 8, y + 8, 10, 10), 5, g1);
+        GdiFillRect(s, MakeRect(x + 14, y + 5, 6, 5), RGB(250, 250, 252));
+        GdiFillRect(s, MakeRect(x + 15, y + 6, 5, 2), g1); GdiFillRect(s, MakeRect(x + 18, y + 6, 2, 5), g1);
+        break;
+    case BR_HOME:
+        for (LONG i = 0; i < 11; i++) GdiFillRect(s, MakeRect(x + 12 - i, y + 1 + i, 2 * i + 1, 1), ShMix(RGB(250, 140, 60), RGB(200, 70, 30), (ULONG)(i * 23)));
+        GdiRoundRect(s, MakeRect(x + 5, y + 12, 15, 11), 1, RGB(255, 246, 210), RGB(236, 214, 150));
+        GdiRoundFrame(s, MakeRect(x + 5, y + 12, 15, 11), 1, RGB(150, 120, 60));
+        GdiRoundRect(s, MakeRect(x + 10, y + 15, 5, 8), 1, RGB(90, 140, 230), RGB(40, 90, 190));
+        break;
+    case BR_SEARCH:
+        GdiRoundRect(s, MakeRect(x + 2, y + 1, 15, 15), 7, RGB(230, 244, 255), RGB(150, 200, 250));
+        GdiRoundFrame(s, MakeRect(x + 2, y + 1, 15, 15), 7, RGB(90, 110, 150));
+        for (LONG i = 0; i < 7; i++) GdiFillRect(s, MakeRect(x + 14 + i, y + 14 + i, 4, 3), RGB(200, 140, 60));
+        break;
+    }
+}
+
 /* the Standard Buttons' pictures (20 x 20 at x, y), in the 16 colours; grey and embossed when unavailable */
 static VOID Glyph(PSURFACE s, RECT r, int id, BOOLEAN En)
 {
+    if (Ie6()) { Ie6Glyph(s, Ie6Label(id) ? r.left + 5 : (r.left + r.right) / 2 - 12, (r.top + r.bottom) / 2 - 12, id, En); return; }
     LONG x = (r.left + r.right) / 2 - 10, y = r.top + 3;
     switch (id) {
     case BR_BACK: case BR_FORWARD: case BR_GO: {        /* a green arrow */
@@ -1438,7 +1493,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     }
     /* the logo, at the right of the menu bar and the buttons */
     RECT lg = MakeRect(c.right - 48, c.top, 48, MENU_H + TOOL_H);
-    GdiFillRect(s, lg, RGB(0, 0, 0));
+    if (!Ie6()) GdiFillRect(s, lg, RGB(0, 0, 0));        /* (IE6: the logo on its own, no box) */
     if (Apxw.Logo) GdiDrawImageScaled(s, Apxw.Logo, MakeRect(lg.left + 6, lg.top + (lg.bottom - lg.top - 36) / 2, 36, 36), 255);
     GdiFillRect(s, MakeRect(c.left, c.top + MENU_H - 1, lg.left - c.left, 1), SHADOW);
     GdiFillRect(s, MakeRect(c.left, c.top + MENU_H, lg.left - c.left, 1), RGB(255, 255, 255));
@@ -1453,10 +1508,19 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
             sx += 8;
             continue;
         }
-        sx += TB_W;
+        sx += TbWidth(id);
         RECT r = ButtonRect(c, id);
         BOOLEAN en = id == BR_BACK ? HistPos > 0 : id == BR_FORWARD ? HistPos + 1 < HistCount : id == BR_STOP ? loading : TRUE;
         BOOLEAN down = en && w->Pressed == id;
+        if (Ie6()) {                                    /* XP: a soft rounded frame under the pointer */
+            if (down || (en && w->Hot == id)) {
+                GdiRoundRect(s, r, 3, down ? RGB(225, 222, 208) : RGB(250, 250, 246), down ? RGB(236, 233, 216) : RGB(236, 233, 220));
+                GdiRoundFrame(s, r, 3, RGB(170, 166, 150));
+            }
+            Glyph(s, r, id, en);
+            if (Ie6Label(id)) FontDraw(s, Apxw.FontUi, r.left + 34, (r.top + r.bottom) / 2 + 5, TbBtns[i].Label, en ? RGB(0, 0, 0) : SHADOW);
+            continue;
+        }
         if (down) Edge(s, r, SHADOW, RGB(255, 255, 255));
         else if (en && w->Hot == id) Edge(s, r, RGB(255, 255, 255), SHADOW);
         RECT gr = r;
@@ -1498,6 +1562,15 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     GdiFillRect(s, MakeRect(go.right + 7, ay + 4, 1, ADDR_H - 8), RGB(255, 255, 255));
     FontDraw(s, Apxw.FontUi, go.right + 14, ay + 17, "Links", RGB(0, 0, 0));
     if (LiveBarOn()) LivePaint(w, s, c);
+    if (PopupBlocked[0]) {                           /* the Information Bar: pale yellow, a shield, the message */
+        RECT ib = MakeRect(c.left, c.top + BAR_H - INFO_H, c.right - c.left, INFO_H);
+        BOOLEAN hot = w->Hot == BR_INFOBAR;
+        GdiFillRect(s, ib, hot ? RGB(49, 106, 197) : RGB(255, 255, 225));
+        GdiFillRect(s, MakeRect(ib.left, ib.bottom - 1, ib.right - ib.left, 1), RGB(160, 160, 150));
+        if (ShIcons.Shield16) GdiDrawImageScaled(s, ShIcons.Shield16, MakeRect(ib.left + 6, ib.top + 4, 16, 16), 255);
+        FontDrawFit(s, Apxw.FontUi, ib.left + 28, ib.top + 16, "Pop-up blocked. To see this pop-up or additional options click here...",
+                    hot ? RGB(255, 255, 255) : RGB(0, 0, 0), ib.right - ib.left - 36);
+    }
 
     /* the page */
     RECT pr = PageRect(c), pc;
@@ -1568,6 +1641,7 @@ static int HitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
                                BR_MBAR, BR_MBAR + 1, BR_MBAR + 2, BR_MBAR + 3, BR_MBAR + 4, BR_MBAR + 5 };
     for (ULONG i = 0; i < ARRAYSIZE(ids); i++) { RECT r = ButtonRect(c, ids[i]); if (PtInRect(&r, x, y)) return ids[i]; }
     if (LiveBarOn()) { RECT lb = LiveRect(c); if (PtInRect(&lb, x, y)) return LiveHit(c, x, y); }
+    if (PopupBlocked[0]) { RECT ib = MakeRect(c.left, c.top + BAR_H - INFO_H, c.right - c.left, INFO_H); if (PtInRect(&ib, x, y)) return BR_INFOBAR; }
     RECT ar = ButtonRect(c, BR_ADDRESS), pill = MakeRect(c.left + 60, ar.top - 3, ar.right - c.left - 60 + 20, ar.bottom - ar.top + 6);
     if (PtInRect(&pill, x, y)) return BR_ADDRESS;
     RECT pr = PageRect(c);
@@ -1654,6 +1728,12 @@ static VOID ScriptsChanged(VOID)
     }
     CHAR u[HTTP_URL_MAX];
     if (WebJsTakeNavigation(Doc, u, sizeof(u))) Navigate(u, NULL, 0);
+    if (WebJsTakePopup(Doc, u, sizeof(u))) {         /* XP SP2: the pop-up is blocked, and the Information Bar says so */
+        strcpy(PopupBlocked, u);
+        strcpy(Status, "Pop-up blocked. To see this pop-up or additional options click the Information Bar.");
+        ShPlaySound(SND_NOTIFY);
+        ShInvalidateWindow(&BrowserWindow);
+    }
 }
 
 static VOID ClickPage(PSHWINDOW w, LONG x, LONG y, BOOLEAN Dbl)
@@ -1742,6 +1822,13 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     if (id >= BR_TAB && id < BR_TAB + MAX_TABS) { SwitchTab(id - BR_TAB); return; }
     if (id != BR_LV_SEARCH && id != BR_LV_GO) LiveFocus = FALSE;
     if (id >= BR_LV_BUTTON && id < BR_LV_BUTTON + LB_COUNT) { LiveButton(id - BR_LV_BUTTON); ShInvalidateWindow(w); return; }
+    if (id == BR_INFOBAR && PopupBlocked[0]) {       /* the Information Bar: show the pop-up after all (it opens here: no tabs) */
+        CHAR u[HTTP_URL_MAX];
+        strcpy(u, PopupBlocked);
+        PopupBlocked[0] = 0;
+        Navigate(u, NULL, 0);
+        return;
+    }
     switch (id) {
     case BR_LV_ENGINE: {
         static SH_MENU_ITEM m[ARRAYSIZE(Engines)];

@@ -186,6 +186,7 @@ BOOLEAN WebJsEvent(WDOC *D, WNODE *Target, PCSTR Type);   /* FALSE: the page can
 BOOLEAN WebJsTick(WDOC *D);
 BOOLEAN WebJsTakeDirty(WDOC *D);
 BOOLEAN WebJsTakeNavigation(WDOC *D, PCHAR Url, ULONG Size);
+BOOLEAN WebJsTakePopup(WDOC *D, PCHAR Url, ULONG Size);     /* ApexOS 2003: the pop-up blocker */
 BOOLEAN WebJsTakeAlert(WDOC *D, PCHAR Text, ULONG Size);
 VOID    WebJsFree(WDOC *D);
 void   *ApexJsMalloc(size_t n);
