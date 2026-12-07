@@ -735,6 +735,12 @@ static VOID ShComputeColors(VOID)
             ShY2kHot = ShAppearance.SchemeHot | 0xFF000000;
         }
     }
+    else if (ShStyle == STYLE_LUNA) {                               /* ApexOS 2003: XP's beige dialogs and buttons, its blue selection */
+        ShY2kFace = RGB(236, 233, 216);
+        ShY2kHot = RGB(49, 106, 197);
+        ShY2kTitle = RGB(t->Tint[0], t->Tint[1], t->Tint[2]);
+        ShY2kTitle2 = ShMix(ShY2kTitle, RGB(255, 255, 255), 90);
+    }
     ShCrashScreenUpdate();                         /* a stop now looks like this family's */
     ShColors.TitleText = RGB(8, 16, 28);
     ShColors.TitleTextInactive = RGB(70, 84, 100);

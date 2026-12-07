@@ -72,10 +72,10 @@ static VOID Plastic(PSURFACE s, RECT r, LONG Amount)
    underneath and a faint lip of light at the very bottom (plastic catching the light) */
 static VOID PlasticBand(PSURFACE s, RECT r, ULONG c)
 {
-    LONG h = r.bottom - r.top, w = r.right - r.left, a = h * 3 / 10, b = h * 17 / 20;
-    GdiGradientRect(s, MakeRect(r.left, r.top, w, a), ShMix(c, RGB(255, 255, 255), 80), ShMix(c, RGB(255, 255, 255), 28));
-    GdiGradientRect(s, MakeRect(r.left, r.top + a, w, b - a), ShMix(c, RGB(255, 255, 255), 18), ShMix(c, RGB(0, 0, 0), 26));
-    GdiGradientRect(s, MakeRect(r.left, r.top + b, w, h - b), ShMix(c, RGB(0, 0, 0), 26), ShMix(c, RGB(255, 255, 255), 22));
+    /* ApexOS 2003: matte - no shine across the top, just the light falling off gently down the band */
+    LONG h = r.bottom - r.top, w = r.right - r.left, b = h * 17 / 20;
+    GdiGradientRect(s, MakeRect(r.left, r.top, w, b), ShMix(c, RGB(255, 255, 255), 26), ShMix(c, RGB(0, 0, 0), 22));
+    GdiGradientRect(s, MakeRect(r.left, r.top + b, w, h - b), ShMix(c, RGB(0, 0, 0), 22), ShMix(c, RGB(0, 0, 0), 8));
 }
 
 static ULONG Tint(VOID) { const APX_THEME *t = &ShThemes[ShSettings.Theme]; return ShAppearance.CustomColor ? ShAppearance.Color & 0xFFFFFF : RGB(t->Tint[0], t->Tint[1], t->Tint[2]); }
@@ -407,11 +407,11 @@ VOID StyDrawFrame(PSURFACE s, PSHWINDOW w, BOOLEAN Active, LONG Right)
                 RECT tc2;
                 if (IntersectRect(&tc2, &clip2, &top)) {
                     GdiSetClip(s, &tc2);
-                    GdiRoundRect(s, MakeRect(bar.left, bar.top, bar.right - bar.left, TITLE_H), rad, ShMix(t, RGB(255, 255, 255), 90), ShMix(t, RGB(255, 255, 255), 30));
+                    GdiRoundRect(s, MakeRect(bar.left, bar.top, bar.right - bar.left, TITLE_H), rad, ShMix(t, RGB(255, 255, 255), 30), ShMix(t, RGB(255, 255, 255), 20));
                     GdiSetClip(s, &clip2);
                 }
             }
-            GdiFillRect(s, MakeRect(bar.left + rad / 2 + 2, bar.top + 1, bar.right - bar.left - rad - 4, 1), ARGB(140, 255, 255, 255));
+            GdiFillRect(s, MakeRect(bar.left + rad / 2 + 2, bar.top + 1, bar.right - bar.left - rad - 4, 1), ARGB(50, 255, 255, 255));   /* (matte: only a faint edge) */
             if (ShLook == LOOK_SLATE)                                     /* Cow Slate: the deep blue band under a frosted title */
                 GdiGradientRect(s, MakeRect(band.left, bar.bottom - 5, band.right - band.left, 5),
                                 Active ? RGB(44, 74, 156) : RGB(140, 152, 180), Active ? RGB(26, 48, 116) : RGB(120, 132, 160));
