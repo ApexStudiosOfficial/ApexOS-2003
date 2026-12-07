@@ -148,12 +148,12 @@ static VOID SaveConfig(VOID)
 }
 
 static const CHAR DefaultPage[] =
-    "<!DOCTYPE html>\r\n<html><head><title>Apex99 Server</title>\r\n"
+    "<!DOCTYPE html>\r\n<html><head><title>ApexOS 2003 Server</title>\r\n"
     "<style>body{font-family:sans-serif;background:#eef4fb;color:#18202c;margin:0}"
     "header{background:linear-gradient(#2d6fc4,#1b4f96);color:white;padding:28px 40px}"
     "h1{margin:0;font-size:30px}main{padding:24px 40px;max-width:720px}"
     "code{background:#dde7f3;padding:1px 5px}</style></head>\r\n"
-    "<body><header><h1>It works!</h1><p>This web site is served by Apex99 Server.</p></header>\r\n"
+    "<body><header><h1>It works!</h1><p>This web site is served by ApexOS 2003 Server.</p></header>\r\n"
     "<main><p>This is the default page of the <b>Web Server</b> role. Put your own site in "
     "<code>C:\\Inetpub\\wwwroot</code> on the server: <code>index.htm</code> is the home page.</p>\r\n"
     "<p>Server Manager turns the role on and off, and shows who's visiting.</p></main></body></html>\r\n";
@@ -171,7 +171,7 @@ static VOID LoadConfig(VOID)
         wcscpy(Shares[0].Path, L"C:\\Shares\\Public");
         ShareCount = 1;
         EnsureDir(Shares[0].Path);
-        static const CHAR readme[] = "This is the Public share on Apex99 Server.\r\n\r\nEveryone who signs in from Apex Server Connect can open, add and change the files here.\r\n";
+        static const CHAR readme[] = "This is the Public share on ApexOS 2003 Server.\r\n\r\nEveryone who signs in from Apex Server Connect can open, add and change the files here.\r\n";
         IoWriteWholeFile(L"C:\\Shares\\Public\\Welcome.txt", (PVOID)readme, sizeof(readme) - 1);
         EnsureDir(WebRoot);
         if (!Exists(L"C:\\Inetpub\\wwwroot\\index.htm"))
@@ -311,7 +311,7 @@ static VOID CmdInfo(ASP_LINK *l)
     NetQueryConfig(&nc);
     AddInfo(b, &n, sizeof(b), "Name", ShComputerName); lines++;
     AddInfo(b, &n, sizeof(b), "Edition", ShEditionName()); lines++;
-    AddInfo(b, &n, sizeof(b), "Version", "Apex99 Milestone " APEX_MILESTONE_STR); lines++;
+    AddInfo(b, &n, sizeof(b), "Version", "ApexOS 2003 Milestone " APEX_MILESTONE_STR); lines++;
     if (nc.Configured) NetFormatAddress(nc.Address, v); else strcpy(v, "(no network address)");
     AddInfo(b, &n, sizeof(b), "Address", v); lines++;
     ULONG up = (ULONG)(KeQueryTickCount() / 1000);
@@ -347,7 +347,7 @@ static VOID AspSession(PVOID Ctx)
     NetFormatAddress(Sessions[s].Address, addr);
     if (!l) { NetTcpClose(Sessions[s].Sock); SessionEnd(s); PsTerminateSystemThread(STATUS_SUCCESS); }
     l->Sock = Sessions[s].Sock;
-    AspSend(l, "+OK Apex99 Server %s (Apex Server Protocol 1)", ShComputerName);
+    AspSend(l, "+OK ApexOS 2003 Server %s (Apex Server Protocol 1)", ShComputerName);
     int account = -2;            /* -2: not signed in */
     while (AspReadLine(l, line, sizeof(line), 10 * 60 * 1000)) {
         PCHAR arg = strchr(line, ' ');
@@ -356,7 +356,7 @@ static VOID AspSession(PVOID Ctx)
         Dirty = TRUE;
         BOOLEAN admin = account != -2 && Sessions[s].Admin;
         if (!_stricmp(line, "QUIT")) { AspSend(l, "+OK Goodbye"); break; }
-        if (!_stricmp(line, "HELLO")) { AspSend(l, "+OK Apex99 Server %s", ShComputerName); continue; }
+        if (!_stricmp(line, "HELLO")) { AspSend(l, "+OK ApexOS 2003 Server %s", ShComputerName); continue; }
         if (!_stricmp(line, "LOGIN")) {
             PCHAR bar = strchr(arg, '|');
             PCSTR pw = bar ? bar + 1 : "";
@@ -593,7 +593,7 @@ static VOID WebSession(PVOID Ctx)
                 Log(KD_EVENT_INFO, "Web: %s %s from %s (200)", method, url, addr);
             } else {
                 static const CHAR nf[] = "<html><head><title>Not found</title></head><body style=\"font-family:sans-serif\">"
-                                         "<h1>404 Not Found</h1><p>There's no page here on this Apex99 Server.</p></body></html>";
+                                         "<h1>404 Not Found</h1><p>There's no page here on this ApexOS 2003 Server.</p></body></html>";
                 WebReply(k, 404, "Not Found", "text/html", nf, sizeof(nf) - 1, head);
                 Log(KD_EVENT_WARNING, "Web: %s %s from %s (404)", method, url, addr);
             }

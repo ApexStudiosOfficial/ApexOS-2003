@@ -152,7 +152,7 @@ static VOID BrowseDone(PVOID Ctx, PCWSTR Path)
     BOOLEAN ok = NT_SUCCESS(IoReadWholeFile(Path, &data, &size));
     if (ok) { ok = ImgBitmapSize(data, size, &pw, &ph); ExFreePool(data); }
     if (!ok) {
-        ShErrorBox(&DisplayWindow, "Display Properties", "Apex99 can't show this picture.\n\nPictures must be BMP, PNG, JPG or GIF files.");
+        ShErrorBox(&DisplayWindow, "Display Properties", "ApexOS 2003 can't show this picture.\n\nPictures must be BMP, PNG, JPG or GIF files.");
         return;
     }
     ShAppearance.WallColor = DeskColor() & 0xFFFFFF;
@@ -426,8 +426,8 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         PCSTR at = AreaText();
         LONG tw = FontMeasure(Apxw.FontUi, at);
         FontDraw(s, Apxw.FontUi, (g.left + g.right - tw) / 2, ar.bottom + 18, at, BLACK);
-        PCSTR note = Modes.AtStartup ? "This display changes its screen area when Apex99 starts: pick one, then restart."
-                   : !Modes.CanChange ? "This display adapter can't change its screen area while Apex99 is running." : NULL;
+        PCSTR note = Modes.AtStartup ? "This display changes its screen area when ApexOS 2003 starts: pick one, then restart."
+                   : !Modes.CanChange ? "This display adapter can't change its screen area while ApexOS 2003 is running." : NULL;
         CHAR follow[64];
         BOOLEAN ga = ShProductInstalled("Apex Guest Additions");
         _snprintf(follow, sizeof(follow), ga ? "Follow the size of the %s window" : "Follow the %s window (needs Guest Additions)", VidHostName());
@@ -531,7 +531,7 @@ static VOID ApplyMode(BOOLEAN Close)
         }
         static PCSTR const b[] = { "Restart Now", "Restart Later" };
         CHAR m[260];
-        _snprintf(m, sizeof(m), "This display switches resolution when the computer starts. Apex99 will start at %u \xC3\x97 %u "
+        _snprintf(m, sizeof(m), "This display switches resolution when the computer starts. ApexOS 2003 will start at %u \xC3\x97 %u "
                   "next time.\n\nRestart now?", w, h);
         ShMessageBox(&DisplayWindow, "Display Properties", m, MB_ICON_QUESTION, b, 2, 0, 1, RestartAnswer, Close ? (PVOID)1 : NULL);
         return;
@@ -598,7 +598,7 @@ static VOID Toggle3d(PSHWINDOW w)
         else if (Svga3dDx11Only)
             _snprintf(m, sizeof(m), "The desktop can't use 3D acceleration in this VirtualBox.\n\n%s (VirtualBox 7 on a Windows "
                       "host draws 3D only through its DirectX 11 back end).\n\nNothing is wrong: the desktop and games work "
-                      "the same without it, drawn by Apex99.", Vid3dStatus() + 5);
+                      "the same without it, drawn by ApexOS 2003.", Vid3dStatus() + 5);
         else
             _snprintf(m, sizeof(m), "The desktop can't use 3D acceleration.\n\n%s.\n\nIn VirtualBox: Settings > Display > Screen, "
                       "Graphics Controller VMSVGA or VBoxSVGA, and tick Enable 3D Acceleration. In QEMU: -device virtio-vga-gl.",

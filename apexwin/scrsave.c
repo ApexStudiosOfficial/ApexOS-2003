@@ -35,7 +35,7 @@ typedef struct _SAVER {
     RECT LOld;
 } SAVER;
 
-const PCSTR ShSaverNames[SS_COUNT] = { "(None)", "Bubbles", "Aurora", "Starfield", "Mystify", "Apex99 Logo", "Blank" };
+const PCSTR ShSaverNames[SS_COUNT] = { "(None)", "Bubbles", "Aurora", "Starfield", "Mystify", "ApexOS 2003 Logo", "Blank" };
 
 ULONG ShSaverKind = SS_BUBBLES, ShSaverWait = 10;          /* minutes */
 static PAPXIMAGE BubbleImg;
@@ -238,7 +238,7 @@ static VOID FrameLogo(SAVER *s, PSURFACE S)
     LONG W = A.right - A.left;
     LONG size = s->Preview ? 40 : 128;
     PAPXFONT f = s->Preview ? Apxw.FontSmall : Apxw.FontDisplay;
-    LONG tw = FontMeasure(f, "Apex99"), bw = MAX(size, tw), bh = size + (s->Preview ? 14 : 50);
+    LONG tw = FontMeasure(f, "ApexOS 2003"), bw = MAX(size, tw), bh = size + (s->Preview ? 14 : 50);
     if (!RectEmpty(&s->LOld)) FillBlack(S, s->LOld);
     MovePoint(&s->Lx, &s->Lvx, A.left, A.right - bw);
     MovePoint(&s->Ly, &s->Lvy, A.top, A.bottom - bh);
@@ -246,7 +246,7 @@ static VOID FrameLogo(SAVER *s, PSURFACE S)
     /* Apex99's own mark: the A with its trail of coloured diamonds (no glow, as in its day) */
     PAPXIMAGE mark = Apxw.Logo ? Apxw.Logo : Apxw.LogoBlack ? Apxw.LogoBlack : Apxw.OrbBig;
     GdiDrawImageScaled(S, mark, MakeRect(x + (bw - size) / 2, y, size, size), 255);
-    FontDraw(S, f, x + (bw - tw) / 2, y + size + (s->Preview ? 11 : 40), "Apex99", RGB(236, 248, 255));
+    FontDraw(S, f, x + (bw - tw) / 2, y + size + (s->Preview ? 11 : 40), "ApexOS 2003", RGB(236, 248, 255));
     s->LOld = InflateRectR(MakeRect(x, y, bw, bh), size * 3 / 4 + 2);
     RECT clip;
     if (IntersectRect(&clip, &s->LOld, &A)) s->LOld = clip;

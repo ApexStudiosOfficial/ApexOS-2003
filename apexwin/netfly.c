@@ -62,7 +62,7 @@ BOOLEAN NfChanged(VOID)
     Refresh();
     if (Pending[0] && was != Ws.State && Ws.State == WLAN_DISCONNECTED && Ws.LastError) {
         CHAR t[200];
-        _snprintf(t, sizeof(t), "Apex99 couldn't connect to \"%s\".\n\n%s", Pending, Ws.Message[0] ? Ws.Message : "");
+        _snprintf(t, sizeof(t), "ApexOS 2003 couldn't connect to \"%s\".\n\n%s", Pending, Ws.Message[0] ? Ws.Message : "");
         Pending[0] = 0;
         ShErrorBox(NULL, "Connect to a Network", t);
     }
@@ -120,8 +120,8 @@ static VOID KeyEntered(PVOID Context, PCSTR Text, BOOLEAN Hide)
 static VOID Explain(const WLAN_NETWORK *n)
 {
     CHAR t[300];
-    _snprintf(t, sizeof(t), "Apex99 can't connect to \"%s\" yet: it uses a kind of security (WEP, WPA3 or Enterprise) that Apex99 doesn't "
-              "support. Apex99 connects to open and WPA2-Personal networks.", n->Ssid);
+    _snprintf(t, sizeof(t), "ApexOS 2003 can't connect to \"%s\" yet: it uses a kind of security (WEP, WPA3 or Enterprise) that ApexOS 2003 doesn't "
+              "support. ApexOS 2003 connects to open and WPA2-Personal networks.", n->Ssid);
     ShErrorBox(NULL, "Connect to a Network", t);
 }
 

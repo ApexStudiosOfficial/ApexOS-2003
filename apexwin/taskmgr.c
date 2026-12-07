@@ -247,7 +247,7 @@ static VOID PaintUsers(PSHWINDOW w, PSURFACE s, RECT c)
     ListFrame(s, l, cols, xs, 4);
     RECT r = MakeRect(l.left + 1, l.top + 25, l.right - l.left - 2, ROW_H);
     GdiDrawImageScaled(s, ShIcons.Pc16, MakeRect(r.left + 6, r.top + 2, 16, 16), 255);
-    FontDraw(s, Apxw.FontUi, l.left + xs[0], r.top + 15, ShUserName[0] ? ShUserName : "Apex99", RGB(20, 20, 20));
+    FontDraw(s, Apxw.FontUi, l.left + xs[0], r.top + 15, ShUserName[0] ? ShUserName : "ApexOS 2003", RGB(20, 20, 20));
     FontDraw(s, Apxw.FontUi, l.left + xs[1], r.top + 15, "1", RGB(20, 20, 20));
     FontDraw(s, Apxw.FontUi, l.left + xs[2], r.top + 15, "Active", RGB(20, 20, 20));
     FontDraw(s, Apxw.FontUi, l.left + xs[3], r.top + 15, "Console", RGB(20, 20, 20));
@@ -297,7 +297,7 @@ static VOID NewTaskAnswer(PVOID Ctx, PCSTR Text, BOOLEAN Checked)
     if (!Text || !Text[0]) return;
     if (!ShLaunch(Text)) {
         CHAR m[300];
-        _snprintf(m, sizeof(m), "Apex99 cannot find '%s'. Make sure you typed the name correctly, and then try again.", Text);
+        _snprintf(m, sizeof(m), "ApexOS 2003 cannot find '%s'. Make sure you typed the name correctly, and then try again.", Text);
         ShErrorBox(&TaskManagerWindow, "Create New Task", m);
     }
 }
@@ -315,11 +315,11 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     } else if (id == TM_ENDTASK && SelApp >= 0 && SelApp < n) ShRequestClose(apps[SelApp]);
     else if (id == TM_SWITCH && SelApp >= 0 && SelApp < n) { ShOpenWindow(apps[SelApp]); }
     else if (id == TM_NEWTASK)
-        ShInputBox(w, "Create New Task", "Type the name of a program, folder or document, and Apex99 will open it for you.", "", "OK",
+        ShInputBox(w, "Create New Task", "Type the name of a program, folder or document, and ApexOS 2003 will open it for you.", "", "OK",
                    NULL, FALSE, NewTaskAnswer, NULL);
     else if (id == TM_ENDPROC && SelProc >= 0) {
         CHAR m[200];
-        _snprintf(m, sizeof(m), "Unable to terminate \"%s\".\n\nAccess is denied. This is a part of Apex99 itself; ending it would stop the computer.",
+        _snprintf(m, sizeof(m), "Unable to terminate \"%s\".\n\nAccess is denied. This is a part of ApexOS 2003 itself; ending it would stop the computer.",
                   Threads[SelProc].Idle ? "System Idle Process" : Threads[SelProc].Name);
         ShErrorBox(w, "Unable to Terminate Process", m);
     }
@@ -360,7 +360,7 @@ static VOID Opened(PSHWINDOW w)
 VOID TaskManagerInitialize(VOID)
 {
     SHWINDOW *w = &TaskManagerWindow;
-    w->Title = "Apex99 Task Manager";
+    w->Title = "ApexOS 2003 Task Manager";
     w->Icon = ShIcons.TaskMgr16;
     w->Rect = MakeRect(280, 70, 440 + 2 * FRAME, 520 + TITLE_H + FRAME);
     w->MinW = 440;

@@ -867,7 +867,7 @@ static VOID Command(int Cmd)
     case CMD_STATUSBAR: ShowStatus = !ShowStatus; Changed(FALSE); break;
     case CMD_ABOUT: {
         CHAR m[200];
-        _snprintf(m, sizeof(m), "Apex99 Notepad\nVersion %u.%u, build %u\nA plain text editor for .txt files and more.", APEX_VERSION_MAJOR, APEX_VERSION_MINOR,
+        _snprintf(m, sizeof(m), "ApexOS 2003 Notepad\nVersion %u.%u, build %u\nA plain text editor for .txt files and more.", APEX_VERSION_MAJOR, APEX_VERSION_MINOR,
                   NtBuildNumber);
         Message(m, MB_ICON_INFO);
         break;

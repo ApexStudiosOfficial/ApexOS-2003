@@ -14,7 +14,7 @@ static BOOLEAN PendDirty;
 
 static RECT Check(RECT c, int Id)
 {
-    static const LONG ys[] = { 122, 0, 0, 0, 286, 312, 338 };
+    static const LONG ys[] = { 122, 0, 0, 228, 286, 312, 338 };
     return MakeRect(c.left + 28, c.top + ys[Id - TB_AUTOHIDE], c.right - c.left - 56, 18);
 }
 static RECT LocRect(RECT c) { return MakeRect(c.left + 220, c.top + 178, 140, 26); }
@@ -87,19 +87,16 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     FontDraw(s, Apxw.FontUiBold, c.left + 24, c.top + 30, "Taskbar appearance", ShColors.Heading);
     PaintPreview(s, MakeRect(c.left + 24, c.top + 42, c.right - c.left - 48, 64));
     GdiRoundFrame(s, MakeRect(c.left + 24, c.top + 42, c.right - c.left - 48, 64), 0, RGB(120, 128, 140));
-    static const PCSTR labels[] = { "Auto-hide the taskbar", "Use small taskbar buttons", NULL, NULL, "Show the clock",
+    static const PCSTR labels[] = { "Auto-hide the taskbar", "Use small taskbar buttons", NULL, "Group similar taskbar buttons", "Show the clock",
                                     "Show the volume icon", "Show the \"Show desktop\" button at the end of the taskbar" };
     for (int id = TB_AUTOHIDE; id <= TB_PEEK; id++) {
-        if (id == TB_LOCATION || id == TB_COMBINE || id == TB_SMALL || id == TB_PEEK) continue;     /* Apex99: always small, never combined */
+        if (id == TB_LOCATION || id == TB_SMALL || id == TB_PEEK) continue;     /* always small */
         RECT r = Check(c, id);
-        ShDrawCheckbox(s, r.left, r.top + 1, *Flag(id), w->Hot == id);
+        ShDrawCheckbox(s, r.left, r.top + 1, id == TB_COMBINE ? Pend.Combine != TBC_NEVER : *Flag(id), w->Hot == id);
         FontDrawFit(s, Apxw.FontUi, r.left + 22, r.top + 13, labels[id - TB_AUTOHIDE], RGB(20, 20, 20), r.right - r.left - 24);
     }
     FontDraw(s, Apxw.FontUi, c.left + 28, c.top + 196, "Taskbar location on screen:", RGB(20, 20, 20));
     ShDrawCombo(s, LocRect(c), Pend.Top ? "Top" : "Bottom", w->Hot == TB_LOCATION, TRUE);
-    /* Apex99: Windows 2000's taskbar - small icons, and a labelled button for every window */
-    FontDrawFit(s, Apxw.FontSmall, c.left + 28, c.top + 236, "Every window has a button of its own, with its icon and title.",
-                RGB(96, 104, 116), c.right - c.left - 56);
     FontDraw(s, Apxw.FontUiBold, c.left + 24, c.top + 272, "Notification area", ShColors.Heading);
     ShDrawButton(s, Button(c, TB_OK), "OK", w->Hot == TB_OK, w->Pressed == TB_OK);
     ShDrawButton(s, Button(c, TB_CANCEL), "Cancel", w->Hot == TB_CANCEL, w->Pressed == TB_CANCEL);
@@ -112,7 +109,7 @@ static int HitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
     UNREFERENCED_PARAMETER(w);
     RECT r;
     for (int id = TB_AUTOHIDE; id <= TB_PEEK; id++) {
-        if (id == TB_LOCATION || id == TB_COMBINE || id == TB_SMALL || id == TB_PEEK) continue;
+        if (id == TB_LOCATION || id == TB_SMALL || id == TB_PEEK) continue;
         r = Check(c, id);
         r.right = r.left + 24 + FontMeasure(Apxw.FontUi, "Show the \"Show desktop\" button at the end of the taskbar");
         if (PtInRect(&r, x, y)) return id;
@@ -135,6 +132,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     UNREFERENCED_PARAMETER(x); UNREFERENCED_PARAMETER(y); UNREFERENCED_PARAMETER(Dbl);
     RECT c = ShClientRect(w);
     if (Flag(id)) { *Flag(id) = !*Flag(id); PendDirty = TRUE; }
+    else if (id == TB_COMBINE) { Pend.Combine = Pend.Combine == TBC_NEVER ? TBC_FULL : TBC_NEVER; PendDirty = TRUE; }
     else if (id == TB_LOCATION) {
         static SH_MENU_ITEM m[2];
         m[0] = (SH_MENU_ITEM){ "Bottom", CMD_LOC, FALSE, !Pend.Top, .Radio = TRUE };

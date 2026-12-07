@@ -143,7 +143,7 @@ static VOID PaintClock(PSURFACE s, RECT r)
         GdiLine(s, x0, y0, x1, y1, RGB(60, 70, 90));
         if (!(i % 3)) GdiLine(s, x0 + 1, y0, x1 + 1, y1, RGB(60, 70, 90));
     }
-    FontDraw(s, Apxw.FontSmall, cx - FontMeasure(Apxw.FontSmall, "Apex99") / 2, cy + R / 2, "Apex99", RGB(130, 140, 160));
+    FontDraw(s, Apxw.FontSmall, cx - FontMeasure(Apxw.FontSmall, "ApexOS 2003") / 2, cy + R / 2, "ApexOS 2003", RGB(130, 140, 160));
     TIME_FIELDS t;
     if (!HalQueryRealTimeClock(&t)) return;
     Hand(s, cx, cy, ((t.Hour % 12) * 60 + t.Minute) * 1024 / 720, R * 5 / 10, 3, RGB(30, 36, 50));

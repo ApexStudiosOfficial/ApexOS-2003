@@ -344,11 +344,11 @@ static VOID PaintShortcut(PSHWINDOW w, PSURFACE s, RECT c, RECT p)
     y += 22;
     const SH_PROGRAM *prog = ShFindProgram(TargetEdit.Text);
     SIZE_T tl = strlen(TargetEdit.Text);
-    PCSTR kind = prog ? "Application (part of Apex99)" : tl && TargetEdit.Text[tl - 1] == '\\' ? "File folder"
+    PCSTR kind = prog ? "Application (part of ApexOS 2003)" : tl && TargetEdit.Text[tl - 1] == '\\' ? "File folder"
                : tl > 4 && !_stricmp(TargetEdit.Text + tl - 4, ".exe") ? "Application" : "File";
     Row(s, p, y, "Target type:", kind);
     y += 22;
-    if (prog) strcpy(b, "Apex99");
+    if (prog) strcpy(b, "ApexOS 2003");
     else {
         strncpy(b, TargetEdit.Text, sizeof(b) - 1);
         b[sizeof(b) - 1] = 0;
@@ -535,7 +535,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
         CHAR t[260];
         strcpy(t, TargetEdit.Text);
         PCHAR sl = strrchr(t, '\\');
-        if (ShFindProgram(t) || !sl) ShErrorBox(w, "Shortcut", "This shortcut starts a program that's part of Apex99, so it has no folder to show.");
+        if (ShFindProgram(t) || !sl) ShErrorBox(w, "Shortcut", "This shortcut starts a program that's part of ApexOS 2003, so it has no folder to show.");
         else {
             if (sl[1]) *sl = 0; else if (sl > t) { *sl = 0; sl = strrchr(t, '\\'); if (sl) *sl = 0; }
             if (strlen(t) == 2) strcat(t, "\\");

@@ -85,7 +85,7 @@ static NTSTATUS WriteIniEx(BOOLEAN Box, ULONG Boot, ULONG Login, const LOGON_BAC
     path[k] = 0;
     CHAR t[640];
     ULONG n = (ULONG)_snprintf(t, sizeof(t),
-                               "; how Apex99 starts and asks you to log on (Personalize, and Control Panel's Login Screen)\r\n"
+                               "; how ApexOS 2003 starts and asks you to log on (Personalize, and Control Panel's Login Screen)\r\n"
                                "[Logon]\r\nStyle=%s\r\nBootScreen=%u\r\nLoginScreen=%c\r\nScreenVersion=2\r\n"
                                "; the Fluent, Metro and Metro 2015 login screens' background: Design, Picture or Color\r\n"
                                "Background=%s\r\nBackColor=%02X%02X%02X\r\nBackBlur=%u\r\nBackLock=%u\r\nBackPicture=%s\r\n",

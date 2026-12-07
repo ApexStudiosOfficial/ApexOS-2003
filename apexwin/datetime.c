@@ -320,7 +320,7 @@ VOID DtTick(VOID)
             Save();
             DbgPrint("Time: daylight saving time %s: the clock moved an hour %s\n", want ? "began" : "ended", want ? "forward" : "back");
             ShNotify(want ? "Daylight saving time began" : "Daylight saving time ended",
-                     want ? "Apex99 moved the clock forward an hour." : "Apex99 moved the clock back an hour.");
+                     want ? "ApexOS 2003 moved the clock forward an hour." : "ApexOS 2003 moved the clock back an hour.");
         }
     }
     if (Internet && !NtpBusy && (!LastSync ? (!LastTry || now - LastTry > 600000) : now - LastSync > 12 * 3600000ull)) {

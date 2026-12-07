@@ -709,7 +709,7 @@ static VOID PaintManager(PSHWINDOW w, PSURFACE s, RECT a)
             if (Cfg.Accent == (ULONG)i) { GdiRoundFrame(s, InflateRectR(r, 3), 8, Ink()); GdiRoundFrame(s, InflateRectR(r, 2), 7, Ink()); }
             else if (w->Hot == P_SWATCH + i) GdiRoundFrame(s, InflateRectR(r, 2), 7, Dim());
         }
-        static const PCSTR checks[3] = { "Dark background", "Start Theater POS when Apex99 starts", "Fill the whole screen" };
+        static const PCSTR checks[3] = { "Dark background", "Start Theater POS when ApexOS 2003 starts", "Fill the whole screen" };
         BOOLEAN on[3] = { Cfg.Dark, ShStartupHas(TRUE, "theaterpos.exe"), Cfg.FullScreen };
         for (int i = 0; i < 3; i++) {
             RECT r = CheckRect(a, i);
@@ -1202,12 +1202,12 @@ static VOID PosClick(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     else if (id == P_STARTUP) {
         BOOLEAN on = !ShStartupHas(TRUE, "theaterpos.exe");
         NTSTATUS st = ShSetStartup(TRUE, "Theater POS", "theaterpos.exe", on);
-        if (NT_SUCCESS(st)) SetNote(on ? "Theater POS will start with Apex99." : "Theater POS won't start with Apex99.");
+        if (NT_SUCCESS(st)) SetNote(on ? "Theater POS will start with ApexOS 2003." : "Theater POS won't start with ApexOS 2003.");
         else SetNote("The Startup folder couldn't be changed (%08X).", st);
     }
     else if (id == P_FULL) Cfg.FullScreen = !Cfg.FullScreen;
     else if (id == P_SAVE) {
-        if (ApplyEdits()) SetNote(Save() ? "Saved." : "Saved for now: Apex99 isn't installed, so it's kept until you restart.");
+        if (ApplyEdits()) SetNote(Save() ? "Saved." : "Saved for now: ApexOS 2003 isn't installed, so it's kept until you restart.");
         LoadEdits();
     }
     else if (id == P_LOCK) { if (ApplyEdits()) Save(); ManagerUnlocked = FALSE; Tab = TAB_TICKETS; Focus = -1; SetNote("Manager locked."); }

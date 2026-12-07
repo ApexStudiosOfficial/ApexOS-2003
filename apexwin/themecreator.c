@@ -260,7 +260,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     else ShDrawFlatButton(s, NoPicRect(c), "No picture", FALSE, FALSE, FALSE);
     FontDrawFit(s, Apxw.FontSmall, p.left, p.bottom + 86, "Themes are saved as .apxtheme files with their picture inside.",
                 RGB(110, 118, 130), p.right - p.left);
-    FontDrawFit(s, Apxw.FontSmall, p.left, p.bottom + 100, "Open one on any edition of Apex99 but Server to install it.",
+    FontDrawFit(s, Apxw.FontSmall, p.left, p.bottom + 100, "Open one on any edition of ApexOS 2003 but Server to install it.",
                 RGB(110, 118, 130), p.right - p.left);
 
     GdiFillRect(s, MakeRect(c.left, c.bottom - 56, c.right - c.left, 1), RGB(220, 224, 230));
@@ -356,7 +356,7 @@ static VOID OpenChosen(PVOID Ctx, PCWSTR Path)
     if (!Path) return;
     SH_THEME_DEF t;
     PVOID data;
-    if (!ShReadThemeFile(Path, &t, &data)) { ShErrorBox(&ThemeCreatorWindow, "Theme Creator", "This isn't an Apex99 theme file, or it's damaged."); return; }
+    if (!ShReadThemeFile(Path, &t, &data)) { ShErrorBox(&ThemeCreatorWindow, "Theme Creator", "This isn't an ApexOS 2003 theme file, or it's damaged."); return; }
     if (Wall) { ExFreePool(Wall); Wall = NULL; }
     Def = t;
     Def.WallData = NULL;
@@ -385,7 +385,7 @@ static VOID SaveDialog(BOOLEAN Install)
     ULONG n = 0;
     for (PCSTR p = Def.Name; *p && n < 60; p++) name[n++] = strchr("\\/:*?\"<>|", *p) ? '_' : (WCHAR)(UCHAR)*p;
     wcscpy(name + n, L".apxtheme");
-    ShFileDialogEx(&ThemeCreatorWindow, TRUE, "Save Theme", docs ? folder : NULL, name, L"apxtheme", "Apex99 themes (*.apxtheme)", SaveChosen, NULL);
+    ShFileDialogEx(&ThemeCreatorWindow, TRUE, "Save Theme", docs ? folder : NULL, name, L"apxtheme", "ApexOS 2003 themes (*.apxtheme)", SaveChosen, NULL);
 }
 
 static VOID CustomAnswer(PVOID Ctx, PCSTR Text, BOOLEAN Checked)
@@ -453,7 +453,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     else if (id == TC_OPEN) {
         WCHAR folder[260];
         BOOLEAN docs = ShGetUserFolder(L"Documents", folder, ARRAYSIZE(folder), FALSE);
-        ShFileDialogEx(w, FALSE, "Open Theme", docs ? folder : NULL, NULL, L"apxtheme", "Apex99 themes (*.apxtheme)", OpenChosen, NULL);
+        ShFileDialogEx(w, FALSE, "Open Theme", docs ? folder : NULL, NULL, L"apxtheme", "ApexOS 2003 themes (*.apxtheme)", OpenChosen, NULL);
     }
     else if (id == TC_SAVE) SaveDialog(FALSE);
     else if (id == TC_INSTALL) SaveDialog(TRUE);

@@ -113,7 +113,7 @@ VOID UacPaint(PSURFACE s, LONG W, LONG H)
     FontDraw(s, Apxw.FontUi, d.left + 68, y + 12, "Program name:", RGB(90, 100, 115));
     FontDraw(s, Apxw.FontUiBold, d.left + 196, y + 12, Program, RGB(20, 30, 45));
     FontDraw(s, Apxw.FontUi, d.left + 68, y + 32, "Verified publisher:", RGB(90, 100, 115));
-    FontDraw(s, Apxw.FontUiBold, d.left + 196, y + 32, "Apex99", RGB(20, 30, 45));
+    FontDraw(s, Apxw.FontUiBold, d.left + 196, y + 32, "ApexOS 2003", RGB(20, 30, 45));
     FontDraw(s, Apxw.FontUi, d.left + 68, y + 52, "File origin:", RGB(90, 100, 115));
     FontDraw(s, Apxw.FontUi, d.left + 196, y + 52, "Hard drive on this computer", RGB(20, 30, 45));
     if (!Consent) {

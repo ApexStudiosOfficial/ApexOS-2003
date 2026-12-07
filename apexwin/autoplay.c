@@ -116,7 +116,7 @@ static VOID Ask(PVOID Ctx)
     for (PCWSTR p = Pending.Program; *p; p++) if (*p == '\\') leaf = p + 1;
     CHAR title[96], m[300], run[80];
     _snprintf(title, sizeof(title), "AutoPlay - %s (%c:)", Pending.Label[0] ? Pending.Label : "CD Drive", (CHAR)Pending.Letter);
-    _snprintf(m, sizeof(m), "%s is in drive %c:. What would you like Apex99 to do?\n\nRun %S: install or start the program on the disc.\n"
+    _snprintf(m, sizeof(m), "%s is in drive %c:. What would you like ApexOS 2003 to do?\n\nRun %S: install or start the program on the disc.\n"
               "Open folder: see the files on the disc.", Pending.Label[0] ? Pending.Label : "A disc", (CHAR)Pending.Letter, leaf);
     _snprintf(run, sizeof(run), "Run %S", leaf);
     static CHAR runText[80];

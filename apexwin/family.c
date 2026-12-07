@@ -308,7 +308,7 @@ VOID FamilyTick(BOOLEAN AtLogon)
         if (left <= marks[i] && left > 0 && (warned < 0 || warned > marks[i])) {
             warned = marks[i];
             CHAR m[160];
-            _snprintf(m, sizeof(m), "%ld minute%s left on the computer today. Save your work: when the time is up, Apex99 goes back to the Welcome screen.",
+            _snprintf(m, sizeof(m), "%ld minute%s left on the computer today. Save your work: when the time is up, ApexOS 2003 goes back to the Welcome screen.",
                       left, left == 1 ? "" : "s");
             ShNotify("Family Controls", m);
             ShPlaySound(SND_EXCLAIM);

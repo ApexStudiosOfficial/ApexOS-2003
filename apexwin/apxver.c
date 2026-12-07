@@ -1,6 +1,6 @@
 /*
  * apxver.c - About Apex99 (apxver, or winver): Windows 2000's About box. The banner across the top, then
- * the version, "Copyright (C) 1983-1999 ApexSoft", who this copy is licensed to (Setup's name and
+ * the version, "Copyright (C) 1983-2003 ApexSoft", who this copy is licensed to (Setup's name and
  * organization) and the memory.
  */
 #include "shell.h"
@@ -16,7 +16,7 @@ enum { AV_OK = EL_FIRST };
 
 static RECT OkRect(RECT c) { return MakeRect(c.right - 12 - 75, c.bottom - 33, 75, 23); }
 
-/* Windows 2000's About box: the banner across the top (Apex99's own: the mark, "ApexSoft" and "Apex99"), an
+/* Windows 2000's About box: the banner across the top (Apex99's own: the mark, "ApexSoft" and "ApexOS 2003"), an
    etched line, then the version, the copyright, who it's licensed to and the memory, with the computer's icon */
 static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
 {
@@ -26,17 +26,17 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     PAPXIMAGE logo = Apxw.Logo ? Apxw.Logo : Apxw.Orb;
     GdiDrawImageScaled(s, logo, MakeRect(bn.left + 22, bn.top + 10, 52, 52), 255);
     FontDraw(s, Apxw.FontUiBold, bn.left + 88, bn.top + 22, "ApexSoft", RGB(70, 90, 140));
-    FontDraw(s, Apxw.FontDisplay, bn.left + 86, bn.top + 54, "Apex99", RGB(10, 36, 106));
+    FontDraw(s, Apxw.FontDisplay, bn.left + 86, bn.top + 54, "ApexOS 2003", RGB(10, 36, 106));
     GdiFillRect(s, MakeRect(bn.left, bn.bottom - 3, bn.right - bn.left, 3), RGB(10, 36, 106));
 
     LONG x = c.left + 64, y = bn.bottom + 26;
     ULONG ink = RGB(0, 0, 0);
     CHAR b[160];
     if (ShIcons.Pc) GdiDrawImageScaled(s, ShIcons.Pc, MakeRect(c.left + 16, bn.bottom + 14, 32, 32), 255);
-    FontDraw(s, Apxw.FontUi, x, y, "ApexSoft (R) Apex99", ink); y += 18;
-    _snprintf(b, sizeof(b), "Version 5.0 (Build %u)", (ULONG)APEX_BUILD_NUMBER);
+    FontDraw(s, Apxw.FontUi, x, y, "ApexSoft (R) ApexOS 2003", ink); y += 18;
+    _snprintf(b, sizeof(b), "Version 5.1 (Build %u)", (ULONG)APEX_BUILD_NUMBER);
     FontDraw(s, Apxw.FontUi, x, y, b, ink); y += 18;
-    FontDraw(s, Apxw.FontUi, x, y, "Copyright (C) 1983-1999 ApexSoft", ink); y += 32;
+    FontDraw(s, Apxw.FontUi, x, y, "Copyright (C) 1983-2003 ApexSoft", ink); y += 32;
     FontDraw(s, Apxw.FontUi, x, y, "This product is licensed under the terms of the", ink); y += 18;
     FontDraw(s, Apxw.FontUi, x, y, "End User License Agreement to:", ink); y += 22;
     FontDrawFit(s, Apxw.FontUi, x + 20, y, ShOwnerName[0] ? ShOwnerName : ShUserName[0] ? ShUserName : "(not installed)", ink, c.right - x - 32); y += 18;
@@ -45,9 +45,9 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     GdiFillRect(s, MakeRect(x, y - 10, c.right - x - 16, 1), RGB(128, 128, 128));
     GdiFillRect(s, MakeRect(x, y - 9, c.right - x - 16, 1), RGB(255, 255, 255));
     ULONG kb = (ULONG)MmStatistics.InstalledMegabytes * 1024;
-    if (kb >= 1000000) _snprintf(b, sizeof(b), "Physical memory available to Apex99:  %u,%03u,%03u KB", kb / 1000000, kb / 1000 % 1000, kb % 1000);
-    else if (kb >= 1000) _snprintf(b, sizeof(b), "Physical memory available to Apex99:  %u,%03u KB", kb / 1000, kb % 1000);
-    else _snprintf(b, sizeof(b), "Physical memory available to Apex99:  %u KB", kb);
+    if (kb >= 1000000) _snprintf(b, sizeof(b), "Physical memory available to ApexOS 2003:  %u,%03u,%03u KB", kb / 1000000, kb / 1000 % 1000, kb % 1000);
+    else if (kb >= 1000) _snprintf(b, sizeof(b), "Physical memory available to ApexOS 2003:  %u,%03u KB", kb / 1000, kb % 1000);
+    else _snprintf(b, sizeof(b), "Physical memory available to ApexOS 2003:  %u KB", kb);
     FontDraw(s, Apxw.FontUi, x, y + 8, b, ink);
     Cl99Button(s, OkRect(c), "OK", w->Pressed == AV_OK, TRUE, TRUE);
 }
@@ -81,7 +81,7 @@ static VOID Opened(PSHWINDOW w)
 VOID ApxVerInitialize(VOID)
 {
     SHWINDOW *w = &ApxVerWindow;
-    w->Title = "About Apex99";
+    w->Title = "About ApexOS 2003";
     w->Icon = ShIcons.Pc16;
     w->Dialog = TRUE;
     w->Rect = MakeRect(200, 120, 412 + 2 * FRAME, 318 + TITLE_H + FRAME);

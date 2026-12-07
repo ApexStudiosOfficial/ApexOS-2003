@@ -369,7 +369,7 @@ static VOID PaintDisk(PSHWINDOW w, PSURFACE s, RECT p)
         }
         row++;
     }
-    if (!DevCount) FontDraw(s, Apxw.FontUi, p.left + 16, DiskRow(p, 0).top + 20, "No disks were found (or Apex99 was started with /NODISK).", Grey);
+    if (!DevCount) FontDraw(s, Apxw.FontUi, p.left + 16, DiskRow(p, 0).top + 20, "No disks were found (or ApexOS 2003 was started with /NODISK).", Grey);
 
     BOOLEAN en[DB_COUNT];
     DiskEnabled(en);
@@ -636,7 +636,7 @@ static VOID SaveLogTo(PVOID Ctx, PCWSTR Path)
     ULONG size = EventCount * 220 + 256, n = 0;
     PCHAR buf = ExAllocatePoolWithTag(NonPagedPool, size, 'vEdA');
     if (!buf) return;
-    n += _snprintf(buf + n, size - n, "Apex99 System log, %u events\r\nLevel\tDate and Time\tSource\tEvent ID\tMessage\r\n", EventCount);
+    n += _snprintf(buf + n, size - n, "ApexOS 2003 System log, %u events\r\nLevel\tDate and Time\tSource\tEvent ID\tMessage\r\n", EventCount);
     for (LONG i = (LONG)EventCount - 1; i >= 0 && n < size - 220; i--) {
         CHAR t[48];
         EventTime(&Events[i], t, sizeof(t));
@@ -1052,7 +1052,7 @@ static const PCSTR SvBtns[VB_COUNT] = { "Refresh", "Task Manager" };
 static VOID PaintSvc(PSHWINDOW w, PSURFACE s, RECT p)
 {
     Header(s, p, ShIcons.SysAdmin ? ShIcons.SysAdmin : ShIcons.Admin, "Services",
-           "The drivers started at boot and the system threads that keep Apex99 running.");
+           "The drivers started at boot and the system threads that keep ApexOS 2003 running.");
     RECT l = SvList(p);
     LONG lw = l.right - l.left;
     PCSTR cols[] = { "Name", "Description", "Status", "Startup Type", "Type" };
@@ -1104,7 +1104,7 @@ static VOID PaintSvc(PSHWINDOW w, PSURFACE s, RECT p)
         else _snprintf(st, sizeof(st), "Status: %s.", v->State == 1 ? "running" : "not started (no hardware for it was found)");
         FontDrawFit(s, Apxw.FontUi, x, y + 40, st, Ink, d.right - x - 12);
         if (v->Switch[0] && v->State != 3) {
-            _snprintf(st, sizeof(st), "To start Apex99 without it, add %s to the boot options (press F8 at the boot menu).", v->Switch);
+            _snprintf(st, sizeof(st), "To start ApexOS 2003 without it, add %s to the boot options (press F8 at the boot menu).", v->Switch);
             FontDrawFit(s, Apxw.FontSmall, x, y + 60, st, Grey, d.right - x - 12);
         }
     } else {
@@ -1117,7 +1117,7 @@ static VOID PaintSvc(PSHWINDOW w, PSURFACE s, RECT p)
         ShFormatSize(sz, sizeof(sz), t->StackSize);
         _snprintf(b, sizeof(b), "Processor time %u.%03u s  \xC2\xB7  stack %s", (ULONG)(t->CycleTicks / 1000), (ULONG)(t->CycleTicks % 1000), sz);
         FontDraw(s, Apxw.FontUi, x, y + 40, b, Ink);
-        FontDrawFit(s, Apxw.FontSmall, x, y + 60, "System threads are part of Apex99: they start with it and end with it. Task Manager shows how busy each one is.", Grey, d.right - x - 12);
+        FontDrawFit(s, Apxw.FontSmall, x, y + 60, "System threads are part of ApexOS 2003: they start with it and end with it. Task Manager shows how busy each one is.", Grey, d.right - x - 12);
     }
     BOOLEAN en[VB_COUNT] = { TRUE, TRUE };
     Buttons(w, s, p, SvBtns, en, VB_COUNT);

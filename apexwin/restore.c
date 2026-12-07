@@ -227,7 +227,7 @@ NTSTATUS ShCreateRestorePoint(PCSTR Description, PCSTR Type)
         pn += (ULONG)_snprintf(progs + pn, sizeof(progs) - pn, "%s%s", i ? "|" : "", ShProducts[i].Name);
     CHAR ini[600];
     ULONG n = (ULONG)_snprintf(ini, sizeof(ini),
-        "; an Apex99 restore point (System Restore)\r\n[Point]\r\nDescription=%s\r\nType=%s\r\nWhen=%04u-%02u-%02u %02u:%02u\r\nDay=%u\r\nPrograms=%s\r\nFiles=%u\r\n",
+        "; an ApexOS 2003 restore point (System Restore)\r\n[Point]\r\nDescription=%s\r\nType=%s\r\nWhen=%04u-%02u-%02u %02u:%02u\r\nDay=%u\r\nPrograms=%s\r\nFiles=%u\r\n",
         Description, Type, tf.Year, tf.Month, tf.Day, tf.Hour, tf.Minute, DayNumber(&tf), progs, c.Files);
     PointPath(p, num, L"POINT.INI");
     NTSTATUS st = IoWriteWholeFile(p, ini, n);
@@ -369,7 +369,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
 {
     GdiFillRect(s, c, RGB(252, 252, 253));
     FontDraw(s, Apxw.FontDisplay, c.left + 16, c.top + 34, "Restore system files and settings", ShColors.Heading);
-    FontDrawFit(s, Apxw.FontUi, c.left + 16, c.top + 58, "System Restore can undo changes that made Apex99 misbehave: settings, accounts, themes and installed programs.",
+    FontDrawFit(s, Apxw.FontUi, c.left + 16, c.top + 58, "System Restore can undo changes that made ApexOS 2003 misbehave: settings, accounts, themes and installed programs.",
                 RGB(80, 86, 96), c.right - c.left - 32);
     FontDrawFit(s, Apxw.FontSmall, c.left + 16, c.top + 78, "Your documents, pictures and other files aren't changed.", RGB(110, 116, 126), c.right - c.left - 32);
     RECT l = ListRect(c);
@@ -381,7 +381,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     FontDraw(s, Apxw.FontSmall, l.right - 90, l.top + 16, "Type", RGB(70, 76, 86));
     if (Sel >= (int)PointCount) Sel = -1;
     if (!PointCount)
-        FontDraw(s, Apxw.FontUi, l.left + 16, l.top + 50, KeHasBootOption("/BOOTMEDIA=CD") ? "System Restore keeps its points on drive C: of an installed Apex99."
+        FontDraw(s, Apxw.FontUi, l.left + 16, l.top + 50, KeHasBootOption("/BOOTMEDIA=CD") ? "System Restore keeps its points on drive C: of an installed ApexOS 2003."
                                                                                         : "There are no restore points yet. Click Create to make one.", RGB(60, 64, 72));
     for (ULONG i = 0; i < PointCount; i++) {
         RECT r = RowRect(c, (int)i);
@@ -484,7 +484,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
         RestoreNumber = p->Number;
         static CHAR m[600];
         ULONG n = (ULONG)_snprintf(m, sizeof(m), "Restore your computer to the state it was in before:\n\n%s  (%s)\n\n"
-                                   "Apex99 restarts to finish. Your documents aren't affected.", p->Description, p->When);
+                                   "ApexOS 2003 restarts to finish. Your documents aren't affected.", p->Description, p->When);
         BOOLEAN any = FALSE;
         for (ULONG i = 0; i < ShProductCount; i++)
             if (!InList(p->Programs, ShProducts[i].Name)) {

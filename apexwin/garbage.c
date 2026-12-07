@@ -164,7 +164,7 @@ static VOID SaveDrive(WCHAR Drive)
     ULONG cap = 80 + ItemCount * 600;
     PCHAR t = ExAllocatePoolWithTag(NonPagedPool, cap, 'braG');
     if (!t) return;
-    int n = _snprintf(t, cap, "; Apex99 Garbage Bin: Id|Folder|Size|Deleted|Original location\r\n");
+    int n = _snprintf(t, cap, "; ApexOS 2003 Garbage Bin: Id|Folder|Size|Deleted|Original location\r\n");
     for (ULONG i = 0; i < ItemCount; i++) {
         if (UpDrive(Items[i].Original) != Drive) continue;
         CHAR orig[520];
@@ -531,7 +531,7 @@ static VOID DeleteOne(int i)
     CHAR m[240], n[160];
     PCWSTR leaf = ShLeafName(Items[i].Original);
     ShUtf16ToUtf8(n, sizeof(n), leaf, (ULONG)wcslen(leaf));
-    _snprintf(m, sizeof(m), "\"%s\" was a system %s that Apex99 needs. Are you sure you want to delete it for good?", n, Items[i].Dir ? "folder" : "file");
+    _snprintf(m, sizeof(m), "\"%s\" was a system %s that ApexOS 2003 needs. Are you sure you want to delete it for good?", n, Items[i].Dir ? "folder" : "file");
     if (!ShIsKeySystemPath(Items[i].Original)) { EmptyAnswer((PVOID)(ULONG_PTR)(i + 1), 0); return; }    /* Apex99: no question */
     static PCSTR const b[] = { "Yes", "No" };
     ShMessageBox(&GarbageWindow, Items[i].Dir ? "Delete Folder" : "Delete File", m, MB_ICON_WARNING, b, 2, 0, 1, EmptyAnswer,

@@ -1001,7 +1001,7 @@ static VOID Command(int Cmd)
     case CMD_SIZE3: Resize(800, 600); break;
     case CMD_ABOUT: {
         static PCSTR const ok[] = { "OK" };
-        ShMessageBox(&PaintWindow, "About Apex Paint", "Apex Paint\nApex99 Milestone " APEX_MILESTONE_STR "\n\n"
+        ShMessageBox(&PaintWindow, "About Apex Paint", "Apex Paint\nApexOS 2003 Milestone " APEX_MILESTONE_STR "\n\n"
                      "Draw with the tools on the left; select, cut, copy, paste and crop with Select, and type with Text. Apex Paint opens and saves PNG, JPEG, GIF and BMP pictures: the file name's extension picks the format.", MB_ICON_INFO, ok, 1, 0, 0, NULL, NULL);
         break;
     }

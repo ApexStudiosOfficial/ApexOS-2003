@@ -103,13 +103,13 @@ static BOOLEAN ExtraAllowed(int i);
 static VOID KeyWrongText(PCHAR b, ULONG Size)
 {
     CHAR disc[48];
-    if (ShDiscEdition != ED_NONE) _snprintf(disc, sizeof(disc), "Apex99 %s (%s)", ShEditionNames[ShDiscEdition], ShArchNames[ShDiscArch]);
-    else _snprintf(disc, sizeof(disc), "Apex99 (%s)", ShArchNames[ShDiscArch]);
+    if (ShDiscEdition != ED_NONE) _snprintf(disc, sizeof(disc), "ApexOS 2003 %s (%s)", ShEditionNames[ShDiscEdition], ShArchNames[ShDiscArch]);
+    else _snprintf(disc, sizeof(disc), "ApexOS 2003 (%s)", ShArchNames[ShDiscArch]);
     if (KeyFoundArch == ARCH_LEGACY)
-        _snprintf(b, Size, "The product key is incorrect. It's a key from an older Apex99 (Milestone 19 or before); "
+        _snprintf(b, Size, "The product key is incorrect. It's a key from an older ApexOS 2003 (Milestone 19 or before); "
                   "type a key for %s from docs\\ProductKeys.txt.", disc);
     else
-        _snprintf(b, Size, "The product key is incorrect. It's for Apex99 %s (%s), and this disc installs %s. "
+        _snprintf(b, Size, "The product key is incorrect. It's for ApexOS 2003 %s (%s), and this disc installs %s. "
                   "Type a key for %s, or use the %s disc.", ShEditionNames[KeyFoundEdition], ShArchNames[KeyFoundArch], disc, disc,
                   ShEditionNames[KeyFoundEdition]);
 }
@@ -158,12 +158,12 @@ typedef struct _FEATURE {
     PCWSTR Setup;                       /* ...and that Setup, under \APEX (and \SystemRoot once copied) */
 } FEATURE;
 static const FEATURE Features[] = {
-    { "Core", "Apex99", "The system, fonts, icons, the desktop and the themes' sounds",
+    { "Core", "ApexOS 2003", "The system, fonts, icons, the desktop and the themes' sounds",
       { L"SYSTEM32", L"FONTS", L"CURSORS" }, TRUE },
     { "Paint", "Apex Paint", "Draw pictures and save them as BMP files", { NULL }, FALSE },
     { "Browser", "Apex Thundershock", "Browse the web", { NULL }, FALSE },
     { "Media", "Photos and Media Player", "With the Sample Pictures, Music and Videos", { L"MEDIA\\PICTURES", L"MEDIA\\MUSIC", L"MEDIA\\VIDEOS" }, FALSE },
-    { "Games", "Games", "Solitaire, FreeCell, Minesweeper, Mahjong and War", { NULL }, FALSE },
+    { "Games", "Games", "Solitaire, FreeCell, Minesweeper, Mahjong, War and 3D Pinball", { L"PINBALL" }, FALSE },
     { "Backgrounds", "Desktop backgrounds", "All the pictures; without them, only the background you pick", { L"WEB" }, FALSE },
     { "Sounds", "More sound schemes", "Space, Underwater and Field", { L"MEDIA\\SPACE", L"MEDIA\\SEA", L"MEDIA\\FIELD" }, FALSE },
     { "Speech", "Voices", "Rick, Sally and Alan, for programs that speak (Kal is always there)", { L"SPEECH" }, FALSE },
@@ -311,7 +311,7 @@ static BOOLEAN FindMedia(PWCHAR Root)
 static VOID MsgBox(PCSTR Text, SH_MB_ICON Icon)
 {
     static PCSTR const ok[] = { "OK" };
-    ShMessageBox(&SetupWindow, "Install Apex99", Text, Icon, ok, 1, 0, 0, NULL, NULL);
+    ShMessageBox(&SetupWindow, "Install ApexOS 2003", Text, Icon, ok, 1, 0, 0, NULL, NULL);
 }
 
 static ULONG Mb(ULONGLONG Sectors) { return (ULONG)(Sectors / 2048); }
@@ -452,7 +452,7 @@ static BOOLEAN CheckTarget(VOID)
     DiskMsgBad = TRUE;
     if (KeHasBootOption("/NODISK")) { strcpy(DiskMsg, "Disk drivers are turned off (Advanced Boot Options). Restart normally to install."); return FALSE; }
     if (!DiskCount) { strcpy(DiskMsg, "No hard disks were found. Add a hard disk to the computer's IDE controller, then restart from the disc."); return FALSE; }
-    if (RowSel < 0 || RowSel >= RowCount) { strcpy(DiskMsg, "Select where to install Apex99."); return FALSE; }
+    if (RowSel < 0 || RowSel >= RowCount) { strcpy(DiskMsg, "Select where to install ApexOS 2003."); return FALSE; }
     DROW *r = &Rows[RowSel];
     CHAR need[24];
     SizeText(need, sizeof(need), NeededBytes());
@@ -460,50 +460,50 @@ static BOOLEAN CheckTarget(VOID)
         DiskMsgBad = FALSE;
         if (r->Free) _snprintf(DiskMsg, sizeof(DiskMsg), "Unallocated space. Click New to make a partition here.");
         else if (!r->Formatted) _snprintf(DiskMsg, sizeof(DiskMsg), "This partition isn't formatted. Click Format to put a %s file system on it.", FsNames[FsChoice]);
-        else _snprintf(DiskMsg, sizeof(DiskMsg), "Partition %u on disk %u%s.", r->Part, r->Disk, r->HasApex ? ", with Apex99 installed" : "");
+        else _snprintf(DiskMsg, sizeof(DiskMsg), "Partition %u on disk %u%s.", r->Part, r->Disk, r->HasApex ? ", with ApexOS 2003 installed" : "");
         return TRUE;
     }
     if (r->Disk != 0) {
-        _snprintf(DiskMsg, sizeof(DiskMsg), "Apex99 can't be installed to disk %u. Apex99 installs on disk 0, the disk the computer "
+        _snprintf(DiskMsg, sizeof(DiskMsg), "ApexOS 2003 can't be installed to disk %u. ApexOS 2003 installs on disk 0, the disk the computer "
                   "starts from. You can use this disk for files after installing.", r->Disk);
         return FALSE;
     }
     if (r->Free) {
-        if (r->Sectors < MIN_PART_SECTORS + NEW_FIRST_LBA) { strcpy(DiskMsg, "This space is too small. Apex99 needs a partition of at least 64 MB."); return FALSE; }
-        if (r->Sectors * 512 < NeededBytes() + (FsChoice != IO_FS_FAT32 ? ESP_SECTORS * 512ull : 0)) { _snprintf(DiskMsg, sizeof(DiskMsg), "This space is too small. Apex99 with the features you picked needs %s.", need); return FALSE; }
+        if (r->Sectors < MIN_PART_SECTORS + NEW_FIRST_LBA) { strcpy(DiskMsg, "This space is too small. ApexOS 2003 needs a partition of at least 64 MB."); return FALSE; }
+        if (r->Sectors * 512 < NeededBytes() + (FsChoice != IO_FS_FAT32 ? ESP_SECTORS * 512ull : 0)) { _snprintf(DiskMsg, sizeof(DiskMsg), "This space is too small. ApexOS 2003 with the features you picked needs %s.", need); return FALSE; }
         ULONGLONG gap = BootGap();
-        if (gap != ~0ull && gap < 2048 && gap < r->Start) { strcpy(DiskMsg, "The first partition on this disk starts too close to the beginning of the disk to leave room for the Apex99 boot manager."); return FALSE; }
+        if (gap != ~0ull && gap < 2048 && gap < r->Start) { strcpy(DiskMsg, "The first partition on this disk starts too close to the beginning of the disk to leave room for the ApexOS 2003 boot manager."); return FALSE; }
         DiskMsgBad = FALSE;
         if (FsChoice == IO_FS_FAT32)
-            _snprintf(DiskMsg, sizeof(DiskMsg), "Setup will make a new partition in this space (%u MB), format it as FAT32 and install Apex99 there.", Mb(r->Sectors));
+            _snprintf(DiskMsg, sizeof(DiskMsg), "Setup will make a new partition in this space (%u MB), format it as FAT32 and install ApexOS 2003 there.", Mb(r->Sectors));
         else
-            _snprintf(DiskMsg, sizeof(DiskMsg), "Setup will make a new %s partition in this space (%u MB) and install Apex99 there, with a 100 MB "
+            _snprintf(DiskMsg, sizeof(DiskMsg), "Setup will make a new %s partition in this space (%u MB) and install ApexOS 2003 there, with a 100 MB "
                       "System Reserved partition (FAT32) after it that UEFI PCs start from.", FsNames[FsChoice], Mb(r->Sectors) - 100);
         return TRUE;
     }
-    if (r->Type == 0xEF) { strcpy(DiskMsg, "This is the System Reserved partition UEFI PCs start from. Install Apex99 to another partition."); return FALSE; }
+    if (r->Type == 0xEF) { strcpy(DiskMsg, "This is the System Reserved partition UEFI PCs start from. Install ApexOS 2003 to another partition."); return FALSE; }
     if (!IsFatType(r->Type) && r->Type != 0x07) {
-        _snprintf(DiskMsg, sizeof(DiskMsg), "Apex99 can't be installed to this partition: it's a type %02X partition from another system. "
+        _snprintf(DiskMsg, sizeof(DiskMsg), "ApexOS 2003 can't be installed to this partition: it's a type %02X partition from another system. "
                   "Delete it, or format it as %s.", r->Type, FsNames[FsChoice]);
         return FALSE;
     }
     if (!r->Formatted) { _snprintf(DiskMsg, sizeof(DiskMsg), "This partition isn't formatted. Click Format to put a %s file system on it first.", FsNames[FsChoice]); return FALSE; }
     if (r->Fs[0] && _stricmp(r->Fs, "FAT32") && _stricmp(r->Fs, "FAT") && _stricmp(r->Fs, "exFAT") && _stricmp(r->Fs, "NTFS")) {
-        _snprintf(DiskMsg, sizeof(DiskMsg), "Apex99 can't be installed on a %s partition. Format it as FAT32, exFAT or NTFS first.", r->Fs);
+        _snprintf(DiskMsg, sizeof(DiskMsg), "ApexOS 2003 can't be installed on a %s partition. Format it as FAT32, exFAT or NTFS first.", r->Fs);
         return FALSE;
     }
     if (r->Type == 0x07 && KeBootedFromUefi() && !EfiVolume(r)) {
-        strcpy(DiskMsg, "This PC starts with UEFI, which needs a FAT32 partition to start Apex99 from, and this disk has none besides. "
-               "Install Apex99 in unallocated space (Setup adds a System Reserved partition), or format this partition as FAT32.");
+        strcpy(DiskMsg, "This PC starts with UEFI, which needs a FAT32 partition to start ApexOS 2003 from, and this disk has none besides. "
+               "Install ApexOS 2003 in unallocated space (Setup adds a System Reserved partition), or format this partition as FAT32.");
         return FALSE;
     }
-    if (BootGap() < 1024) { strcpy(DiskMsg, "The first partition on this disk starts too close to the beginning of the disk to leave room for the Apex99 boot manager."); return FALSE; }
-    if (r->FreeBytes < NeededBytes()) { _snprintf(DiskMsg, sizeof(DiskMsg), "There isn't enough free space on this partition. Apex99 with the features you picked needs %s.", need); return FALSE; }
+    if (BootGap() < 1024) { strcpy(DiskMsg, "The first partition on this disk starts too close to the beginning of the disk to leave room for the ApexOS 2003 boot manager."); return FALSE; }
+    if (r->FreeBytes < NeededBytes()) { _snprintf(DiskMsg, sizeof(DiskMsg), "There isn't enough free space on this partition. ApexOS 2003 with the features you picked needs %s.", need); return FALSE; }
     DiskMsgBad = FALSE;
     if (r->HasApex)
-        strcpy(DiskMsg, "This partition already has Apex99. A new installation moves it to the folder ApexOS.old; your files in Users stay.");
+        strcpy(DiskMsg, "This partition already has ApexOS 2003. A new installation moves it to the folder ApexOS.old; your files in Users stay.");
     else
-        strcpy(DiskMsg, "Apex99 will be installed in the folder Apex99 on this partition. The files already on it are kept.");
+        strcpy(DiskMsg, "ApexOS 2003 will be installed in the folder ApexOS 2003 on this partition. The files already on it are kept.");
     return TRUE;
 }
 
@@ -987,7 +987,7 @@ static NTSTATUS SaveSettingsFiles(WCHAR L)
             }
             ExFreePool(old);
         } else {
-            n = _snprintf(text, sizeof(text), "; Apex99 Setup\r\n[Setup]\r\n");
+            n = _snprintf(text, sizeof(text), "; ApexOS 2003 Setup\r\n[Setup]\r\n");
         }
         n += _snprintf(text + n, sizeof(text) - n, "ProductKey=%s\r\nEdition=%s\r\nUpgradedOn=%u/%u/%u\r\nBuild=%u\r\n", key,
                        ShEditionNames[KeyEdition], tf.Month, tf.Day, tf.Year, NtBuildNumber);
@@ -996,7 +996,7 @@ static NTSTATUS SaveSettingsFiles(WCHAR L)
 
     /* setup.ini: the account, theme and network are chosen at the first start (First Boot, like Windows' OOBE) */
     int n = _snprintf(text, sizeof(text),
-                      "; Apex99 Setup\r\n[Setup]\r\nComputerName=%s\r\nInstalledOn=%u/%u/%u\r\nBuild=%u\r\n"
+                      "; ApexOS 2003 Setup\r\n[Setup]\r\nComputerName=%s\r\nInstalledOn=%u/%u/%u\r\nBuild=%u\r\n"
                       "ProductKey=%s\r\nEdition=%s\r\nComponents=%s\r\nFirstBoot=1\r\n",
                       PcEdit.Text, tf.Month, tf.Day, tf.Year, NtBuildNumber, key, ShEditionNames[KeyEdition], comps);
     /* Ultimate: the extras First Boot sets up, and whether they go on the desktop (Milestone 38) */
@@ -1011,7 +1011,7 @@ static NTSTATUS SaveSettingsFiles(WCHAR L)
     st = IoWriteWholeFile(path, text, (ULONG)n);
     if (!NT_SUCCESS(st)) return st;
     /* settings.ini: the default theme until First Boot picks one */
-    n = _snprintf(text, sizeof(text), "; Apex99 settings (from Setup)\r\n[Personalize]\r\nTheme=%u\r\nThemeName=%s\r\n",
+    n = _snprintf(text, sizeof(text), "; ApexOS 2003 settings (from Setup)\r\n[Personalize]\r\nTheme=%u\r\nThemeName=%s\r\n",
                   ThemeSel, ShThemes[ThemeSel].Name);
     LetterPath(path, L, L"ApexOS\\settings.ini");
     return IoWriteWholeFile(path, text, (ULONG)n);
@@ -1029,7 +1029,7 @@ static NTSTATUS SaveAccountFiles(WCHAR L)
     CHAR folder[40], hash[17] = "";
     FolderName(UserEdit.Text, folder, sizeof(folder));
     if (PwEdit.Len) ShHashPassword(folder, PwEdit.Text, hash);
-    n = _snprintf(text, sizeof(text), "; Apex99 user accounts. Change them in Control Panel > User Accounts.\r\n"
+    n = _snprintf(text, sizeof(text), "; ApexOS 2003 user accounts. Change them in Control Panel > User Accounts.\r\n"
                   "[User]\r\nName=%s\r\nFolder=%s\r\nType=Administrator\r\nPassword=%s\r\nPicture=%u\r\n",
                   UserEdit.Text, folder, hash, Picture);
     LetterPath(path, L, L"ApexOS\\users.ini");
@@ -1040,7 +1040,7 @@ static NTSTATUS SaveAccountFiles(WCHAR L)
     ULONG src = WallSel < 0 ? WS_THEME : WallSel < 100 ? WS_BUILTIN : WS_COLOR;
     ULONG idx = WallSel >= 0 && WallSel < 100 ? (ULONG)WallSel : 0;
     ULONG color = WallSel >= 100 ? WallColors[WallSel - 100] & 0xFFFFFF : 0x1A4880;
-    n = _snprintf(text, sizeof(text), "; Apex99 settings (from Setup)\r\n[Personalize]\r\nTheme=%u\r\nThemeName=%s\r\n"
+    n = _snprintf(text, sizeof(text), "; ApexOS 2003 settings (from Setup)\r\n[Personalize]\r\nTheme=%u\r\nThemeName=%s\r\n"
                   "GlassIntensity=%u\r\nGlassTransparency=1\r\n[Appearance]\r\nCustomColor=0\r\nColor=000000\r\nBackground=%u\r\n"
                   "BackgroundPicture=%u\r\nBackgroundFile=\r\nBackgroundColor=%06X\r\nPicturePosition=0\r\n",
                   ThemeSel, ShThemes[ThemeSel].Name, ShSettings.Intensity, src, idx, color);
@@ -1059,10 +1059,10 @@ static NTSTATUS SaveAccountFiles(WCHAR L)
     _snwprintf(rel, ARRAYSIZE(rel), L"Users\\%s\\Desktop", wf);
     LetterPath(path, L, rel);
     MkDir(path);
-    _snwprintf(rel, ARRAYSIZE(rel), L"Users\\%s\\Desktop\\Welcome to Apex99.txt", wf);
+    _snwprintf(rel, ARRAYSIZE(rel), L"Users\\%s\\Desktop\\Welcome to ApexOS 2003.txt", wf);
     LetterPath(path, L, rel);
     n = _snprintf(text, sizeof(text),
-        "Welcome to Apex99%s, %s!\r\n\r\n"
+        "Welcome to ApexOS 2003%s, %s!\r\n\r\n"
         "This file lives in your Desktop folder (C:\\Users\\%s\\Desktop), so it shows up on the desktop.\r\n\r\n"
         "A few things to try:\r\n"
         "  - Right-click the desktop for View, Sort by, Paste and New > Folder.\r\n"
@@ -1108,15 +1108,15 @@ static BOOLEAN PrepareTarget(PULONG PartOut, PWCHAR EfiOut, PWCHAR path)
     TargetLetter = 0;
     if (NT_SUCCESS(IoQueryDiskLayout(0, &lay)))
         for (ULONG i = 0; i < lay.Count; i++) if (lay.Partitions[i].Number == part) TargetLetter = lay.Partitions[i].Letter;
-    if (!TargetLetter) { Fail("The partition for Apex99 has no drive letter", STATUS_OBJECT_NAME_NOT_FOUND); return FALSE; }
+    if (!TargetLetter) { Fail("The partition for ApexOS 2003 has no drive letter", STATUS_OBJECT_NAME_NOT_FOUND); return FALSE; }
     LetterPath(path, TargetLetter, L"");
-    if (!DirExists(path)) { Fail("The partition for Apex99 can't be read; format it first", STATUS_UNRECOGNIZED_VOLUME); return FALSE; }
+    if (!DirExists(path)) { Fail("The partition for ApexOS 2003 can't be read; format it first", STATUS_UNRECOGNIZED_VOLUME); return FALSE; }
     DbgPrint("Setup: installing to %c: (disk 0 partition %u)%s\n", (CHAR)TargetLetter, part, Upgrade ? ", upgrade" : "");
 
     /* a new installation over an old one: keep the old as ApexOS.old, like Windows.old */
     LetterPath(path, TargetLetter, L"ApexOS");
     if (!Upgrade && DirExists(path)) {
-        strcpy(Current, "Moving the old Apex99 to ApexOS.old");
+        strcpy(Current, "Moving the old ApexOS 2003 to ApexOS.old");
         WCHAR name[16] = L"ApexOS.old", probe[32];
         for (int k = 2; k < 10; k++) {
             LetterPath(probe, TargetLetter, name);
@@ -1124,7 +1124,7 @@ static BOOLEAN PrepareTarget(PULONG PartOut, PWCHAR EfiOut, PWCHAR path)
             _snwprintf(name, ARRAYSIZE(name), L"ApexOS.old%u", k);
         }
         st = RenameFolder(path, name);
-        if (!NT_SUCCESS(st)) { Fail("The Apex99 already on this partition could not be moved to ApexOS.old", st); return FALSE; }
+        if (!NT_SUCCESS(st)) { Fail("The ApexOS 2003 already on this partition could not be moved to ApexOS.old", st); return FALSE; }
     }
     Permille = 80;
 
@@ -1140,7 +1140,7 @@ static VOID InstallWork(VOID)
     Step = 0;
     Permille = 10;
     strcpy(Current, "Checking the disc");
-    if (!FindMedia(media)) { Fail("The Apex99 disc can't be read", STATUS_NO_MEDIA_IN_DEVICE); return; }
+    if (!FindMedia(media)) { Fail("The ApexOS 2003 disc can't be read", STATUS_NO_MEDIA_IN_DEVICE); return; }
     ULONG part;
     WCHAR efiLetter;
     if (!PrepareTarget(&part, &efiLetter, path)) return;
@@ -1153,7 +1153,7 @@ static VOID InstallWork(VOID)
     TotalBytes = CountTree(src, L"", 0);
     CopiedBytes = 0;
     st = CopyTree(src, path, L"", 0);
-    if (!NT_SUCCESS(st)) { Fail("Copying the Apex99 files failed", st); return; }
+    if (!NT_SUCCESS(st)) { Fail("Copying the ApexOS 2003 files failed", st); return; }
     /* installed from the Full disc with an edition's key: that edition's own wallpaper (the Full disc
        carries all of them in \APEX\WEB\EDITIONS; an edition disc has only its own, already copied) */
     if (KeyEdition >= 0 && KeyEdition < ED_COUNT) {
@@ -1195,7 +1195,7 @@ static VOID InstallWork(VOID)
     strcpy(Current, "Saving the Setup information");
     {   /* Apex99: the rest is the Setup Wizard's, after the restart (GUISETUP.INI), as from the text screens */
         CHAR text[200];
-        int n = _snprintf(text, sizeof(text), "; Apex99 Setup: the Setup Wizard runs at the next start\r\n[GuiSetup]\r\nUpgrade=%u\r\n"
+        int n = _snprintf(text, sizeof(text), "; ApexOS 2003 Setup: the Setup Wizard runs at the next start\r\n[GuiSetup]\r\nUpgrade=%u\r\n"
                           "FileSystem=%s\r\nPartition=%u\r\n", Upgrade ? 1 : 0, FsNames[FsChoice], part);
         LetterPath(path, TargetLetter, L"ApexOS\\GUISETUP.INI");
         st = IoWriteWholeFile(path, text, (ULONG)n);
@@ -1208,7 +1208,7 @@ static VOID InstallWork(VOID)
     KeSleepMs(600);
     Permille = 1000;
     Step = 6;
-    DbgPrint("Setup: Apex99 installed\n");
+    DbgPrint("Setup: ApexOS 2003 installed\n");
 }
 
 /* ---------------------------------------------------------------- Apex99: Setup in two parts, like Windows 2000's
@@ -1225,7 +1225,7 @@ static VOID TextCopyWork(VOID)
     Step = 0;
     Permille = 0;
     strcpy(Current, "Checking the disc");
-    if (!FindMedia(media)) { Fail("Setup can't read the Apex99 disc", STATUS_NO_MEDIA_IN_DEVICE); return; }
+    if (!FindMedia(media)) { Fail("Setup can't read the ApexOS 2003 disc", STATUS_NO_MEDIA_IN_DEVICE); return; }
     ULONG part;
     WCHAR efiLetter;
     if (!PrepareTarget(&part, &efiLetter, path)) return;
@@ -1237,7 +1237,7 @@ static VOID TextCopyWork(VOID)
     TotalBytes = CountTree(src, L"", 0);
     CopiedBytes = 0;
     st = CopyTree(src, path, L"", 0);
-    if (!NT_SUCCESS(st)) { Fail("Setup could not copy the Apex99 files", st); return; }
+    if (!NT_SUCCESS(st)) { Fail("Setup could not copy the ApexOS 2003 files", st); return; }
     Step = 3;
     Permille = 860;
     strcpy(Current, "Writing the boot manager");
@@ -1252,7 +1252,7 @@ static VOID TextCopyWork(VOID)
     Permille = 960;
     strcpy(Current, "Saving the Setup information");
     CHAR text[200];
-    int n = _snprintf(text, sizeof(text), "; Apex99 Setup: the Setup Wizard runs at the next start\r\n[GuiSetup]\r\nUpgrade=%u\r\n"
+    int n = _snprintf(text, sizeof(text), "; ApexOS 2003 Setup: the Setup Wizard runs at the next start\r\n[GuiSetup]\r\nUpgrade=%u\r\n"
                       "FileSystem=%s\r\nPartition=%u\r\n", Upgrade ? 1 : 0, FsNames[FsChoice], part);
     LetterPath(path, TargetLetter, L"ApexOS\\GUISETUP.INI");
     st = IoWriteWholeFile(path, text, (ULONG)n);
@@ -1323,18 +1323,18 @@ static NTSTATUS SaveGuiFiles(VOID)
     HalQueryRealTimeClock(&now);
     ShFormatProductKey(KeyRaw, key);
     ComponentsText(comps, sizeof(comps));
-    int n = _snprintf(text, sizeof(text), "; Apex99 Setup\r\n[Setup]\r\nComputerName=%s\r\nRegisteredOwner=%s\r\nRegisteredOrganization=%s\r\n"
+    int n = _snprintf(text, sizeof(text), "; ApexOS 2003 Setup\r\n[Setup]\r\nComputerName=%s\r\nRegisteredOwner=%s\r\nRegisteredOrganization=%s\r\n"
                       "Workgroup=%s\r\nLocale=%s\r\nNetwork=%s\r\nInstalledOn=%u/%u/%u\r\nBuild=%u\r\nProductKey=%s\r\nEdition=%s\r\nComponents=%s\r\n",
                       PcEdit.Text, OwnerEdit.Text, OrgEdit.Text, WgEdit.Text, Locales[LocaleSel], NetCustom ? "Custom" : "Typical",
                       now.Month, now.Day, now.Year, NtBuildNumber, key, ShEditionNames[KeyEdition], comps);
     NTSTATUS st = IoWriteWholeFile(L"C:\\ApexOS\\setup.ini", text, (ULONG)n);
     if (!NT_SUCCESS(st)) return st;
     if (PwEdit.Len) ShHashPassword("Administrator", PwEdit.Text, hash);
-    n = _snprintf(text, sizeof(text), "; Apex99 user accounts. Change them in Control Panel > Users and Passwords.\r\n"
+    n = _snprintf(text, sizeof(text), "; ApexOS 2003 user accounts. Change them in Control Panel > Users and Passwords.\r\n"
                   "[User]\r\nName=Administrator\r\nFolder=Administrator\r\nType=Administrator\r\nPassword=%s\r\nPicture=0\r\n", hash);
     st = IoWriteWholeFile(L"C:\\ApexOS\\users.ini", text, (ULONG)n);
     if (!NT_SUCCESS(st)) return st;
-    n = _snprintf(text, sizeof(text), "; Apex99 settings (from Setup)\r\n[Personalize]\r\nTheme=%u\r\nThemeName=%s\r\n[Display]\r\nWidth=800\r\nHeight=600\r\n",
+    n = _snprintf(text, sizeof(text), "; ApexOS 2003 settings (from Setup)\r\n[Personalize]\r\nTheme=%u\r\nThemeName=%s\r\n[Display]\r\nWidth=800\r\nHeight=600\r\nColors=32\r\n",
                   SH_DEFAULT_THEME, ShThemes[SH_DEFAULT_THEME].Name);
     st = IoWriteWholeFile(L"C:\\ApexOS\\settings.ini", text, (ULONG)n);
     if (!NT_SUCCESS(st)) return st;
@@ -1395,11 +1395,11 @@ static VOID RepairWork(VOID)
     ScanDisks();
     int i = FindInstalled();
     if (i < 0) {
-        strcpy(RepairText, "Startup Repair couldn't find an Apex99 installation on disk 0. Install Apex99 first.");
+        strcpy(RepairText, "Startup Repair couldn't find an ApexOS 2003 installation on disk 0. Install ApexOS 2003 first.");
         OpStatus = STATUS_NOT_FOUND;
         return;
     }
-    if (!FindMedia(media)) { strcpy(RepairText, "The Apex99 disc can't be read."); OpStatus = STATUS_NO_MEDIA_IN_DEVICE; return; }
+    if (!FindMedia(media)) { strcpy(RepairText, "The ApexOS 2003 disc can't be read."); OpStatus = STATUS_NO_MEDIA_IN_DEVICE; return; }
     /* the installed edition, from its SETUP.INI, for the boot screen */
     CHAR edition[32] = "";
     if (Rows[i].Letter) {
@@ -1422,8 +1422,8 @@ static VOID RepairWork(VOID)
     WCHAR efi = EfiVolume(&Rows[i]);
     InstallUefiBootFiles(media, efi ? efi : Rows[i].Letter);
     if (NT_SUCCESS(st))
-        _snprintf(RepairText, sizeof(RepairText), "Startup Repair rewrote the Apex99 boot manager on disk 0 and marked partition %u "
-                  "(the one with Apex99) as the one to start from. Restart to start Apex99.", Rows[i].Part);
+        _snprintf(RepairText, sizeof(RepairText), "Startup Repair rewrote the ApexOS 2003 boot manager on disk 0 and marked partition %u "
+                  "(the one with ApexOS 2003) as the one to start from. Restart to start ApexOS 2003.", Rows[i].Part);
     else
         _snprintf(RepairText, sizeof(RepairText), "Startup Repair couldn't fix the boot manager (status %08X).", st);
     OpStatus = st;
@@ -1475,9 +1475,9 @@ PSURFACE SetupBuildBackground(LONG W, LONG H)
     PAPXIMAGE mark = Apxw.Logo ? Apxw.Logo : SETUP_LOGO;
     if (mark) GdiDrawImageScaled(s, mark, MakeRect(24, 14, 60, 60), 255);
     FontDraw(s, Apxw.FontUi, 98, 32, "ApexSoft", RGB(192, 192, 192));
-    LONG nx = 96 + FontDraw(s, Apxw.FontDisplay, 96, 66, "Apex99", RGB(255, 255, 255));
+    LONG nx = 96 + FontDraw(s, Apxw.FontDisplay, 96, 66, "ApexOS 2003", RGB(255, 255, 255));
     FontDraw(s, Apxw.FontDisplay, nx + 10, 66, "Setup", RGB(192, 192, 192));
-    PCSTR copy = "Copyright (C) 1983-1999 ApexSoft";
+    PCSTR copy = "Copyright (C) 1983-2003 ApexSoft";
     FontDraw(s, Apxw.FontSmall, W - 16 - FontMeasure(Apxw.FontSmall, copy), H - 12, copy, RGB(192, 192, 192));
     return s;
 }
@@ -1714,7 +1714,7 @@ static VOID Watermark(PSURFACE s, RECT r)
     PAPXIMAGE mark = Apxw.Logo ? Apxw.Logo : SETUP_LOGO;
     if (mark) GdiDrawImageScaled(s, mark, MakeRect(r.left + (W - 80) / 2, r.top + 34, 80, 80), 255);
     FontDraw(s, Apxw.FontUi, r.left + (W - FontMeasure(Apxw.FontUi, "ApexSoft")) / 2, r.top + 140, "ApexSoft", RGB(192, 192, 192));
-    FontDraw(s, Apxw.FontDisplay, r.left + (W - FontMeasure(Apxw.FontDisplay, "Apex99")) / 2, r.top + 172, "Apex99", RGB(255, 255, 255));
+    FontDraw(s, Apxw.FontDisplay, r.left + (W - FontMeasure(Apxw.FontDisplay, "ApexOS 2003")) / 2, r.top + 172, "ApexOS 2003", RGB(255, 255, 255));
 }
 
 static PAPXIMAGE Thumb(ULONG i)
@@ -1726,7 +1726,7 @@ static PAPXIMAGE Thumb(ULONG i)
 
 static VOID PaintDisk(PSHWINDOW w, PSURFACE s, RECT c, RECT r)
 {
-    Title(s, r, DiskUtilityOnly ? "Disk Utility: partitions on this computer's disks" : "Where do you want to install Apex99?");
+    Title(s, r, DiskUtilityOnly ? "Disk Utility: partitions on this computer's disks" : "Where do you want to install ApexOS 2003?");
     RECT t = TableRect(c);
     GdiFillRect(s, t, RGB(255, 255, 255));
     Sunken(s, t);
@@ -1847,23 +1847,23 @@ static VOID SummaryLine(PSURFACE s, LONG x, LONG *y, LONG w, PCSTR Label, PCSTR 
 }
 
 static const CHAR LicText[] =
-    "APEX99 LICENSE TERMS\n"
-    "These terms are an agreement between you and the authors of Apex99. Please read them. They apply to "
-    "Apex99, the software on this disc, and to its updates.\n"
-    "1. WHAT YOU MAY DO. You may install and use any number of copies of Apex99 on your own computers and "
+    "APEXOS 2003 LICENSE TERMS\n"
+    "These terms are an agreement between you and the authors of ApexOS 2003. Please read them. They apply to "
+    "ApexOS 2003, the software on this disc, and to its updates.\n"
+    "1. WHAT YOU MAY DO. You may install and use any number of copies of ApexOS 2003 on your own computers and "
     "virtual machines, look at how it works, change it, and share it with others.\n"
-    "2. THE PRODUCT KEY. Setup asks for the product key that came with your copy of Apex99. "
-    "It's a checksum, not copy protection; any of the keys that come with Apex99 will do.\n"
-    "3. OTHER PEOPLE'S WORK. Apex99 includes and works with software by others: BearSSL, the Space Cadet "
+    "2. THE PRODUCT KEY. Setup asks for the product key that came with your copy of ApexOS 2003. "
+    "It's a checksum, not copy protection; any of the keys that come with ApexOS 2003 will do.\n"
+    "3. OTHER PEOPLE'S WORK. ApexOS 2003 includes and works with software by others: BearSSL, the Space Cadet "
     "pinball decompilation, LLVM's C++ runtime, musl, ClassiCube, RetroArch and its cores, and UZDoom. Each "
     "keeps its own license; see the README and the folders under ext.\n"
-    "4. NO WARRANTY. Apex99 is a hobby operating system. It is provided \"as is\", without warranty of any "
+    "4. NO WARRANTY. ApexOS 2003 is a hobby operating system. It is provided \"as is\", without warranty of any "
     "kind. It is not meant to keep important data safe: keep copies of your files elsewhere. The authors are "
     "not liable for any damage, data loss or bad hair days arising from its use.\n"
     "5. INSTALLING. Setup can change the partitions on your disks. Deleting or formatting a partition erases "
     "what's on it. Install to a virtual machine, or to a disk you don't need for anything else.\n"
-    "6. ENTIRE AGREEMENT. These terms are the whole agreement for Apex99. If you don't accept them, don't "
-    "install Apex99; you can still try it from the disc.\n"
+    "6. ENTIRE AGREEMENT. These terms are the whole agreement for ApexOS 2003. If you don't accept them, don't "
+    "install ApexOS 2003; you can still try it from the disc.\n"
     "By checking the box below, you accept these terms.";
 
 static BOOLEAN Exterior(VOID)
@@ -1891,11 +1891,11 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     CHAR b[300];
     switch (Page) {
     case PG_WELCOME: {
-        LONG y = Wrapped(s, Apxw.FontHead, r.left, r.top + 14, mw, "Welcome to the Apex99 Setup Wizard", RGB(0, 0, 0));
-        y = Wrapped(s, Apxw.FontUi, r.left, y + 20, mw, "This wizard installs Apex99 on your computer, repairs an Apex99 that is "
-                    "already installed, or starts Apex99 from the disc so you can try it first.", TEXT);
+        LONG y = Wrapped(s, Apxw.FontHead, r.left, r.top + 14, mw, "Welcome to the ApexOS 2003 Setup Wizard", RGB(0, 0, 0));
+        y = Wrapped(s, Apxw.FontUi, r.left, y + 20, mw, "This wizard installs ApexOS 2003 on your computer, repairs an ApexOS 2003 that is "
+                    "already installed, or starts ApexOS 2003 from the disc so you can try it first.", TEXT);
         FontDraw(s, Apxw.FontUi, r.left, InstallNowRect(c).top - 8, "What do you want to do?", TEXT);
-        static PCSTR const opts[3] = { "&Install Apex99", "&Repair an installed Apex99", "&Try Apex99 without installing" };
+        static PCSTR const opts[3] = { "&Install ApexOS 2003", "&Repair an installed ApexOS 2003", "&Try ApexOS 2003 without installing" };
         for (int i = 0; i < 3; i++) {
             RECT o = WelcomeOptRect(c, i);
             Radio(s, o.left + 2, o.top + 4, WelcomeChoice == i, TRUE);
@@ -1911,19 +1911,19 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         break;
     }
     case PG_GUIWELCOME: {
-        LONG y = Wrapped(s, Apxw.FontHead, r.left, r.top + 14, mw, "Welcome to the Apex99 Setup Wizard", RGB(0, 0, 0));
+        LONG y = Wrapped(s, Apxw.FontHead, r.left, r.top + 14, mw, "Welcome to the ApexOS 2003 Setup Wizard", RGB(0, 0, 0));
         y = Wrapped(s, Apxw.FontUi, r.left, y + 20, mw, Upgrade ?
-                    "This wizard finishes upgrading your computer to Apex99. Setup copied the files from the disc; your files, "
+                    "This wizard finishes upgrading your computer to ApexOS 2003. Setup copied the files from the disc; your files, "
                     "settings and programs are kept." :
-                    "This wizard finishes installing Apex99 on your computer. Setup copied the files from the disc, and now needs "
+                    "This wizard finishes installing ApexOS 2003 on your computer. Setup copied the files from the disc, and now needs "
                     "a little information about how you want to set it up.", TEXT);
-        Wrapped(s, Apxw.FontUi, r.left, y + 14, mw, "The wizard takes a few minutes. You can't cancel it: Apex99 isn't finished "
+        Wrapped(s, Apxw.FontUi, r.left, y + 14, mw, "The wizard takes a few minutes. You can't cancel it: ApexOS 2003 isn't finished "
                 "until it's done.", TEXT);
         FontDraw(s, Apxw.FontUi, r.left, r.bottom - 2, "To continue, click Next.", TEXT);
         break;
     }
     case PG_REGION: {
-        Wrapped(s, Apxw.FontUi, r.left, r.top + 16, mw, "You can customize Apex99 for different regions and languages.", TEXT);
+        Wrapped(s, Apxw.FontUi, r.left, r.top + 16, mw, "You can customize ApexOS 2003 for different regions and languages.", TEXT);
         FontDraw(s, Apxw.FontUi, r.left, LocaleRect(c).top + 15, "Locale:", TEXT);
         ShDrawCombo(s, LocaleRect(c), Locales[LocaleSel], w->Hot == E_LOCALE, TRUE);
         Wrapped(s, Apxw.FontUi, r.left, r.top + 104, mw, "The locale is how numbers, currencies and dates are shown. The keyboard "
@@ -1934,7 +1934,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     }
     case PG_NAME: {
         Wrapped(s, Apxw.FontUi, r.left, r.top + 16, mw, "Setup uses the information you give about yourself to personalize "
-                "Apex99. Type your full name and the name of your company or organization.", TEXT);
+                "ApexOS 2003. Type your full name and the name of your company or organization.", TEXT);
         FontDraw(s, Apxw.FontUi, r.left, GField(c, 0).top + 15, "Name:", TEXT);
         ShEditPaint(s, GField(c, 0), &OwnerEdit, ShIsActive(w) && Focus == E_OWNER, CaretOn);
         FontDraw(s, Apxw.FontUi, r.left, GField(c, 1).top + 15, "Organization:", TEXT);
@@ -1990,14 +1990,14 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         o = GRadio(c, 1);
         Radio(s, o.left + 2, o.top + 4, FALSE, FALSE);
         FontDraw(s, Apxw.FontUi, o.left + 22, o.top + 15, "Yes, make this computer a member of a domain", SHADOW);
-        FontDrawFit(s, Apxw.FontSmall, o.left + 22, o.top + 34, "Apex99 can't join a domain.", DIM, mw - 22);
+        FontDrawFit(s, Apxw.FontSmall, o.left + 22, o.top + 34, "ApexOS 2003 can't join a domain.", DIM, mw - 22);
         if (GuiMsg[0]) FontDrawFit(s, Apxw.FontSmall, r.left, r.top + 210, GuiMsg, RGB(128, 0, 0), mw);
         break;
     }
     case PG_KEY: {
         Title(s, r, "Type your product key for activation");
         Wrapped(s, Apxw.FontUi, r.left, r.top + 16, mw,
-                "Type the 25-character product key that came with Apex99. It looks like this: XXXXX-XXXXX-XXXXX-XXXXX-XXXXX "
+                "Type the 25-character product key that came with ApexOS 2003. It looks like this: XXXXX-XXXXX-XXXXX-XXXXX-XXXXX "
                 "(the dashes are added for you).", TEXT);
         FontDraw(s, Apxw.FontUi, r.left, r.top + 94, "Product key:", TEXT);
         RECT k = KeyRect(c);
@@ -2010,8 +2010,8 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         ULONG n = (ULONG)strlen(KeyRaw);
         if (n == 25 && KeyEdition != ED_NONE) {
             Tick16(s, k.right + 10, k.top + 18, RGB(0, 128, 0));
-            FontDraw(s, Apxw.FontUiBold, k.right + 30, k.top + 18, "Apex99", RGB(0, 128, 0));
-            Wrapped(s, Apxw.FontUi, r.left, k.bottom + 24, mw, "The key is right. Apex99 Professional: the desktop, Explorer, "
+            FontDraw(s, Apxw.FontUiBold, k.right + 30, k.top + 18, "ApexOS 2003", RGB(0, 128, 0));
+            Wrapped(s, Apxw.FontUi, r.left, k.bottom + 24, mw, "The key is right. ApexOS 2003 Professional: the desktop, Explorer, "
                     "Apex Thundershock, Apex Mail, the games, Administrative Tools and Device Manager.", TEXT);
         } else if (n == 25 && KeyWrongDisc) {
             WarnIcon(s, k.right + 10, k.top + 5, TRUE);
@@ -2051,22 +2051,22 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     case PG_TYPE: {
         Title(s, r, "Which type of installation do you want?");
         int inst = FindInstalled();
-        Wrapped(s, Apxw.FontUi, r.left, r.top + 14, mw, "Choose how Setup installs Apex99 on this computer:", TEXT);
+        Wrapped(s, Apxw.FontUi, r.left, r.top + 14, mw, "Choose how Setup installs ApexOS 2003 on this computer:", TEXT);
         for (int i = 0; i < 2; i++) {
             RECT t = TypeRect(c, i);
             BOOLEAN en = i == 1 || inst >= 0;
             Radio(s, t.left + 2, t.top + 4, TypeChoice == i, en);
-            FontDraw(s, Apxw.FontUiBold, t.left + 22, t.top + 15, i == 0 ? "Upgrade to Apex99 (Recommended)" : "Install a new copy of Apex99 (Clean install)",
+            FontDraw(s, Apxw.FontUiBold, t.left + 22, t.top + 15, i == 0 ? "Upgrade to ApexOS 2003 (Recommended)" : "Install a new copy of ApexOS 2003 (Clean install)",
                      en ? INK : SHADOW);
             if (i == 0) {
                 if (inst >= 0)
-                    _snprintf(b, sizeof(b), "Keep your files, settings, accounts and programs, and upgrade the Apex99 on "
+                    _snprintf(b, sizeof(b), "Keep your files, settings, accounts and programs, and upgrade the ApexOS 2003 on "
                               "disk 0 partition %u to this version (%u).", Rows[inst].Part, NtBuildNumber);
                 else
-                    _snprintf(b, sizeof(b), "Keep your files, settings and programs. No installed Apex99 was found on disk 0, "
+                    _snprintf(b, sizeof(b), "Keep your files, settings and programs. No installed ApexOS 2003 was found on disk 0, "
                               "so this isn't available.");
             } else {
-                strcpy(b, "Pick the partition and the components. An Apex99 already on that partition is kept in ApexOS.old.");
+                strcpy(b, "Pick the partition and the components. An ApexOS 2003 already on that partition is kept in ApexOS.old.");
             }
             Wrapped(s, Apxw.FontUi, t.left + 22, t.top + 34, t.right - t.left - 22, b, en ? TEXT : SHADOW);
         }
@@ -2098,7 +2098,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     }
     case PG_ICONS: {
         Title(s, r, "Desktop icons");
-        _snprintf(b, sizeof(b), "Apex99 sets up the extras you picked while it finishes installing, so they're ready the first time "
+        _snprintf(b, sizeof(b), "ApexOS 2003 sets up the extras you picked while it finishes installing, so they're ready the first time "
                   "you sign in. Should their icons be on the desktop too? They're always on the Start menu.");
         Wrapped(s, Apxw.FontUi, r.left, r.top + 16, mw, b, TEXT);
         for (int i = 0, row = 0; i < FEATURE_COUNT; i++) {
@@ -2136,7 +2136,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
             Wrapped(s, Apxw.FontSmall, r.left + 22, r.top + 192, mw - 22, AccountMsg, RGB(150, 70, 10));
         } else {
             Wrapped(s, Apxw.FontSmall, r.left, r.top + 192, mw,
-                    "This account is an administrator. With a password, Apex99 asks for it when it starts; without one, it signs "
+                    "This account is an administrator. With a password, ApexOS 2003 asks for it when it starts; without one, it signs "
                     "you in by itself.", TEXT);
         }
         break;
@@ -2184,26 +2184,26 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         break;
     }
     case PG_SUMMARY: {
-        Title(s, r, Upgrade ? "Ready to upgrade Apex99" : "Ready to install Apex99");
+        Title(s, r, Upgrade ? "Ready to upgrade ApexOS 2003" : "Ready to install ApexOS 2003");
         LONG y = r.top + 14;
         CHAR v[200], key[32];
-        _snprintf(v, sizeof(v), "Apex99");
+        _snprintf(v, sizeof(v), "ApexOS 2003");
         SummaryLine(s, r.left, &y, mw, "Edition", v);
         ShFormatProductKey(KeyRaw, key);
         _snprintf(v, sizeof(v), "XXXXX-XXXXX-XXXXX-XXXXX-%s", key + 24);
         SummaryLine(s, r.left, &y, mw, "Product key", v);
-        if (GuiPhase) _snprintf(v, sizeof(v), "Drive C:, where Setup copied the files%s", Upgrade ? " (upgrading the Apex99 on it)" : "");
+        if (GuiPhase) _snprintf(v, sizeof(v), "Drive C:, where Setup copied the files%s", Upgrade ? " (upgrading the ApexOS 2003 on it)" : "");
         else if (TargetRow.Free) _snprintf(v, sizeof(v), "A new %u MB partition in the unallocated space on disk 0 (formatted %s)",
                                            Mb(TargetRow.Sectors) - (FsChoice != IO_FS_FAT32 ? 100 : 0), FsNames[FsChoice]);
         else _snprintf(v, sizeof(v), "Disk 0 partition %u%s%s (%c:)%s", TargetRow.Part, TargetRow.Label[0] ? ": " : "", TargetRow.Label,
-                       TargetRow.Letter ? (CHAR)TargetRow.Letter : '?', Upgrade ? ", upgrading the Apex99 on it" : "");
+                       TargetRow.Letter ? (CHAR)TargetRow.Letter : '?', Upgrade ? ", upgrading the ApexOS 2003 on it" : "");
         SummaryLine(s, r.left, &y, mw, Upgrade ? "Upgrade" : "Install to", v);
         if (!Upgrade) {
             ULONG n = 0;
             v[0] = 0;
             for (int i = 1; i < FEATURE_COUNT; i++)
                 if (FeatWanted(i)) n += _snprintf(v + n, sizeof(v) - n, "%s%s", n ? ", " : "", Features[i].Name);
-            SummaryLine(s, r.left, &y, mw, "Components", n ? v : "Only Apex99 itself");
+            SummaryLine(s, r.left, &y, mw, "Components", n ? v : "Only ApexOS 2003 itself");
             if (IconsPage()) {
                 n = 0;
                 v[0] = 0;
@@ -2211,7 +2211,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
                     if (Features[i].Ultimate && FeatWanted(i) && DeskIcon[i]) n += _snprintf(v + n, sizeof(v) - n, "%s%s", n ? ", " : "", Features[i].Name);
                 SummaryLine(s, r.left, &y, mw, "Desktop icons", n ? v : "None (they're on the Start menu)");
             }
-            SummaryLine(s, r.left, &y, mw, "Then", "Your account, theme and network, when Apex99 first starts");
+            SummaryLine(s, r.left, &y, mw, "Then", "Your account, theme and network, when ApexOS 2003 first starts");
         } else {
             SummaryLine(s, r.left, &y, mw, "Kept", "Your accounts, files, settings, programs and components");
         }
@@ -2220,9 +2220,9 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         break;
     }
     case PG_INSTALL: {
-        Title(s, r, Upgrade ? "Upgrading Apex99..." : "Installing Apex99...");
+        Title(s, r, Upgrade ? "Upgrading ApexOS 2003..." : "Installing ApexOS 2003...");
         FontDrawFit(s, Apxw.FontUi, r.left, r.top + 14, "That's all Setup needs to know. It restarts the computer when it's done.", TEXT, mw);
-        static PCSTR const steps[] = { "Preparing the disk", "Copying Apex99 files", "Installing features",
+        static PCSTR const steps[] = { "Preparing the disk", "Copying ApexOS 2003 files", "Installing features",
                                        "Installing the boot manager", "Saving your settings", "Completing installation" };
         static PCSTR const gsteps[] = { "Installing devices", "Installing components", "Saving your settings", "Removing temporary files" };
         int count = GuiPhase ? 4 : 6;
@@ -2241,14 +2241,14 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         break;
     }
     case PG_DONE: {
-        LONG y = Wrapped(s, Apxw.FontHead, r.left, r.top + 14, mw, Upgrade ? "Completing the Apex99 Upgrade" : "Completing the Apex99 Setup Wizard", RGB(0, 0, 0));
+        LONG y = Wrapped(s, Apxw.FontHead, r.left, r.top + 14, mw, Upgrade ? "Completing the ApexOS 2003 Upgrade" : "Completing the ApexOS 2003 Setup Wizard", RGB(0, 0, 0));
         ULONGLONG left = DoneAt ? (DoneAt + 10000 > ShTicks() ? (DoneAt + 10000 - ShTicks() + 999) / 1000 : 0) : 10;
         if (GuiPhase)
-            _snprintf(b, sizeof(b), "Apex99 is %s. If there's a disc in the drive, take it out.\n\nYour computer restarts in %u seconds%s.",
+            _snprintf(b, sizeof(b), "ApexOS 2003 is %s. If there's a disc in the drive, take it out.\n\nYour computer restarts in %u seconds%s.",
                       Upgrade ? "upgraded" : "installed", (ULONG)left, Upgrade ? "" : "; then log on as Administrator with the password you chose");
         else
-            _snprintf(b, sizeof(b), "Setup has finished copying Apex99 to %c:.\n\nYour computer restarts in %u seconds. If the disc is "
-                      "still in the drive, don't press a key when it asks: the installed Apex99 starts after a few seconds.",
+            _snprintf(b, sizeof(b), "Setup has finished copying ApexOS 2003 to %c:.\n\nYour computer restarts in %u seconds. If the disc is "
+                      "still in the drive, don't press a key when it asks: the installed ApexOS 2003 starts after a few seconds.",
                       (CHAR)(TargetLetter ? TargetLetter : 'C'), (ULONG)left);
         y = Wrapped(s, Apxw.FontUi, r.left, y + 20, mw, b, TEXT);
         ProgressBar(s, MakeRect(r.left, y + 14, mw, 16), (ULONG)(10 - MIN(left, 10ull)), 10);
@@ -2256,7 +2256,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         break;
     }
     case PG_FAILED: {
-        LONG y = Wrapped(s, Apxw.FontHead, r.left, r.top + 14, mw, "Setup Could Not Install Apex99", RGB(0, 0, 0));
+        LONG y = Wrapped(s, Apxw.FontHead, r.left, r.top + 14, mw, "Setup Could Not Install ApexOS 2003", RGB(0, 0, 0));
         WarnIcon(s, r.left, y + 12, TRUE);
         y = Wrapped(s, Apxw.FontUi, r.left + 22, y + 26, mw - 22, FailText, TEXT);
         Wrapped(s, Apxw.FontUi, r.left, y + 16, mw, GuiPhase ? "Click Close to restart the computer and start Setup from the disc again."
@@ -2267,7 +2267,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         Title(s, r, "Choose a recovery tool");
         static PCSTR const names[] = { "Startup Repair", "Disk Utility", "Command Prompt", "Restart" };
         static PCSTR const desc[] = {
-            "Fix problems that keep Apex99 from starting: rewrites the boot manager on disk 0.",
+            "Fix problems that keep ApexOS 2003 from starting: rewrites the boot manager on disk 0.",
             "See, make, delete and format partitions on this computer's disks.",
             "Type commands to look at and copy files (dir, cd, copy, type...).",
             "Leave Setup and start the computer again." };
@@ -2286,10 +2286,10 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     case PG_REPAIRING:
         Title(s, r, "Startup Repair is checking your computer...");
         Spinner(s, r.left + 8, r.top + 24, RGB(0, 0, 128));
-        FontDrawFit(s, Apxw.FontUi, r.left + 26, r.top + 29, "Looking for Apex99 and rewriting the boot manager. Please wait...", TEXT, mw - 26);
+        FontDrawFit(s, Apxw.FontUi, r.left + 26, r.top + 29, "Looking for ApexOS 2003 and rewriting the boot manager. Please wait...", TEXT, mw - 26);
         break;
     case PG_FB_WELCOME: {
-        LONG y = Wrapped(s, Apxw.FontHead, r.left, r.top + 14, mw, "Welcome to Apex99", RGB(0, 0, 0));
+        LONG y = Wrapped(s, Apxw.FontHead, r.left, r.top + 14, mw, "Welcome to ApexOS 2003", RGB(0, 0, 0));
         _snprintf(b, sizeof(b), "%s is installed. Before you start, this wizard helps you set up your computer:", ShEditionName());
         y = Wrapped(s, Apxw.FontUi, r.left, y + 20, mw, b, TEXT);
         static PCSTR const steps[3][2] = {
@@ -2362,14 +2362,14 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         break;
     }
     case PG_FB_THANKS: {
-        LONG y = Wrapped(s, Apxw.FontHead, r.left, r.top + 14, mw, "Completing the Apex99 Setup Wizard", RGB(0, 0, 0));
+        LONG y = Wrapped(s, Apxw.FontHead, r.left, r.top + 14, mw, "Completing the ApexOS 2003 Setup Wizard", RGB(0, 0, 0));
         _snprintf(b, sizeof(b), "You have successfully set up %s, %s.", ShEditionName(), UserEdit.Text);
         y = Wrapped(s, Apxw.FontUi, r.left, y + 20, mw, b, TEXT);
-        y = Wrapped(s, Apxw.FontUi, r.left, y + 12, mw, "Thank you for choosing Apex99. We hope you enjoy it.", TEXT);
+        y = Wrapped(s, Apxw.FontUi, r.left, y + 12, mw, "Thank you for choosing ApexOS 2003. We hope you enjoy it.", TEXT);
         if (FinishAt) {
             Spinner(s, r.left + 6, r.bottom - 8, 0);
             FontDraw(s, Apxw.FontUi, r.left + 20, r.bottom - 2, "Preparing your desktop. Please wait...", TEXT);
-        } else FontDrawFit(s, Apxw.FontUi, r.left, r.bottom - 2, "To start using Apex99, click Finish.", TEXT, mw);
+        } else FontDrawFit(s, Apxw.FontUi, r.left, r.bottom - 2, "To start using ApexOS 2003, click Finish.", TEXT, mw);
         break;
     }
     }
@@ -2378,24 +2378,24 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     if (!ext) {
         PCSTR sub = NULL;
         switch (Page) {
-        case PG_KEY: HeadTitle = "Your Product Key"; sub = "Your product key identifies your copy of Apex99."; break;
+        case PG_KEY: HeadTitle = "Your Product Key"; sub = "Your product key identifies your copy of ApexOS 2003."; break;
         case PG_LICENSE: HeadTitle = "License Agreement"; sub = "Please read the following license agreement."; break;
-        case PG_TYPE: HeadTitle = "Installation Type"; sub = "Upgrade an installed Apex99, or install a new copy."; break;
+        case PG_TYPE: HeadTitle = "Installation Type"; sub = "Upgrade an installed ApexOS 2003, or install a new copy."; break;
         case PG_DISK: HeadTitle = DiskUtilityOnly ? "Disk Utility" : "Installation Location";
-            sub = DiskUtilityOnly ? "Make, delete and format partitions." : "Choose the partition for Apex99."; break;
-        case PG_FEATURES: HeadTitle = "Select Components"; sub = "Choose the parts of Apex99 you want to install."; break;
+            sub = DiskUtilityOnly ? "Make, delete and format partitions." : "Choose the partition for ApexOS 2003."; break;
+        case PG_FEATURES: HeadTitle = "Select Components"; sub = "Choose the parts of ApexOS 2003 you want to install."; break;
         case PG_ICONS: HeadTitle = "Desktop Icons"; sub = "Choose which extras get icons on the desktop."; break;
         case PG_ACCOUNT: HeadTitle = "Users and Passwords"; sub = "Type a user name, a password and a computer name."; break;
         case PG_PERSONALIZE: HeadTitle = "Desktop Appearance"; sub = "Choose a theme and a picture for your desktop."; break;
         case PG_SUMMARY: HeadTitle = Upgrade ? "Ready to Upgrade" : "Ready to Install"; sub = "Check what Setup is about to do."; break;
-        case PG_INSTALL: HeadTitle = GuiPhase ? "Installing Components" : Upgrade ? "Upgrading Apex99" : "Installing Apex99";
+        case PG_INSTALL: HeadTitle = GuiPhase ? "Installing Components" : Upgrade ? "Upgrading ApexOS 2003" : "Installing ApexOS 2003";
             sub = "Please wait while Setup completes the installation."; break;
-        case PG_REPAIR: HeadTitle = "Recovery Options"; sub = "Choose a tool to repair an installed Apex99."; break;
+        case PG_REPAIR: HeadTitle = "Recovery Options"; sub = "Choose a tool to repair an installed ApexOS 2003."; break;
         case PG_REPAIRING: HeadTitle = "Startup Repair"; sub = "Setup is checking your computer."; break;
         case PG_FB_NETWORK: HeadTitle = "Network Settings"; sub = "Connect to the Internet and choose where you are."; break;
         case PG_FB_EXTRAS: HeadTitle = "Performing Final Tasks"; sub = "Please wait while Setup installs the extras."; break;
-        case PG_REGION: HeadTitle = "Regional Settings"; sub = "Customize Apex99 for different regions and languages."; break;
-        case PG_NAME: HeadTitle = "Personalize Your Software"; sub = "Setup uses this to personalize your Apex99 software."; break;
+        case PG_REGION: HeadTitle = "Regional Settings"; sub = "Customize ApexOS 2003 for different regions and languages."; break;
+        case PG_NAME: HeadTitle = "Personalize Your Software"; sub = "Setup uses this to personalize your ApexOS 2003 software."; break;
         case PG_COMPUTER: HeadTitle = "Computer Name and Administrator Password"; sub = "Type a name and an Administrator password."; break;
         case PG_DATETIME: HeadTitle = "Date and Time Settings"; sub = "Set the correct date and time for your computer."; break;
         case PG_NETWORK: HeadTitle = "Networking Settings"; sub = "Installing networking software."; break;
@@ -2826,8 +2826,8 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     else if (id == E_DELETE && RowSel >= 0 && !Rows[RowSel].Free) {
         CHAR t[300];
         _snprintf(t, sizeof(t), "Delete disk %u partition %u?\n\nIf you delete this partition, all the data stored on it will be lost.%s",
-                  Rows[RowSel].Disk, Rows[RowSel].Part, Rows[RowSel].HasApex ? " It has Apex99 installed on it." : "");
-        ShMessageBox(w, "Install Apex99", t, MB_ICON_WARNING, okCancel, 2, 1, 1, DeleteAnswer, (PVOID)(ULONG_PTR)RowSel);
+                  Rows[RowSel].Disk, Rows[RowSel].Part, Rows[RowSel].HasApex ? " It has ApexOS 2003 installed on it." : "");
+        ShMessageBox(w, "Install ApexOS 2003", t, MB_ICON_WARNING, okCancel, 2, 1, 1, DeleteAnswer, (PVOID)(ULONG_PTR)RowSel);
     } else if (id >= E_FS_FAT32 && id <= E_FS_NTFS) {
         FsChoice = (ULONG)(id - E_FS_FAT32);
         CheckTarget();
@@ -2835,7 +2835,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
         CHAR t[300];
         _snprintf(t, sizeof(t), "Format disk %u partition %u as %s?\n\nIf you format this partition, all the data stored on it will be lost.",
                   Rows[RowSel].Disk, Rows[RowSel].Part, Rows[RowSel].Type == 0xEF ? "FAT32 (System Reserved)" : FsNames[FsChoice]);
-        ShMessageBox(w, "Install Apex99", t, MB_ICON_WARNING, okCancel, 2, 1, 1, FormatAnswer, (PVOID)(ULONG_PTR)RowSel);
+        ShMessageBox(w, "Install ApexOS 2003", t, MB_ICON_WARNING, okCancel, 2, 1, 1, FormatAnswer, (PVOID)(ULONG_PTR)RowSel);
     } else if (id == E_NEW && RowSel >= 0 && Rows[RowSel].Free) {
         NewOpen = TRUE;
         CHAR v[16];
@@ -3041,7 +3041,7 @@ static VOID Key(PSHWINDOW w, PKEY_EVENT k)
                 if ((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) n[m++] = ch;
             }
             n[m] = 0;
-            strcat(n, m ? "-APEX99" : "APEX99-PC");
+            strcat(n, m ? "-APEX2003" : "APEX2003-PC");
             ShEditSet(&PcEdit, n, FALSE);
         }
         GuiMsg[0] = 0;
@@ -3132,13 +3132,13 @@ static BOOLEAN QueryClose(PSHWINDOW w)
     if (ShSetupMode) {
         /* in the Setup environment there's nothing behind Setup: back to the start, like Windows */
         if (Page == PG_WELCOME) {
-            static PCSTR const yn[] = { "Restart", "Try Apex99", "Cancel" };
-            ShMessageBox(w, "Install Apex99", "Leave Setup?\n\nRestart the computer, or go on to the Apex99 desktop and try it "
+            static PCSTR const yn[] = { "Restart", "Try ApexOS 2003", "Cancel" };
+            ShMessageBox(w, "Install ApexOS 2003", "Leave Setup?\n\nRestart the computer, or go on to the ApexOS 2003 desktop and try it "
                          "without installing.", MB_ICON_QUESTION, yn, 3, 2, 2, LeaveAnswer, NULL);
             return FALSE;
         }
         static PCSTR const yn[] = { "Yes", "No" };
-        ShMessageBox(w, "Install Apex99", "Are you sure you want to cancel the Apex99 installation?", MB_ICON_QUESTION, yn, 2, 1, 1,
+        ShMessageBox(w, "Install ApexOS 2003", "Are you sure you want to cancel the ApexOS 2003 installation?", MB_ICON_QUESTION, yn, 2, 1, 1,
                      CancelAnswer, NULL);
         return FALSE;
     }
@@ -3158,7 +3158,7 @@ VOID SetupBeginFirstBoot(VOID)
 {
     FirstBoot = TRUE;
     KeyEdition = ShEffectiveEdition();
-    SetupWindow.Title = "Apex99 Setup";
+    SetupWindow.Title = "ApexOS 2003 Setup";
     LONG ww = SetupWindow.Rect.right - SetupWindow.Rect.left, wh = SetupWindow.Rect.bottom - SetupWindow.Rect.top;
     SetupWindow.Rect = MakeRect((Apxw.Width - ww) / 2, MAX(0, 91 + (Apxw.Height - 121 - wh) / 2), ww, wh);     /* centred below the Setup band */
     ShEditSet(&PcEdit, ShComputerName[0] ? ShComputerName : "APEXOS-PC", FALSE);
@@ -3188,7 +3188,7 @@ VOID SetupBeginGuiPhase(VOID)
     /* the Windows 2000 pages' starting values */
     ShEditSet(&OwnerEdit, "", FALSE);
     ShEditSet(&OrgEdit, "", FALSE);
-    ShEditSet(&PcEdit, "APEX99-PC", FALSE);
+    ShEditSet(&PcEdit, "APEX2003-PC", FALSE);
     ShEditSet(&PwEdit, "", FALSE);
     ShEditSet(&Pw2Edit, "", FALSE);
     PwEdit.Password = Pw2Edit.Password = TRUE;
@@ -3214,7 +3214,7 @@ VOID SetupBeginGuiPhase(VOID)
         }
     }
     FeatMeasured = TRUE;
-    SetupWindow.Title = "Apex99 Setup";
+    SetupWindow.Title = "ApexOS 2003 Setup";
     LONG ww = SetupWindow.Rect.right - SetupWindow.Rect.left, wh = SetupWindow.Rect.bottom - SetupWindow.Rect.top;
     SetupWindow.Rect = MakeRect((Apxw.Width - ww) / 2, MAX(0, 91 + (Apxw.Height - 121 - wh) / 2), ww, wh);
     GoTo(PG_GUIWELCOME);
@@ -3245,7 +3245,7 @@ static NTSTATUS RewriteSetupIni(VOID)
             text[n++] = '\n';
         }
         ExFreePool(old);
-    } else n = (ULONG)_snprintf(text, sizeof(text), "; Apex99 Setup\r\n[Setup]\r\n");
+    } else n = (ULONG)_snprintf(text, sizeof(text), "; ApexOS 2003 Setup\r\n[Setup]\r\n");
     n += (ULONG)_snprintf(text + n, sizeof(text) - n, "UserName=%s\r\nComputerName=%s\r\nNetworkLocation=%s\r\n",
                           UserEdit.Text, PcEdit.Text, where[NetLocation]);
     return IoWriteWholeFile(L"C:\\ApexOS\\setup.ini", text, n);
@@ -3448,7 +3448,7 @@ static VOID TmPaint(PSHWINDOW w, PSURFACE s, RECT c)
     }
     GdiSetClip(TmSurf, NULL);
     GdiFillRect(TmSurf, MakeRect(0, 0, TmSurf->Width, TmSurf->Height), TM_BG);
-    TmPut(1, 1, "Apex99 Setup", TM_HI);
+    TmPut(1, 1, "ApexOS 2003 Setup", TM_HI);
     GdiFillRect(TmSurf, MakeRect(TmCw, 2 * TmCh + 1, 12 * TmCw, 1), TM_HI);      /* the double rule under the title */
     GdiFillRect(TmSurf, MakeRect(TmCw, 2 * TmCh + 4, 12 * TmCw, 1), TM_HI);
     CHAR b[300], nm[80];
@@ -3458,15 +3458,15 @@ static VOID TmPaint(PSHWINDOW w, PSURFACE s, RECT c)
     switch (Tm) {
     case TM_WELCOME:
         TmPut(3, 4, "Welcome to Setup.", TM_HI);
-        y = TmWrap(3, 6, 74, "This portion of the Setup program prepares Apex99 to run on your computer.", TM_TEXT) + 2;
-        y = TmBullet(5, y, "To set up Apex99 now, press ENTER.", TM_TEXT) + 1;
-        y = TmBullet(5, y, "To repair an Apex99 installation, press R.", TM_TEXT) + 1;
-        y = TmBullet(5, y, "To try Apex99 from this disc without installing it, press T.", TM_TEXT) + 1;
-        TmBullet(5, y, "To quit Setup without installing Apex99, press F3.", TM_TEXT);
-        status = "ENTER=Continue  R=Repair  T=Try Apex99  F3=Quit";
+        y = TmWrap(3, 6, 74, "This portion of the Setup program prepares ApexOS 2003 to run on your computer.", TM_TEXT) + 2;
+        y = TmBullet(5, y, "To set up ApexOS 2003 now, press ENTER.", TM_TEXT) + 1;
+        y = TmBullet(5, y, "To repair an ApexOS 2003 installation, press R.", TM_TEXT) + 1;
+        y = TmBullet(5, y, "To try ApexOS 2003 from this disc without installing it, press T.", TM_TEXT) + 1;
+        TmBullet(5, y, "To quit Setup without installing ApexOS 2003, press F3.", TM_TEXT);
+        status = "ENTER=Continue  R=Repair  T=Try ApexOS 2003  F3=Quit";
         break;
     case TM_LICENSE: {
-        TmPut(3, 4, "Apex99 Licensing Agreement", TM_HI);
+        TmPut(3, 4, "ApexOS 2003 Licensing Agreement", TM_HI);
         /* the whole text, wrapped, then the screenful from TmLicTop (the last sentence is the wizard's) */
         static CHAR lines[80][76];
         int n = 0;
@@ -3491,19 +3491,19 @@ static VOID TmPaint(PSHWINDOW w, PSURFACE s, RECT c)
     case TM_UPGRADE: {
         int i = FindInstalled();
         if (i >= 0) TmPartName(&Rows[i], nm, sizeof(nm)); else strcpy(nm, "?");
-        y = TmWrap(3, 4, 74, "Setup found Apex99 on this computer:", TM_TEXT) + 1;
+        y = TmWrap(3, 4, 74, "Setup found ApexOS 2003 on this computer:", TM_TEXT) + 1;
         _snprintf(b, sizeof(b), "%s on %u MB Disk 0", nm, DiskMb(0));
         TmPut(7, y, b, TM_HI);
         y += 2;
-        y = TmBullet(5, y, "To upgrade this Apex99, keeping your files, settings and programs, press U.", TM_TEXT) + 1;
-        TmBullet(5, y, "To install a fresh copy of Apex99 instead, press ESC.", TM_TEXT);
+        y = TmBullet(5, y, "To upgrade this ApexOS 2003, keeping your files, settings and programs, press U.", TM_TEXT) + 1;
+        TmBullet(5, y, "To install a fresh copy of ApexOS 2003 instead, press ESC.", TM_TEXT);
         status = "U=Upgrade  ESC=Install a fresh copy  F3=Quit";
         break;
     }
     case TM_PART: {
         y = TmWrap(3, 4, 74, "The following list shows the existing partitions and unpartitioned space on this computer.", TM_TEXT) + 1;
         y = TmWrap(3, y, 74, "Use the UP and DOWN ARROW keys to select an item in the list.", TM_TEXT) + 1;
-        y = TmBullet(5, y, "To set up Apex99 on the selected item, press ENTER.", TM_TEXT);
+        y = TmBullet(5, y, "To set up ApexOS 2003 on the selected item, press ENTER.", TM_TEXT);
         y = TmBullet(5, y, "To create a partition in the unpartitioned space, press C.", TM_TEXT);
         y = TmBullet(5, y, "To delete the selected partition, press D.", TM_TEXT) + 1;
         LONG top = y, rows = 21 - top;                       /* the list's box, to the row above the message */
@@ -3578,7 +3578,7 @@ static VOID TmPaint(PSHWINDOW w, PSURFACE s, RECT c)
         y += 2;
         y = TmBullet(5, y, "To delete this partition, press L. CAUTION: All data on this partition will be lost.", TM_TEXT) + 1;
         TmBullet(5, y, "To return to the previous screen without deleting the partition, press ESC.", TM_TEXT);
-        if (d && d->HasApex) TmWrap(3, 18, 74, "This partition has Apex99 installed on it.", TM_HI);
+        if (d && d->HasApex) TmWrap(3, 18, 74, "This partition has ApexOS 2003 installed on it.", TM_HI);
         status = "L=Delete  ESC=Cancel";
         break;
     case TM_FORMAT: case TM_FMTCONFIRM: {
@@ -3593,11 +3593,11 @@ static VOID TmPaint(PSHWINDOW w, PSURFACE s, RECT c)
             status = "F=Format  ESC=Cancel";
             break;
         }
-        if (d && d->Free) _snprintf(b, sizeof(b), "Setup will make a new partition in the unpartitioned space on %u MB Disk %u and install Apex99 on it.", DiskMb(d->Disk), d->Disk);
-        else _snprintf(b, sizeof(b), "Setup will install Apex99 on partition\n\n    %s  %u MB on %u MB Disk %u.", nm, d ? Mb(d->Sectors) : 0, d ? DiskMb(d->Disk) : 0, d ? d->Disk : 0);
+        if (d && d->Free) _snprintf(b, sizeof(b), "Setup will make a new partition in the unpartitioned space on %u MB Disk %u and install ApexOS 2003 on it.", DiskMb(d->Disk), d->Disk);
+        else _snprintf(b, sizeof(b), "Setup will install ApexOS 2003 on partition\n\n    %s  %u MB on %u MB Disk %u.", nm, d ? Mb(d->Sectors) : 0, d ? DiskMb(d->Disk) : 0, d ? d->Disk : 0);
         y = TmWrap(3, 4, 74, b, TM_TEXT) + 1;
         y = TmWrap(3, y, 74, "Use the UP and DOWN ARROW keys to select the file system you want, and then press ENTER.", TM_TEXT) + 1;
-        if (!(d && d->Free)) y = TmWrap(3, y, 74, "If you want to select a different partition for Apex99, press ESC.", TM_TEXT) + 1;
+        if (!(d && d->Free)) y = TmWrap(3, y, 74, "If you want to select a different partition for ApexOS 2003, press ESC.", TM_TEXT) + 1;
         int n = d && !d->Free && d->Formatted ? 4 : 3;
         TmBox(3, y, 74, n + 2);
         for (int i = 0; i < n; i++) {
@@ -3619,7 +3619,7 @@ static VOID TmPaint(PSHWINDOW w, PSURFACE s, RECT c)
     case TM_COPY: {
         TmBar(10, 6, 60, TM_TEXT);
         for (int k = 7; k < 9; k++) TmBar(10, k, 60, TM_TEXT);
-        TmWrap(12, 7, 56, "Please wait while Setup copies files to the Apex99 installation folders. This might take several minutes.", TM_BG);
+        TmWrap(12, 7, 56, "Please wait while Setup copies files to the ApexOS 2003 installation folders. This might take several minutes.", TM_BG);
         TmBox(14, 11, 52, 7);
         TmPut(30, 12, "Setup is copying files...", TM_TEXT);
         _snprintf(b, sizeof(b), "%u%%", Permille / 10);
@@ -3639,7 +3639,7 @@ static VOID TmPaint(PSHWINDOW w, PSURFACE s, RECT c)
         TmBar(6, 5, 68, TM_TEXT);
         for (int k = 6; k < 18; k++) TmBar(6, k, 68, TM_TEXT);
         TmPut(8, 6, "This portion of Setup has completed successfully.", TM_BG);
-        y = TmWrap(8, 8, 64, "If there is a floppy disk in drive A:, remove it. Leave the Apex99 disc in its drive: "
+        y = TmWrap(8, 8, 64, "If there is a floppy disk in drive A:, remove it. Leave the ApexOS 2003 disc in its drive: "
                    "when the computer asks you to press a key to start from it, don't press anything.", TM_BG) + 1;
         TmPut(8, y, "To restart your computer, press ENTER.", TM_BG);
         TmPut(8, y + 1, "When your computer restarts, Setup will continue.", TM_BG);
@@ -3653,17 +3653,17 @@ static VOID TmPaint(PSHWINDOW w, PSURFACE s, RECT c)
     case TM_COPYFAIL:
         TmBar(6, 6, 68, TM_TEXT);
         for (int k = 7; k < 15; k++) TmBar(6, k, 68, TM_TEXT);
-        TmPut(8, 7, "Setup could not copy Apex99 to your computer.", TM_BG);
+        TmPut(8, 7, "Setup could not copy ApexOS 2003 to your computer.", TM_BG);
         y = TmWrap(8, 9, 64, FailText, TM_BG) + 1;
-        TmWrap(8, y, 64, "Apex99 is not installed. To restart the computer and run Setup again, press ENTER.", TM_BG);
+        TmWrap(8, y, 64, "ApexOS 2003 is not installed. To restart the computer and run Setup again, press ENTER.", TM_BG);
         status = "ENTER=Restart Computer  F3=Quit";
         break;
     case TM_QUIT:
         TmBar(10, 7, 60, TM_TEXT);
         TmBar(10, 8, 60, TM_TEXT); TmBar(10, 9, 60, TM_TEXT); TmBar(10, 10, 60, TM_TEXT); TmBar(10, 11, 60, TM_TEXT);
         TmBar(10, 12, 60, TM_TEXT); TmBar(10, 13, 60, TM_TEXT); TmBar(10, 14, 60, TM_TEXT); TmBar(10, 15, 60, TM_TEXT);
-        TmPut(12, 8, "Apex99 is not completely set up on your computer.", TM_BG);
-        TmWrap(12, 10, 56, "If you quit Setup now, you will need to run Setup again to set up Apex99.", TM_BG);
+        TmPut(12, 8, "ApexOS 2003 is not completely set up on your computer.", TM_BG);
+        TmWrap(12, 10, 56, "If you quit Setup now, you will need to run Setup again to set up ApexOS 2003.", TM_BG);
         TmPut(14, 13, "To continue Setup, press ENTER.", TM_BG);
         TmPut(14, 14, "To quit Setup, press F3.", TM_BG);
         status = "F3=Quit  ENTER=Continue";
@@ -3860,7 +3860,7 @@ static BOOLEAN TmQueryClose(PSHWINDOW w) { UNREFERENCED_PARAMETER(w); return TRU
 static VOID TextModeAt(int Screen)
 {
     SHWINDOW *t = &TextWindow;
-    t->Title = "Apex99 Setup";
+    t->Title = "ApexOS 2003 Setup";
     t->Rect = MakeRect(0, 0, Apxw.Width, Apxw.Height);
     t->Frameless = TRUE;
     t->FixedSize = TRUE;
@@ -3918,7 +3918,7 @@ VOID SetupInitialize(VOID)
     PwEdit.Password = Pw2Edit.Password = TRUE;
     for (int i = 0; i < FEATURE_COUNT; i++) FeatOn[i] = TRUE;
     SHWINDOW *w = &SetupWindow;
-    w->Title = "Apex99 Setup";
+    w->Title = "ApexOS 2003 Setup";
     w->Icon = ShIcons.Setup;
     LONG ww = WIZ_W + 2 * FRAME, wh = WIZ_H + TITLE_H + FRAME;
     RECT wa = ShWorkArea();

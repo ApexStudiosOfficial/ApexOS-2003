@@ -172,14 +172,14 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         _snprintf(t, sizeof(t), "%u packets (%s) sent, %u (%s) received", n.TxPackets, sb, n.RxPackets, rb);
         Row(s, x, &y, "Activity", t);
     } else {
-        FontDraw(s, Apxw.FontUi, x, y, "Apex99 works with these network adapters:", RGB(40, 44, 52)); y += 24;
+        FontDraw(s, Apxw.FontUi, x, y, "ApexOS 2003 works with these network adapters:", RGB(40, 44, 52)); y += 24;
         FontDraw(s, Apxw.FontUi, x + 12, y, "AMD PCnet-PCI II / PCnet-FAST III (VirtualBox's default)", RGB(40, 44, 52)); y += 20;
         FontDraw(s, Apxw.FontUi, x + 12, y, "Intel PRO/1000 MT Desktop (82540EM) and friends", RGB(40, 44, 52)); y += 20;
         FontDraw(s, Apxw.FontUi, x + 12, y, "Realtek RTL8029 (NE2000)", RGB(40, 44, 52)); y += 30;
         FontDraw(s, Apxw.FontUi, x, y, "In VirtualBox: Settings, Network, Adapter 1, Enable, Attached to NAT.", RGB(90, 96, 108)); y += 22;
     }
     y += 8;
-    FontDrawFit(s, Apxw.FontSmall, x, y, "Wi-Fi: virtual machines get a wired adapter. If your computer uses Wi-Fi, Apex99 shares it through that.", RGB(110, 116, 128), c.right - x - 20);
+    FontDrawFit(s, Apxw.FontSmall, x, y, "Wi-Fi: virtual machines get a wired adapter. If your computer uses Wi-Fi, ApexOS 2003 shares it through that.", RGB(110, 116, 128), c.right - x - 20);
     y += 26;
     if (Result[0]) FontDrawFit(s, Apxw.FontUi, x, c.bottom - 62, Result, ResultColor, c.right - x - 20);
     ShDrawButton(s, BtnRect(c, NW_RENEW), Busy ? "Working..." : "Renew address", w->Hot == NW_RENEW, w->Pressed == NW_RENEW);

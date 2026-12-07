@@ -69,13 +69,13 @@ static BOOLEAN KeySums(PCSTR k, PCSTR Salt)
    a system installed with one, but Setup no longer takes them. */
 int ShCheckProductKeyEx(PCSTR Key, int *Arch)
 {
-    /* Apex99 has one kind of key: the salt "Apex99:" (tools/mkkeys.py --apex99). An Apex99 is what
+    /* Apex99 has one kind of key: the salt "ApexOS 2003:" (tools/mkkeys.py --apex99). An Apex99 is what
        ApexOS calls Professional (x86) underneath. */
     CHAR k[32];
     if (Arch) *Arch = ARCH_X86;
     if (!Key || KeyChars(Key, k) != 25) return ED_NONE;
     for (int i = 0; i < 25; i++) if (AlphaIndex(k[i]) < 0) return ED_NONE;
-    if (KeySums(k, "Apex99:")) return ED_PROFESSIONAL;
+    if (KeySums(k, "ApexOS 2003:")) return ED_PROFESSIONAL;
     return ED_NONE;
 }
 
@@ -175,7 +175,7 @@ ULONG ShFirstAllowedTheme(int Edition)
 PCSTR ShEditionName(VOID)
 {
     static CHAR b[40];
-    _snprintf(b, sizeof(b), "Apex99");
+    _snprintf(b, sizeof(b), "ApexOS 2003");
     return b;
 }
 

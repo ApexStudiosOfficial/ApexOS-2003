@@ -256,7 +256,7 @@ static VOID Collect(VOID)
     int progs = 0;
     for (ULONG i = 0; i < ShProgramCount; i++)
         if (ShPrograms[i].Path) { Row(ShPrograms[i].Name, "%s", ShPrograms[i].Description ? ShPrograms[i].Description : ""); progs++; }
-    if (!progs) Row("(none)", "Only what comes with Apex99");
+    if (!progs) Row("(none)", "Only what comes with ApexOS 2003");
     Head("Accounts");
     for (ULONG i = 0; i < ShAccountCount; i++)
         Row(ShAccounts[i].Name, "%s, %s", ShAccounts[i].Admin ? "Administrator" : "Standard user", ShAccountHasPassword((int)i) ? "has a password" : "no password");
@@ -276,12 +276,12 @@ static VOID Collect(VOID)
         }
         Row("Remote Desktop", "%s", on ? "On: others can connect (port 3390)" : "Off");
     }
-    Row("Desktop background", "%s", ShWallpaperLocked() ? "Managed: the Apex99 background" : "The user's choice");
+    Row("Desktop background", "%s", ShWallpaperLocked() ? "Managed: the ApexOS 2003 background" : "The user's choice");
 }
 
 static BOOLEAN ReportText(PCHAR t, ULONG Size, PULONG Len)
 {
-    ULONG n = (ULONG)_snprintf(t, Size, "Apex99 System Inventory\r\n=======================\r\n");
+    ULONG n = (ULONG)_snprintf(t, Size, "ApexOS 2003 System Inventory\r\n=======================\r\n");
     for (int i = 0; i < InvCount && n + 200 < Size; i++) {
         if (Inv[i].Head) n += (ULONG)_snprintf(t + n, Size - n, "\r\n[%s]\r\n", Inv[i].Key);
         else n += (ULONG)_snprintf(t + n, Size - n, "%-22s %s\r\n", Inv[i].Key, Inv[i].Value);

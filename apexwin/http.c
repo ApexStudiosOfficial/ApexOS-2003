@@ -474,7 +474,7 @@ NTSTATUS HttpRequestEx(PCSTR Url, PCSTR Method, PCSTR ContentType, const VOID *P
     PCSTR method = Method ? Method : "GET";
     for (int hops = 0; hops < 10; hops++) {
         HTTP_URL u;
-        if (!HttpParseUrl(url, &u)) { strcpy(R->Error, "That isn't a web address Apex99 can open."); return STATUS_INVALID_PARAMETER; }
+        if (!HttpParseUrl(url, &u)) { strcpy(R->Error, "That isn't a web address ApexOS 2003 can open."); return STATUS_INVALID_PARAMETER; }
         HttpFormatUrl(&u, R->FinalUrl, sizeof(R->FinalUrl));
         NTSTATUS st = Fetch(&u, method, ContentType, Post, PostLen, Extra, R, Cancel, loc, sizeof(loc));
         if (!NT_SUCCESS(st)) return st;

@@ -27,7 +27,7 @@ CHAR ShUserFolder[64];
 VOID ShHashPassword(PCSTR Name, PCSTR Password, PCHAR Out)
 {
     ULONGLONG h = 0xcbf29ce484222325ULL;
-    PCSTR parts[] = { "Apex99:", Name, ":", Password };
+    PCSTR parts[] = { "ApexOS 2003:", Name, ":", Password };
     for (ULONG p = 0; p < ARRAYSIZE(parts); p++)
         for (PCSTR c = parts[p]; *c; c++) {
             CHAR ch = *c;
@@ -93,7 +93,7 @@ BOOLEAN ShValidAccountName(PCSTR Name, PCHAR Why, ULONG WhySize)
 NTSTATUS ShSaveAccounts(VOID)
 {
     static CHAR text[SH_MAX_ACCOUNTS * 160 + 128];
-    int n = _snprintf(text, sizeof(text), "; Apex99 user accounts. Change them in Control Panel > User Accounts.\r\n");
+    int n = _snprintf(text, sizeof(text), "; ApexOS 2003 user accounts. Change them in Control Panel > User Accounts.\r\n");
     for (ULONG i = 0; i < ShAccountCount; i++) {
         SH_ACCOUNT *a = &ShAccounts[i];
         n += _snprintf(text + n, sizeof(text) - n, "[User]\r\nName=%s\r\nFolder=%s\r\nType=%s\r\nPassword=%s\r\nPicture=%u\r\n",

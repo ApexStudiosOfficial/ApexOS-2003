@@ -172,11 +172,11 @@ ULONG PwTick(VOID)
         if (Ps.Percent <= 3 && Warned < 3) {
             Warned = 3;
             DbgPrint("Power: the battery is at %d%%: shutting down\n", Ps.Percent);
-            ShNotify("Battery critically low", "Apex99 is shutting down to keep your work from being lost.");
+            ShNotify("Battery critically low", "ApexOS 2003 is shutting down to keep your work from being lost.");
             ShExitWindows(FALSE);
         } else if ((Ps.Percent <= 5 || Ps.Critical) && Warned < 2) {
             Warned = 2;
-            ShNotify("Your battery is almost empty", "Plug your computer in now. At 3% Apex99 shuts down by itself.");
+            ShNotify("Your battery is almost empty", "Plug your computer in now. At 3% ApexOS 2003 shuts down by itself.");
         } else if (Ps.Percent <= 10 && Warned < 1) {
             Warned = 1;
             ShNotify("Your battery is running low", "Plug your computer in, or save your work.");

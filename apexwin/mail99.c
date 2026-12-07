@@ -224,13 +224,13 @@ static VOID FirstRun(VOID)
     CHAR date[48];
     NowText(date, sizeof(date));
     WriteMsg(F_INBOX, L"M00000001.eml", "The Apex Mail Team", ShUserName[0] ? ShUserName : "You", "Welcome to Apex Mail", date, TRUE,
-             "Welcome to Apex Mail, the mail program that comes with Apex99.\r\n\r\n"
+             "Welcome to Apex Mail, the mail program that comes with ApexOS 2003.\r\n\r\n"
              "Your messages are kept in the folders on the left: new mail arrives in the Inbox; what you send waits in the Outbox "
              "and is kept in Sent Items; Deleted Items holds what you delete until you delete it there too; Drafts keeps the "
              "messages you saved to finish later.\r\n\r\n"
              "To write a message, click New Mail. To answer this one, click Reply.\r\n\r\n"
              "To send and receive mail over the Internet, set up your mail account in Tools > Accounts.\r\n\r\n"
-             "Enjoy Apex99!\r\nThe Apex Mail Team");
+             "Enjoy ApexOS 2003!\r\nThe Apex Mail Team");
     IoWriteWholeFile(probe, "1", 1);
 }
 
@@ -518,7 +518,7 @@ static VOID Command(PSHWINDOW w, int Cmd)
         ShMessageBox(w, "Internet Accounts", "Apex Mail keeps your messages on this computer for now. Internet mail accounts (POP3 and SMTP) "
                      "come with the next version of Apex Office.", MB_ICON_INFO, ok, 1, 0, 0, NULL, NULL);
         return;
-    case MC_ABOUT: ShMessageBox(w, "About Apex Mail", "Apex Mail\nfor Apex99\n\nCopyright (C) 1999 ApexSoft", MB_ICON_INFO, ok, 1, 0, 0, NULL, NULL); return;
+    case MC_ABOUT: ShMessageBox(w, "About Apex Mail", "Apex Mail\nfor ApexOS 2003\n\nCopyright (C) 1999 ApexSoft", MB_ICON_INFO, ok, 1, 0, 0, NULL, NULL); return;
     }
     ShInvalidateWindow(w);
 }

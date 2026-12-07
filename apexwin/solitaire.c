@@ -45,7 +45,7 @@ static ULONGLONG LastSecond;
 static RECT HintFrom, HintTo;                   /* gold frames for a moment after Hint */
 static ULONGLONG HintUntil;
 static PCSTR HintText;
-static PCSTR const BackNames[] = { "Blue lattice", "Red weave", "Green checks", "Night sky", "Sunset", "Apex99 logo" };
+static PCSTR const BackNames[] = { "Blue lattice", "Red weave", "Green checks", "Night sky", "Sunset", "ApexOS 2003 logo" };
 #define BACKS 6
 
 /* where cards come from: SRC_WASTE, SRC_FOUND+f, SRC_PILE+col */
@@ -361,7 +361,7 @@ static VOID SaveSettings(VOID)
     if (!NT_SUCCESS(ZwCreateFile(&h, L"C:\\ApexOS", FILE_OPEN_IF, FILE_DIRECTORY_FILE, 0, NULL))) return;
     ZwClose(h);
     CHAR t[200];
-    int n = _snprintf(t, sizeof(t), "; Apex99 Solitaire\r\nDrawThree=%d\r\nScoring=%d\r\nTimed=%d\r\nBack=%d\r\n",
+    int n = _snprintf(t, sizeof(t), "; ApexOS 2003 Solitaire\r\nDrawThree=%d\r\nScoring=%d\r\nTimed=%d\r\nBack=%d\r\n",
                       DrawThree ? 1 : 0, Scoring, Timed ? 1 : 0, BackStyle);
     IoWriteWholeFile(L"C:\\ApexOS\\solitaire.ini", t, (ULONG)n);
 }
@@ -785,7 +785,7 @@ static VOID Command(int Cmd)
     case CMD_EXIT: ShCloseWindow(&SolitaireWindow); break;
     case CMD_ABOUT: {
         static PCSTR const ok[] = { "OK" };
-        ShMessageBox(&SolitaireWindow, "About Solitaire", "Solitaire\nApex99 Milestone " APEX_MILESTONE_STR "\n\n"
+        ShMessageBox(&SolitaireWindow, "About Solitaire", "Solitaire\nApexOS 2003 Milestone " APEX_MILESTONE_STR "\n\n"
                      "Build each suit up from Ace to King. Drag cards between piles (red on black, one rank lower), "
                      "double-click to send a card home, right-click to send everything that fits.", MB_ICON_INFO, ok, 1, 0, 0, NULL, NULL);
         break;

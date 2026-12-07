@@ -119,8 +119,8 @@ static const char StartPage[] =                /* Apex99: the start page as a po
     "<a href='https://html.duckduckgo.com/html/'>DuckDuckGo</a><br>"
     "</font></td>"
     "<td valign=top><font face='Arial' size=2>"
-    "<font face='Arial' size=4 color='#000066'><b>Welcome to Apex99!</b></font><br>"
-    "Thank you for choosing Apex Thundershock, the Web browser included with Apex99. "
+    "<font face='Arial' size=4 color='#000066'><b>Welcome to ApexOS 2003!</b></font><br>"
+    "Thank you for choosing Apex Thundershock, the Web browser included with ApexOS 2003. "
     "Type an address in the Address bar above, or start with one of these sites.<br><br>"
     "<table width='100%' border=1 cellpadding=6 cellspacing=0 bordercolor='#999999'>"
     "<tr bgcolor='#000066'><td colspan=2><font face='Arial' size=2 color='#ffffff'><b>Cool Sites of the Week</b></font></td></tr>"
@@ -137,7 +137,7 @@ static const char StartPage[] =                /* Apex99: the start page as a po
     "<li>Secure sites (https) work when they offer TLS 1.2.</li></ul>"
     "</font></td></tr></table>"
     "<hr size=1 noshade><center><font face='Arial' size=1 color='#666666'>"
-    "Copyright &copy; 1999 ApexSoft. All rights reserved.</font></center><br>"
+    "Copyright &copy; 2003 ApexSoft. All rights reserved.</font></center><br>"
     "</body></html>";
 
 static PCHAR BuildPage(PCSTR Title, PCSTR Heading, PCSTR Body, PCSTR Detail, PULONG Len)
@@ -1786,7 +1786,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
             m[k++] = (SH_MENU_ITEM){ "Refresh\tF5", CMD_REFRESH };
             break;
         case 3:
-            m[k++] = (SH_MENU_ITEM){ "Apex99 Start Page", CMD_HOME };
+            m[k++] = (SH_MENU_ITEM){ "ApexOS 2003 Start Page", CMD_HOME };
             m[k++] = (SH_MENU_ITEM){ NULL, 0 };
             for (ULONG j = 0; j < ARRAYSIZE(Engines) && k < ARRAYSIZE(m); j++) m[k++] = (SH_MENU_ITEM){ Engines[j].Name, CMD_ENGINE + 10 + (int)j };
             break;
@@ -1948,7 +1948,7 @@ static VOID MenuCommand(PSHWINDOW w, int Cmd)
     case CMD_OPTIONS: ShOpenWindow(&BrowserOptionsWindow); return;
     case CMD_ABOUT: {
         static PCSTR const ok[] = { "OK" };
-        ShMessageBox(w, "About " APP_NAME, APP_NAME "\nThe web browser of Apex99 (Apex Browser until Milestone 30)\n\n"
+        ShMessageBox(w, "About " APP_NAME, APP_NAME "\nThe web browser of ApexOS 2003 (Apex Browser until Milestone 30)\n\n"
                      "Tabs, CSS flex and grid, calc(), gradients and shadows, JavaScript, and secure sites over TLS 1.2.",
                      MB_ICON_INFO, ok, 1, 0, 0, NULL, NULL);
         return;

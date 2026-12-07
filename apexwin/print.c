@@ -294,7 +294,7 @@ static BOOLEAN MakePdf(PRN_JOB *j, BUF *b)
     ULONG k = 0;
     for (PCSTR t = j->Title; *t && k + 2 < sizeof(title); t++) { if (*t == '(' || *t == ')' || *t == '\\') title[k++] = '\\'; title[k++] = *t; }
     title[k] = 0;
-    PutF(b, "3 0 obj\n<< /Title (%s) /Producer (Apex99 Apex PDF Printer) /Creator (Apex99) >>\nendobj\n", title);
+    PutF(b, "3 0 obj\n<< /Title (%s) /Producer (ApexOS 2003 Apex PDF Printer) /Creator (ApexOS 2003) >>\nendobj\n", title);
     PRN_PAGE *p = j->First;
     for (ULONG i = 0; i < pages && p; i++, p = p->Next) {
         ULONG wpt = p->Width * 72 / p->Dpi, hpt = p->Height * 72 / p->Dpi;
@@ -472,7 +472,7 @@ static BOOLEAN SendIpp(PRN_JOB *j, PCSTR Uri, PCHAR Why, ULONG WhySize)
     if (!ok) { _snprintf(Why, WhySize, "There wasn't enough memory for the job."); if (doc.Data) ExFreePool(doc.Data); return FALSE; }
     BUF b = { 0 };
     IppStart(&b, 0x0002, Uri);                                        /* Print-Job */
-    IppStr(&b, 0x42, "requesting-user-name", ShUserName[0] ? ShUserName : "Apex99");
+    IppStr(&b, 0x42, "requesting-user-name", ShUserName[0] ? ShUserName : "ApexOS 2003");
     IppStr(&b, 0x42, "job-name", j->Title);
     IppStr(&b, 0x49, "document-format", format);
     UCHAR end = 0x03;

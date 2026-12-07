@@ -267,7 +267,7 @@ static VOID RunSearchText(SH_EDIT *E)
     ShCloseStartMenu();
     if (!ShLaunch(cmd)) {
         CHAR m[320];
-        _snprintf(m, sizeof(m), "Apex99 cannot find '%s'. Make sure you typed the name correctly, and then try again.", cmd);
+        _snprintf(m, sizeof(m), "ApexOS 2003 cannot find '%s'. Make sure you typed the name correctly, and then try again.", cmd);
         ShErrorBox(NULL, "Run", m);
     }
 }
@@ -546,12 +546,12 @@ static VOID C9Banner(PSURFACE s, RECT b)
     else if (ShLook == LOOK_Y2K) GdiGradientRect(s, b, RGB(58, 110, 165), RGB(10, 36, 106));
     else GdiGradientRect(s, b, RGB(16, 132, 208), RGB(0, 0, 128));
     PCSTR ed = NULL;                    /* (Apex99: the name alone) */
-    LONG w1 = FontMeasure(Apxw.FontUiBold, "Apex99"), w2 = ed ? FontMeasure(Apxw.FontUi, ed) + 6 : 0;
+    LONG w1 = FontMeasure(Apxw.FontUiBold, "ApexOS 2003"), w2 = ed ? FontMeasure(Apxw.FontUi, ed) + 6 : 0;
     LONG tw = w1 + w2 + 4, th = b.right - b.left;
     PSURFACE t = GdiCreateSurface(tw, th);
     if (t) {
         GdiFillRect(t, MakeRect(0, 0, tw, th), RGB(0, 0, 0));
-        FontDraw(t, Apxw.FontUiBold, 0, th - 6, "Apex99", RGB(255, 255, 255));
+        FontDraw(t, Apxw.FontUiBold, 0, th - 6, "ApexOS 2003", RGB(255, 255, 255));
         if (ed) FontDraw(t, Apxw.FontUi, w1 + 6, th - 6, ed, RGB(255, 255, 255));
         /* turned a quarter to the left: the text's x goes up the banner from just above the logo */
         LONG baseY = b.bottom - 26;

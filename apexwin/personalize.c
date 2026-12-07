@@ -486,7 +486,7 @@ static VOID ScreenCommand(PSHWINDOW w, int Cmd)
     }
     NTSTATUS st = boot ? ShSetBootScreenStyle(style) : ShSetLoginScreenStyle(style);
     if (boot && st == STATUS_NOT_FOUND)
-        strcpy(ScreenNote, "Saved. Apex99 shows it when it starts from the hard disk it's installed on, not from the disc.");
+        strcpy(ScreenNote, "Saved. ApexOS 2003 shows it when it starts from the hard disk it's installed on, not from the disc.");
     else if (!NT_SUCCESS(st))
         _snprintf(ScreenNote, sizeof(ScreenNote), "That couldn't be saved (error %08X): drive C: may not be available.", st);
     else _snprintf(ScreenNote, sizeof(ScreenNote), "The %s screen will be %s.", boot ? "boot" : "login", ScreenShort[style]);

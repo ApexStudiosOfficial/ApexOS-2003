@@ -166,7 +166,7 @@ static VOID PaintBack(PSHWINDOW w, PSURFACE s, RECT c)
 static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
 {
     GdiFillRect(s, c, RGB(255, 255, 255));
-    FontDraw(s, Apxw.FontUiBold, c.left + 24, c.top + 30, "Choose how Apex99 asks you to log on", ShColors.Heading);
+    FontDraw(s, Apxw.FontUiBold, c.left + 24, c.top + 30, "Choose how ApexOS 2003 asks you to log on", ShColors.Heading);
     FontDrawFit(s, Apxw.FontUi, c.left + 24, c.top + 52, "This is for everyone who uses this computer.", RGB(96, 110, 126), c.right - c.left - 48);
     static PCSTR const name[2] = { "Login Screen", "Login Box" };
     static PCSTR const desc[2] = { "The Welcome screen: click your picture, then type your password",
@@ -256,7 +256,7 @@ static BOOLEAN CopyPicture(VOID)
 static BOOLEAN Save(VOID)
 {
     if (!ShIsAdmin()) {
-        ShErrorBox(&LogonStyleWindow, "Login Screen", "Only an administrator can change how Apex99 asks you to log on.");
+        ShErrorBox(&LogonStyleWindow, "Login Screen", "Only an administrator can change how ApexOS 2003 asks you to log on.");
         return FALSE;
     }
     if (PendBack.Kind == LBACK_PICTURE && !CopyPicture()) {
@@ -284,7 +284,7 @@ static VOID BrowseDone(PVOID Ctx, PCWSTR Path)
     BOOLEAN ok = NT_SUCCESS(IoReadWholeFile(Path, &data, &size));
     if (ok) { ok = ImgBitmapSize(data, size, &pw, &ph); ExFreePool(data); }
     if (!ok) {
-        ShErrorBox(&LogonStyleWindow, "Login Screen", "Apex99 can't show this picture.\n\nPictures must be BMP, PNG, JPG or GIF files.");
+        ShErrorBox(&LogonStyleWindow, "Login Screen", "ApexOS 2003 can't show this picture.\n\nPictures must be BMP, PNG, JPG or GIF files.");
         return;
     }
     wcsncpy(PendBack.Path, Path, ARRAYSIZE(PendBack.Path) - 1);

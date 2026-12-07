@@ -50,7 +50,7 @@ static VOID PaintModern(const KE_PANIC_INFO *i, BOOLEAN Blue)
     LONG x = W / 9, y = H / 5;
     if (FaceFont) FontDraw(s, FaceFont, x - 8, y + 90, ":(", fg);
     y += 170;
-    FontDraw(s, Apxw.FontDisplay, x, y, "Apex99 hit a problem it couldn't get past,", fg);
+    FontDraw(s, Apxw.FontDisplay, x, y, "ApexOS 2003 hit a problem it couldn't get past,", fg);
     FontDraw(s, Apxw.FontDisplay, x, y + 44, "so it has to restart.", fg);
     y += 100;
     CHAR t[160];
@@ -59,7 +59,7 @@ static VOID PaintModern(const KE_PANIC_INFO *i, BOOLEAN Blue)
     else _snprintf(t, sizeof(t), "%s Restarting in %u second%s.", i->Saved ? "Saved." : "It couldn't be saved.", i->SecondsLeft, i->SecondsLeft == 1 ? "" : "s");
     FontDraw(s, Apxw.FontDisplay, x, y, t, fg);
     y += 70;
-    FontDraw(s, Apxw.FontUi, x, y, "After the restart, Apex99 shows you the crash report.", dim);
+    FontDraw(s, Apxw.FontUi, x, y, "After the restart, ApexOS 2003 shows you the crash report.", dim);
     _snprintf(t, sizeof(t), "What failed: %s", i->Name);
     FontDraw(s, Apxw.FontUi, x, y + 34, t, fg);
     _snprintf(t, sizeof(t), "Stop code: 0x%08X", i->Code);
@@ -82,7 +82,7 @@ static VOID PaintConsole(const KE_PANIC_INFO *i)
     LONG x = 6, y = 14, lh = 15;
     CHAR t[160];
     static const PCSTR intro[] = {
-        "Apex99 stopped to keep your files and the computer safe.",
+        "ApexOS 2003 stopped to keep your files and the computer safe.",
         "",
     };
     for (ULONG k = 0; k < ARRAYSIZE(intro); k++, y += lh) FontDraw(s, f, x, y, intro[k], fg);
@@ -93,7 +93,7 @@ static VOID PaintConsole(const KE_PANIC_INFO *i)
         "new hardware, a new driver or a new program. Taking it out again",
         "is the first thing to try.",
         "",
-        "If it keeps happening, start Apex99 with F8 and choose Safe Mode,",
+        "If it keeps happening, start ApexOS 2003 with F8 and choose Safe Mode,",
         "then open Event Viewer and the report in C:\\ApexOS\\Logs.",
         "",
         "Technical information:",
@@ -123,12 +123,12 @@ static VOID PaintClassic(const KE_PANIC_INFO *i)
     s->Clip = MakeRect(0, 0, W, H);
     GdiFillRect(s, MakeRect(0, 0, W, H), bg);
     LONG cx = W / 2, y = H / 2 - 110, lh = 15, x = MAX(4, cx - FontMeasure(f, "M") * 56 / 2);
-    LONG tw = FontMeasure(f, " Apex99 ");
+    LONG tw = FontMeasure(f, " ApexOS 2003 ");
     GdiFillRect(s, MakeRect(cx - tw / 2, y - 12, tw, 16), RGB(170, 170, 170));
-    Centered(s, f, cx, y, " Apex99 ", bg);
+    Centered(s, f, cx, y, " ApexOS 2003 ", bg);
     y += 2 * lh;
     CHAR t[160];
-    _snprintf(t, sizeof(t), "A fatal error %02X has stopped Apex99:", i->Code & 0xFF);
+    _snprintf(t, sizeof(t), "A fatal error %02X has stopped ApexOS 2003:", i->Code & 0xFF);
     FontDraw(s, f, x, y, t, fg); y += lh;
     FontDraw(s, f, x, y, i->Name, fg); y += 2 * lh;
     FontDraw(s, f, x, y, "*  The program or driver that failed can't continue.", fg); y += lh;
@@ -140,7 +140,7 @@ static VOID PaintClassic(const KE_PANIC_INFO *i)
     y += lh;
     if (i->Percent < 100) _snprintf(t, sizeof(t), "Saving the crash record: %u%%", i->Percent);
     else if (i->SecondsLeft == 0xFFFFFFFF) strcpy(t, "Turn the computer off and on to continue _");
-    else _snprintf(t, sizeof(t), "Apex99 will restart in %u second%s _", i->SecondsLeft, i->SecondsLeft == 1 ? "" : "s");
+    else _snprintf(t, sizeof(t), "ApexOS 2003 will restart in %u second%s _", i->SecondsLeft, i->SecondsLeft == 1 ? "" : "s");
     Centered(s, f, cx, y + lh, t, fg);
     BlitDoubled();
 }
@@ -184,7 +184,7 @@ static PCSTR StackText(const CRASH_RECORD *r)
     if (!count) return "";
     BOOLEAN same = r->KernelStamp && r->KernelStamp == KeKernelStamp();
     n += _snprintf(t + n, sizeof(t) - n, "\r\nThe stack, innermost first%s:\r\n",
-                   same ? "" : " (Apex99 has been updated since, so only the addresses)");
+                   same ? "" : " (ApexOS 2003 has been updated since, so only the addresses)");
     for (ULONG k = 0; k < count && n + 80 < sizeof(t); k++) {
         CHAR sym[72];
         if (same) KeLookupReturnAddress((ULONG_PTR)r->Frames[k], sym, sizeof(sym)); else sym[0] = 0;
@@ -212,7 +212,7 @@ VOID ShCrashReportAtStart(VOID)
     PCHAR b = ExAllocatePoolWithTag(NonPagedPool, cap, 'hsrC');
     if (b) {
         ULONG n = (ULONG)_snprintf(b, 3200,
-            "Apex99 crash report\r\n"
+            "ApexOS 2003 crash report\r\n"
             "===================\r\n\r\n"
             "When:        %04u-%02u-%02u %02u:%02u:%02u (%u minutes after it started)\r\n"
             "What failed: %s\r\n"
@@ -241,7 +241,7 @@ VOID ShCrashReportAtStart(VOID)
         ExFreePool(b);
     }
     CHAR ev[200];
-    _snprintf(ev, sizeof(ev), "Apex99 restarted after a stop: %s (0x%08X) on %04u-%02u-%02u at %02u:%02u. Report: %s",
+    _snprintf(ev, sizeof(ev), "ApexOS 2003 restarted after a stop: %s (0x%08X) on %04u-%02u-%02u at %02u:%02u. Report: %s",
               rec.Name, rec.Code, rec.Year, rec.Month, rec.Day, rec.Hour, rec.Minute, ReportPath[0] ? ReportPath : "not saved");
     KdLogEvent(KD_EVENT_ERROR, "BugCheck", ev);
     IoClearCrashRecord();
@@ -259,9 +259,9 @@ VOID ShCrashNoticeAfterLogon(VOID)
 {
     if (!ReportName[0]) return;
     static CHAR text[256];
-    _snprintf(text, sizeof(text), "Apex99 restarted after a problem stopped it (%s).\n\n"
+    _snprintf(text, sizeof(text), "ApexOS 2003 restarted after a problem stopped it (%s).\n\n"
               "The crash report is saved in C:\\ApexOS\\Logs, and Event Viewer has it too.", ReportName);
     ReportName[0] = 0;
     static const PCSTR buttons[] = { "View report", "Close" };
-    ShMessageBox(NULL, "Apex99 recovered from a problem", text, MB_ICON_WARNING, buttons, 2, 0, 1, NoticeDone, NULL);
+    ShMessageBox(NULL, "ApexOS 2003 recovered from a problem", text, MB_ICON_WARNING, buttons, 2, 0, 1, NoticeDone, NULL);
 }

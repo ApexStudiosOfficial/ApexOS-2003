@@ -80,7 +80,7 @@ NTSTATUS AspcConnect(ASP_CLIENT *c, PCSTR Host, PCSTR User, PCSTR Password)
     c->Connected = TRUE;
     CHAR line[200];
     if (!AspReadLine(&c->Link, line, sizeof(line), 8000) || strncmp(line, "+OK", 3)) {
-        Fail(c, "That computer answered, but it isn't an Apex99 Server.");
+        Fail(c, "That computer answered, but it isn't an ApexOS 2003 Server.");
         AspcClose(c);
         return STATUS_UNSUCCESSFUL;
     }

@@ -405,7 +405,7 @@ static VOID Menu(PSHWINDOW w, int Cmd)
             "3D Pinball for Windows - Space Cadet\n\n"
             "The game was made by Cinematronics and Maxis for Microsoft. This version runs the "
             "decompiled source code by Andrey Muzychenko and others (github.com/k4zmu2a/SpaceCadetPinball, "
-            "MIT licence), ported to Apex99.", 0);
+            "MIT licence), ported to ApexOS 2003.", 0);
         return;
     }
     if (Cmd == CMD_HOWTO) {

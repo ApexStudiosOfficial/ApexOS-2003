@@ -88,7 +88,7 @@ static VOID SaveStats(VOID)
     ZwClose(h);
     CHAR t[500];
     int n = _snprintf(t, sizeof(t),
-                      "; Apex99 Minesweeper\r\nLevel=%d\r\nMarks=%d\r\nSound=%d\r\nHeight=%d\r\nWidth=%d\r\nMines=%d\r\n"
+                      "; ApexOS 2003 Minesweeper\r\nLevel=%d\r\nMarks=%d\r\nSound=%d\r\nHeight=%d\r\nWidth=%d\r\nMines=%d\r\n"
                       "Best0=%u\r\nPlayed0=%u\r\nWon0=%u\r\nBest1=%u\r\nPlayed1=%u\r\nWon1=%u\r\nBest2=%u\r\nPlayed2=%u\r\nWon2=%u\r\n",
                       Level, Marks ? 1 : 0, Sound ? 1 : 0, CustomRows, CustomCols, CustomMines,
                       Best[0], Played[0], Won[0], Best[1], Played[1], Won[1], Best[2], Played[2], Won[2]);
@@ -592,7 +592,7 @@ static VOID Command(int Cmd)
     case MC_ABOUT: {
         static PCSTR const ok[] = { "OK" };
         CHAR m[160];
-        _snprintf(m, sizeof(m), "Apex99 Minesweeper\nVersion %u.%u, build %u", APEX_VERSION_MAJOR, APEX_VERSION_MINOR, NtBuildNumber);
+        _snprintf(m, sizeof(m), "ApexOS 2003 Minesweeper\nVersion %u.%u, build %u", APEX_VERSION_MAJOR, APEX_VERSION_MINOR, NtBuildNumber);
         ShMessageBox(&MineWindow, "About Minesweeper", m, MB_ICON_INFO, ok, 1, 0, 0, NULL, NULL);
         break;
     }

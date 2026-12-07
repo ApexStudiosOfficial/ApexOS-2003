@@ -187,10 +187,10 @@ VOID ShOpenPath(PSHWINDOW Owner, PCWSTR Path)
     wcsncpy(PendingOpen, Path, 259);
     CHAR m[320], n[160];
     ToUtf8(n, sizeof(n), ShLeafName(Path));
-    _snprintf(m, sizeof(m), "Apex99 can't open this file:\n\nFile: %s\n\nThere's no program for this kind of file yet. "
+    _snprintf(m, sizeof(m), "ApexOS 2003 can't open this file:\n\nFile: %s\n\nThere's no program for this kind of file yet. "
               "You can open it in Notepad to see what's inside.", n);
     static PCSTR const b[] = { "Open with Notepad", "Cancel" };
-    ShMessageBox(Owner, "Apex99", m, MB_ICON_WARNING, b, 2, 0, 1, CantOpenAnswer, NULL);
+    ShMessageBox(Owner, "ApexOS 2003", m, MB_ICON_WARNING, b, 2, 0, 1, CantOpenAnswer, NULL);
 }
 
 BOOLEAN ShGetUserFolder(PCWSTR Sub, PWCHAR Out, ULONG Chars, BOOLEAN Create)
@@ -426,12 +426,12 @@ VOID ShConfirmDeleteEx(PSHWINDOW Owner, PCWSTR const *Paths, ULONG Count, BOOLEA
     CHAR m[400], n[200];
     BOOLEAN dir = IsDirectory(Paths[0]);
     PCSTR title = DelCount > 1 ? "Delete Multiple Items" : dir ? "Delete Folder" : "Delete File";
-    if (DelCount > 1) _snprintf(m, sizeof(m), "Some of these %u items are system files that Apex99 needs to start and run. "
-                                "Deleting them can stop Apex99 from working.\n\nAre you sure you want to %s?", DelCount,
+    if (DelCount > 1) _snprintf(m, sizeof(m), "Some of these %u items are system files that ApexOS 2003 needs to start and run. "
+                                "Deleting them can stop ApexOS 2003 from working.\n\nAre you sure you want to %s?", DelCount,
                                 bin ? "move them to the Garbage Bin" : "delete them");
     else {
         ToUtf8(n, sizeof(n), ShLeafName(Paths[0]));
-        _snprintf(m, sizeof(m), "\"%s\" is a system %s that Apex99 needs to start and run. Deleting it can stop Apex99 from "
+        _snprintf(m, sizeof(m), "\"%s\" is a system %s that ApexOS 2003 needs to start and run. Deleting it can stop ApexOS 2003 from "
                   "working.\n\nAre you sure you want to %s?", n, dir ? "folder" : "file", bin ? "move it to the Garbage Bin" : "delete it");
     }
     static PCSTR const b[] = { "Yes", "No" };
@@ -846,7 +846,7 @@ static VOID WorkerThread(PVOID Ctx)
 BOOLEAN ShFileOperation(SH_FILEOP Op, PCWSTR const *Sources, ULONG Count, PCWSTR DestDir)
 {
     if (Fo.Phase != PH_IDLE) {
-        ShErrorBox(NULL, "Apex99", "Another copy, move or delete is still running. Wait for it to finish, then try again.");
+        ShErrorBox(NULL, "ApexOS 2003", "Another copy, move or delete is still running. Wait for it to finish, then try again.");
         return FALSE;
     }
     if (!Count) return FALSE;
@@ -876,7 +876,7 @@ BOOLEAN ShFileOperation(SH_FILEOP Op, PCWSTR const *Sources, ULONG Count, PCWSTR
             CHAR m[200], why[96];
             ShStatusText(st, why, sizeof(why));
             _snprintf(m, sizeof(m), "Can't paste here.\n\n%s", why);
-            ShErrorBox(NULL, "Apex99", m);
+            ShErrorBox(NULL, "ApexOS 2003", m);
             return FALSE;
         }
         FILE_FS_ATTRIBUTE_INFORMATION ai;
@@ -884,7 +884,7 @@ BOOLEAN ShFileOperation(SH_FILEOP Op, PCWSTR const *Sources, ULONG Count, PCWSTR
                      (ai.FileSystemAttributes & FILE_READ_ONLY_VOLUME);
         ZwClose(h);
         if (ro) {
-            ShErrorBox(NULL, "Apex99", "Can't paste here.\n\nThis drive is read-only: files can be copied from it, "
+            ShErrorBox(NULL, "ApexOS 2003", "Can't paste here.\n\nThis drive is read-only: files can be copied from it, "
                        "but not to it.");
             return FALSE;
         }

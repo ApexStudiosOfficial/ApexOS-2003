@@ -156,7 +156,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     ShDrawCheckbox(s, r.left, r.top, NetFwAllowPing, w->Hot == FW_PING);
     FontDraw(s, Apxw.FontUi, r.left + 22, r.top + 13, "Answer pings from other computers", fg);
     CHAR t[96];
-    _snprintf(t, sizeof(t), "Blocked since Apex99 started: %u", NetFwBlocked);
+    _snprintf(t, sizeof(t), "Blocked since ApexOS 2003 started: %u", NetFwBlocked);
     FontDraw(s, Apxw.FontSmall, c.left + 20, c.top + 116, t, dim);
     FontDraw(s, Apxw.FontUiBold, c.left + 20, c.top + 142, "Allowed programs and ports (ticked: allowed)", ShColors.Heading);
     NET_FW_RULE rule;

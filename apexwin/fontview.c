@@ -70,7 +70,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     GdiSetClip(s, &pc);
     LONG x = pg.left + 16, y = pg.top + 14 - Scroll;
     if (!Font) {
-        ShDrawWrapped(s, Apxw.FontUi, x, y + 16, pg.right - pg.left - 32, "This isn't an OpenType or TrueType font Apex99 can read.", RGB(0, 0, 0), 4);
+        ShDrawWrapped(s, Apxw.FontUi, x, y + 16, pg.right - pg.left - 32, "This isn't an OpenType or TrueType font ApexOS 2003 can read.", RGB(0, 0, 0), 4);
         GdiSetClip(s, &clip);
         return;
     }

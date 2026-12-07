@@ -179,7 +179,7 @@ static VOID LoadSampleMusic(VOID)
         HANDLE h;
         if (!NT_SUCCESS(ZwOpenFile(&h, samples[i].File, 0))) continue;
         ZwClose(h);
-        AddTrack(samples[i].File, samples[i].Title, "Apex99 Sample Music");
+        AddTrack(samples[i].File, samples[i].Title, "ApexOS 2003 Sample Music");
     }
 }
 
@@ -725,7 +725,7 @@ static VOID Menu(PSHWINDOW w, int Cmd)
     case MC_MUTE: Muted = !Muted; Control(AUD_STREAM_VOLUME, StreamVolume()); ShInvalidateWindow(w); return;
     case MC_ABOUT: {
         static PCSTR const ok[] = { "OK" };
-        ShMessageBox(w, "About Media Player", "Media Player\nVersion 6.4 for Apex99\n\nCopyright (C) 1999 ApexSoft", MB_ICON_INFO, ok, 1, 0, 0, NULL, NULL);
+        ShMessageBox(w, "About Media Player", "Media Player\nVersion 6.4 for ApexOS 2003\n\nCopyright (C) 1999 ApexSoft", MB_ICON_INFO, ok, 1, 0, 0, NULL, NULL);
         return;
     }
     }

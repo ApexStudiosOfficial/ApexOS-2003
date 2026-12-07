@@ -220,7 +220,7 @@ static VOID DmPaint(PSHWINDOW w, PSURFACE s, RECT c)
         }
         if (L >= 100) for (LONG d = y; d < y + 10; d += 2) GdiFillRect(s, MakeRect(x - 26, d, 1, 1), SHADOW);
         ClassIcon(s, L < 0 ? -1 : L < 100 ? L : Dev[L - 100].Class, x, y + 1);
-        if (L < 0) strcpy(name, ShComputerName[0] ? ShComputerName : "APEX99-PC");
+        if (L < 0) strcpy(name, ShComputerName[0] ? ShComputerName : "APEX2003-PC");
         else if (L < 100) strcpy(name, ClassNames[L]);
         else strcpy(name, Dev[L - 100].Name);
         LONG tw = FontMeasure(Apxw.FontUi, name);
@@ -269,7 +269,7 @@ static VOID DmCommand(PSHWINDOW w, int Cmd)
     case DMC_EXPAND: for (int c = 0; c < DC_COUNT; c++) Open_[c] = TRUE; BuildLines(); break;
     case DMC_CLOSE: ShRequestClose(w); return;
     case DMC_ADDHW: ShOpenWindow(&AddHardwareWindow); return;
-    case DMC_ABOUT: Info(w, "About Device Manager", "Device Manager\nfor Apex99\n\nCopyright (C) 1999 ApexSoft"); return;
+    case DMC_ABOUT: Info(w, "About Device Manager", "Device Manager\nfor ApexOS 2003\n\nCopyright (C) 1999 ApexSoft"); return;
     }
     ShInvalidateWindow(w);
 }
@@ -411,14 +411,14 @@ static VOID AhPaint(PSHWINDOW w, PSURFACE s, RECT c)
         LONG x = c.left + 170, wd = c.right - c.left - 190;
         LONG y = ShDrawWrapped(s, Apxw.FontDisplay, x, c.top + 36, wd, AhPage ? "Completing the Add/Remove Hardware Wizard" : "Welcome to the Add/Remove Hardware Wizard", RGB(0, 0, 0), 2) + 20;
         y = ShDrawWrapped(s, Apxw.FontUi, x, y, wd, AhPage ? "Setup found no new hardware. The devices on this computer are installed and working properly."
-                          : "This wizard helps you add, remove and troubleshoot your hardware. Apex99 looks for hardware it doesn't know about yet "
+                          : "This wizard helps you add, remove and troubleshoot your hardware. ApexOS 2003 looks for hardware it doesn't know about yet "
                             "and sets it up for you.", RGB(0, 0, 0), 6) + 14;
         if (AhPage) ShDrawWrapped(s, Apxw.FontUi, x, y, wd, "To see your devices, open Device Manager.", RGB(0, 0, 0), 2);
         ShDrawWrapped(s, Apxw.FontUi, x, body.bottom - 14, wd, AhPage ? "To close this wizard, click Finish." : "To continue, click Next.", RGB(0, 0, 0), 1);
     } else {
         GdiFillRect(s, MakeRect(c.left, c.top, c.right - c.left, 56), RGB(255, 255, 255));
         FontDraw(s, Apxw.FontUiBold, c.left + 20, c.top + 22, "Installed Hardware", RGB(0, 0, 0));
-        FontDraw(s, Apxw.FontUi, c.left + 40, c.top + 42, "Apex99 found these devices; they are all working.", RGB(0, 0, 0));
+        FontDraw(s, Apxw.FontUi, c.left + 40, c.top + 42, "ApexOS 2003 found these devices; they are all working.", RGB(0, 0, 0));
         GdiFillRect(s, MakeRect(c.left, c.top + 56, c.right - c.left, 1), SHADOW);
         RECT l = MakeRect(c.left + 30, c.top + 76, c.right - c.left - 60, body.bottom - c.top - 90);
         GdiFillRect(s, l, RGB(255, 255, 255));

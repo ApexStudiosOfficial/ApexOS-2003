@@ -3,7 +3,7 @@
  */
 #pragma once
 #define HTTP_URL_MAX 2048
-#define HTTP_USER_AGENT "Mozilla/5.0 (compatible; ApexThundershock/2.0; Apex99)"
+#define HTTP_USER_AGENT "Mozilla/5.0 (compatible; ApexThundershock/2.0; ApexOS 2003)"
 
 typedef struct _HTTP_URL {
     CHAR Scheme[8];

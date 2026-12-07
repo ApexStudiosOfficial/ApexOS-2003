@@ -129,7 +129,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
             AccountCard(s, r.left + 10, r.top + 11, (int)i, 52);
         }
         if (!ShAccountCount) FontDraw(s, Apxw.FontUi, c.left + 24, c.top + 112,
-                                      "Apex99 isn't installed on this computer, so there are no accounts yet.", RGB(80, 92, 110));
+                                      "ApexOS 2003 isn't installed on this computer, so there are no accounts yet.", RGB(80, 92, 110));
         if (ShAccountCount && ShAccountCount < SH_MAX_ACCOUNTS) {
             RECT r = CreateRect(c);
             if (!Elev()) { GdiDrawImageScaled(s, ShIcons.Shield16, MakeRect(r.left, r.top + 4, 16, 16), 255); r.left += 22; }
@@ -328,7 +328,7 @@ static VOID Commit(VOID)
         if (!ShValidAccountName(n, why, sizeof(why))) { Error(why); return; }
         if (ShFindAccount(n) >= 0) { Error("There is already an account with that name. Type a different name."); return; }
         int i = ShCreateAccount(n, PickAdmin);
-        if (i < 0) { Error("Apex99 can't have more than 8 accounts."); return; }
+        if (i < 0) { Error("ApexOS 2003 can't have more than 8 accounts."); return; }
         DbgPrint("Accounts: created \"%s\" (%s)\n", n, PickAdmin ? "administrator" : "standard user");
         Changed();
         Acc = i;

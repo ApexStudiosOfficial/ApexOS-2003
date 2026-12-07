@@ -779,7 +779,7 @@ static VOID ZipCopyDone(PVOID Ctx, NTSTATUS St)
 static VOID ClipSelected(BOOLEAN Cut)
 {
     if (Ex->InZip) {
-        if (Cut) { ShErrorBox(Ex->W, "Apex99", "Items in a compressed folder can't be cut. Use Copy, or Extract All."); return; }
+        if (Cut) { ShErrorBox(Ex->W, "ApexOS 2003", "Items in a compressed folder can't be cut. Use Copy, or Extract All."); return; }
         static CHAR names[FO_MAX_ITEMS][260];
         PCSTR p[FO_MAX_ITEMS];
         ULONG n = ZipSelNames(names, p, FO_MAX_ITEMS);
@@ -799,7 +799,7 @@ static VOID ClipSelected(BOOLEAN Cut)
     ULONG n = SelPaths(buf, p, FO_MAX_ITEMS);
     if (!n) return;
     if (Cut && OnCd()) {
-        ShErrorBox(Ex->W, "Apex99", "Items on a CD can't be moved, because the disc is read-only. Use Copy instead.");
+        ShErrorBox(Ex->W, "ApexOS 2003", "Items on a CD can't be moved, because the disc is read-only. Use Copy instead.");
         return;
     }
     ShFileClipboardSet(p, n, Cut);
@@ -1739,7 +1739,7 @@ static VOID FoClick(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
         else {                                          /* Windows 2000 asks first */
             static PCSTR const yn[] = { "Yes", "No" };
             ShMessageBox(w, "Warning", "You have chosen to display protected operating system files (files labeled System and Hidden) "
-                         "in Apex Explorer. These files are required to start and run Apex99. Deleting or editing them can make your "
+                         "in Apex Explorer. These files are required to start and run ApexOS 2003. Deleting or editing them can make your "
                          "computer inoperable.\n\nAre you sure you want to display these files?", MB_ICON_WARNING, yn, 2, 1, 1, FoSuperAnswer, NULL);
         }
     }
@@ -1794,7 +1794,7 @@ static VOID GoAddress(VOID)
     HANDLE h;
     if (NT_SUCCESS(ZwOpenFile(&h, p, FILE_DIRECTORY_FILE))) { ZwClose(h); Navigate(p, TRUE); return; }
     CHAR m[360];
-    _snprintf(m, sizeof(m), "Apex99 cannot find '%s'. Make sure the path or Internet address is correct.", t);
+    _snprintf(m, sizeof(m), "ApexOS 2003 cannot find '%s'. Make sure the path or Internet address is correct.", t);
     ShErrorBox(Ex->W, t, m);
 }
 
@@ -1857,7 +1857,7 @@ static VOID ShowMenuBar(PSHWINDOW w, RECT c, int i)
         m[k++] = (SH_MENU_ITEM){ "Folder Options...", CM_FOLDEROPTS };
         break;
     default:                                                    /* Help */
-        m[k++] = (SH_MENU_ITEM){ "About Apex99", CM_ABOUT };
+        m[k++] = (SH_MENU_ITEM){ "About ApexOS 2003", CM_ABOUT };
         break;
     }
     RECT r = MenuRect(c, i);
@@ -2203,7 +2203,7 @@ static VOID Tick(PSHWINDOW w)
         } else {
             CHAR m[200], why[96];
             ShStatusText(InitResult, why, sizeof(why));
-            _snprintf(m, sizeof(m), "Apex99 couldn't set up the disk.\n\n%s", why);
+            _snprintf(m, sizeof(m), "ApexOS 2003 couldn't set up the disk.\n\n%s", why);
             ShErrorBox(Ex->W, "Disk Setup", m);
         }
     }

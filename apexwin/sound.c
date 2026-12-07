@@ -28,8 +28,8 @@ typedef struct _SND_EVENT {
 } SND_EVENT;
 
 static const SND_EVENT Events[SND_COUNT] = {
-    { "Start Apex99", L"STARTUP", NULL },           /* fixed: not in the list (see ShPlaySound) */
-    { "Exit Apex99", L"SHUTDOWN", "Apex99" },
+    { "Start ApexOS 2003", L"STARTUP", NULL },           /* fixed: not in the list (see ShPlaySound) */
+    { "Exit ApexOS 2003", L"SHUTDOWN", "ApexOS 2003" },
     { "Critical Stop", L"CRITICAL", NULL },
     { "Exclamation", L"EXCLAIM", NULL },
     { "Asterisk", L"ASTERISK", NULL },
@@ -44,8 +44,8 @@ static const SND_EVENT Events[SND_COUNT] = {
     { "Menu Popup", L"MENU", NULL },
     { "Open Program", L"OPEN", NULL },
     { "Close Program", L"CLOSE", NULL },
-    { "Apex99 Logon", L"LOGON", NULL },
-    { "Apex99 Logoff", L"LOGOFF", NULL },
+    { "ApexOS 2003 Logon", L"LOGON", NULL },
+    { "ApexOS 2003 Logoff", L"LOGOFF", NULL },
 };
 
 /* the order the Sound window lists them in (the startup sound isn't one you can change) */
@@ -58,7 +58,7 @@ static ULONG PosOf(ULONG Ev) { for (ULONG i = 0; i < LISTED; i++) if (Order[i] =
 
 #define MEDIA_DIR L"\\SystemRoot\\MEDIA\\"
 static const struct { PCSTR Name; PCWSTR Folder; } Schemes[SCHEME_COUNT] = {
-    { "Apex99 Original", MEDIA_DIR L"APEX" }, { "Space", MEDIA_DIR L"SPACE" }, { "Apex99 Default", MEDIA_DIR L"APEX99" },
+    { "ApexOS 2003 Original", MEDIA_DIR L"APEX" }, { "Space", MEDIA_DIR L"SPACE" }, { "ApexOS 2003 Default", MEDIA_DIR L"APEX99" },
     { "No Sounds", NULL }, { "Fluent (Default)", MEDIA_DIR L"FLUENT" }, { "Metro", MEDIA_DIR L"METRO" },
     { "Kid's Toy", MEDIA_DIR L"PLAY" }, { "Aero", MEDIA_DIR L"AERO" }, { "Metro 2015", SH_PLUS_FOLDER L"\\Sounds" },
     { "Underwater", MEDIA_DIR L"SEA" }, { "Field", MEDIA_DIR L"FIELD" },
@@ -621,7 +621,7 @@ static VOID ClickSounds(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     else if (id == EL_TEST) PlayPending(SelEvent);
     else if (id == EL_SCHEME) {
         ULONG cur = MatchingScheme(Pending);
-        m[0] = (SH_MENU_ITEM){ "Apex99 Default", CMD_SCHEME + SCHEME_FLUENT, FALSE, cur == SCHEME_FLUENT, .Radio = TRUE };
+        m[0] = (SH_MENU_ITEM){ "ApexOS 2003 Default", CMD_SCHEME + SCHEME_FLUENT, FALSE, cur == SCHEME_FLUENT, .Radio = TRUE };
         m[1] = (SH_MENU_ITEM){ "No Sounds", CMD_SCHEME + SRC_NONE, FALSE, cur == SRC_NONE, .Radio = TRUE };
         RECT r = SchemeRect(c);
         ShShowPopupMenu(w, m, 2, r.left, r.bottom + 1);

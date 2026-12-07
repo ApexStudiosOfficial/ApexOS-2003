@@ -731,7 +731,7 @@ static BOOLEAN WowEnsure(VOID)
 NTSTATUS WowStartProcess(PCWSTR Path, PCWSTR CommandLine, PCWSTR Directory, BOOLEAN Elevated, PULONG Pid, BOOLEAN ShowErrors)
 {
     if (!WowEnsure()) {
-        if (ShowErrors) ShErrorBox(NULL, "Program Error", "This is a 32-bit program, and the part of 64-bit Apex99 that runs them "
+        if (ShowErrors) ShErrorBox(NULL, "Program Error", "This is a 32-bit program, and the part of 64-bit ApexOS 2003 that runs them "
                                    "(W32WOW.DLL) couldn't be started.");
         return STATUS_NOT_SUPPORTED;
     }

@@ -841,8 +841,8 @@ static VOID PaintUpdate(PSHWINDOW w, PSURFACE s, RECT p)
              Checking ? "Checking for updates..." : "Definitions are up to date", RGB(255, 255, 255));
     FontDrawFit(s, Apxw.FontUi, ban.left + 100, ban.top + 70,
                 Checking ? "Looking for definitions newer than the ones you have." :
-                Checked ? "You have the newest definitions for this release of Apex99." :
-                          "New definitions come with each release of Apex99.", RGB(255, 255, 255), ban.right - ban.left - 116);
+                Checked ? "You have the newest definitions for this release of ApexOS 2003." :
+                          "New definitions come with each release of ApexOS 2003.", RGB(255, 255, 255), ban.right - ban.left - 116);
     if (Checking) {                                     /* a band that sweeps across while it checks */
         RECT bar = MakeRect(ban.left + 100, ban.bottom - 14, ban.right - ban.left - 120, 6);
         GdiFillRect(s, bar, ARGB(80, 255, 255, 255));
@@ -857,7 +857,7 @@ static VOID PaintUpdate(PSHWINDOW w, PSURFACE s, RECT p)
     rows[0].K = "Definitions version";  _snprintf(rows[0].V, 160, "%s", SecDefsVersion());
     rows[1].K = "Signatures";           _snprintf(rows[1].V, 160, "%u: %u severe, %u high, %u potentially unwanted", DEF_COUNT, sev[SEV_SEVERE], sev[SEV_HIGH], sev[SEV_LOW]);
     rows[2].K = "Heuristics";           strcpy(rows[2].V, "3: hidden extensions, autorun worms, programs posing as pictures");
-    rows[3].K = "Engine version";       _snprintf(rows[3].V, 160, "1.%u.%u (Apex99 Milestone %s)", APEX_MILESTONE, NtBuildNumber, APEX_MILESTONE_STR);
+    rows[3].K = "Engine version";       _snprintf(rows[3].V, 160, "1.%u.%u (ApexOS 2003 Milestone %s)", APEX_MILESTONE, NtBuildNumber, APEX_MILESTONE_STR);
     rows[4].K = "Built";                _snprintf(rows[4].V, 160, "%s", __DATE__);
     rows[5].K = "Last checked";
     if (LastCheck.QuadPart) ShFormatTime(rows[5].V, 160, LastCheck); else strcpy(rows[5].V, "Never");
@@ -866,7 +866,7 @@ static VOID PaintUpdate(PSHWINDOW w, PSURFACE s, RECT p)
         FontDrawFit(s, Apxw.FontUi, x + 170, y, rows[i].V, Ink, p.right - x - 190);
     }
     y += 10;
-    FontDrawFit(s, Apxw.FontSmall, x, y, "Apex Security works offline: its definitions are part of Apex99, so installing a newer release brings newer ones.",
+    FontDrawFit(s, Apxw.FontSmall, x, y, "Apex Security works offline: its definitions are part of ApexOS 2003, so installing a newer release brings newer ones.",
                 Grey, p.right - x - 20);
     RECT r = Btn(p, 0, 1, 150);
     if (Checking) ShDrawFlatButton(s, r, "Check for Updates", FALSE, FALSE, FALSE);

@@ -19,7 +19,7 @@ SHWINDOW IpcWindow, IpcDlgWindow;
 /* the numbers are kept in each .vpc file, so new ones go on the end; OsOrder is the order shown */
 enum { OS_APEXOS, OS_WINXP, OS_WIN9X, OS_DOS, OS_LINUX, OS_OTHER, OS_WINNT4, OS_COUNT };
 static const struct { PCSTR Name, Hint; ULONG Memory, DiskGB; BOOLEAN Cirrus; PCSTR Cpu; } Oses[OS_COUNT] = {
-    { "Apex99", "Apex99 itself, from its disc", 512, 8, FALSE, NULL },
+    { "ApexOS 2003", "ApexOS 2003 itself, from its disc", 512, 8, FALSE, NULL },
     { "Windows 2000 or XP", "Windows NT 5: Windows 2000 and Windows XP", 256, 8, TRUE, NULL },
     { "Windows 95, 98 or Me", "Windows 95, 98 and Me", 64, 2, TRUE, NULL },
     { "MS-DOS or FreeDOS", "DOS and its programs and games", 16, 1, FALSE, NULL },
@@ -338,7 +338,7 @@ static VOID StartVpc(LONG i)
     }
     WCHAR eng[260];
     if (!EngineFolder(eng, ARRAYSIZE(eng))) {
-        ShErrorBox(&IpcWindow, "Apex Internal PC", "Apex Internal PC's files (BOCHS.EXE and its BIOS) aren't on this computer.\n\nInstall Apex99 again with an edition that has Apex Internal PC.");
+        ShErrorBox(&IpcWindow, "Apex Internal PC", "Apex Internal PC's files (BOCHS.EXE and its BIOS) aren't on this computer.\n\nInstall ApexOS 2003 again with an edition that has Apex Internal PC.");
         return;
     }
     if (v->Disk[0] && !IsFile(v->Disk)) {
@@ -880,7 +880,7 @@ static VOID DlPaint(PSHWINDOW w, PSURFACE s, RECT c)
     case P_DISPLAY:
         FontDraw(s, Apxw.FontUiBold, b.left, b.top + 12, "Display adapter", ink);
         DrawRadio(s, Ctl(c, DE_VGA), "Standard VGA with VESA modes", !Dl.V.Cirrus, w->Hot == DE_VGA);
-        FontDraw(s, Apxw.FontUi, b.left + 24, b.top + 62, "For Apex99, Linux and DOS", soft);
+        FontDraw(s, Apxw.FontUi, b.left + 24, b.top + 62, "For ApexOS 2003, Linux and DOS", soft);
         DrawRadio(s, Ctl(c, DE_CIRRUS), "Cirrus Logic GD5446", Dl.V.Cirrus, w->Hot == DE_CIRRUS);
         FontDraw(s, Apxw.FontUi, b.left + 24, b.top + 112, "For Windows 95 to XP and NT 4.0, which have a driver for it", soft);
         FontDraw(s, Apxw.FontUiBold, b.left, b.top + 150, "Window", ink);
@@ -1176,7 +1176,7 @@ static VOID PaintInfo(PSHWINDOW w, PSURFACE s, RECT c)
     GdiFillRect(s, MakeRect(i.left, i.top, 1, i.bottom - i.top), RGB(210, 220, 232));
     if (Sel < 0 || Sel >= (LONG)VpcCount) {
         ShDrawWrapped(s, Apxw.FontUi, i.left + 20, i.top + 30, INFO_W - 40,
-                      "Apex Internal PC runs other operating systems in a window: Apex99, Windows 95 to XP (and NT 4.0), MS-DOS or Linux. Make a virtual PC, put the operating system's setup disc (an .iso) in its CD drive, and start it.", RGB(70, 84, 100), 10);
+                      "Apex Internal PC runs other operating systems in a window: ApexOS 2003, Windows 95 to XP (and NT 4.0), MS-DOS or Linux. Make a virtual PC, put the operating system's setup disc (an .iso) in its CD drive, and start it.", RGB(70, 84, 100), 10);
         return;
     }
     VPC *v = &Vpcs[Sel];
@@ -1377,7 +1377,7 @@ VOID IpcInitialize(VOID)
 VOID IpcOpenFile(PCWSTR Path)
 {
     if (!ShEditionHas(FEAT_VIRTUAL_PC)) {
-        ShErrorBox(NULL, "Apex Internal PC", "Apex Internal PC comes with Apex99 Professional, Workstation and Ultimate.");
+        ShErrorBox(NULL, "Apex Internal PC", "Apex Internal PC comes with ApexOS 2003 Professional, Workstation and Ultimate.");
         return;
     }
     WCHAR folder[260];

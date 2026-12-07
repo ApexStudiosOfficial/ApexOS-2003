@@ -302,7 +302,7 @@ VOID ShOpenThemeFile(PSHWINDOW Owner, PCWSTR Path)
     SH_THEME_DEF t;
     PVOID data;
     if (!ShReadThemeFile(Path, &t, &data)) {
-        ShMessageBox(Owner, "Theme", "This isn't an Apex99 theme file, or it's damaged.", MB_ICON_ERROR, ok, 1, 0, 0, NULL, NULL);
+        ShMessageBox(Owner, "Theme", "This isn't an ApexOS 2003 theme file, or it's damaged.", MB_ICON_ERROR, ok, 1, 0, 0, NULL, NULL);
         return;
     }
     wcsncpy(Pending, Path, ARRAYSIZE(Pending) - 1);

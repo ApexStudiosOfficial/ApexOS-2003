@@ -976,7 +976,7 @@ static VOID CmdCls(ARGS *A) { UNREFERENCED_PARAMETER(A); if (!Cap) Cls(); }
 static VOID CmdVer(ARGS *A)
 {
     UNREFERENCED_PARAMETER(A);
-    Out("\nApexSoft Apex99 [Version 5.00.%u]\n", (ULONG)APEX_BUILD_NUMBER);
+    Out("\nApexSoft ApexOS 2003 [Version 5.1.%u]\n", (ULONG)APEX_BUILD_NUMBER);
 }
 
 /* THEME: lists the themes, or changes to one ("theme fluent dark", "theme 7") */
@@ -1001,7 +1001,7 @@ static VOID CmdTheme(ARGS *A)
     if (digits && num >= 1 && num <= SH_THEME_COUNT) pick = num - 1;
     for (ULONG i = 0; i < SH_THEME_COUNT && pick == (ULONG)-1; i++) if (ShThemes[i].Name && !_stricmp(ShThemes[i].Name, want)) pick = i;
     if (pick == (ULONG)-1) { Out("There's no theme called \"%s\". Type THEME to see them.\n", want); return; }
-    if (!ShThemeAllowed(pick)) { Out("%s isn't part of this edition of Apex99.\n", ShThemes[pick].Name); return; }
+    if (!ShThemeAllowed(pick)) { Out("%s isn't part of this edition of ApexOS 2003.\n", ShThemes[pick].Name); return; }
     if (ShThemes[pick].Custom) ShApplyThemeEx(pick); else ShApplyTheme(pick, TRUE);
     ShSaveSettings();
     Out("The theme is now %s.\n", ShThemes[pick].Name);
@@ -1063,7 +1063,7 @@ static VOID CmdScreens(ARGS *A)
     if ((!boot && !login) || n < 1 || n > most) { Out("Type SCREENS BOOT or SCREENS LOGIN, then a number from 1 to %u.\n", most); return; }
     if (!ShIsAdmin()) { Out("Only an administrator can change the boot and login screens.\n"); return; }
     NTSTATUS st = boot ? ShSetBootScreenStyle(n - 1) : ShSetLoginScreenStyle(n - 1);
-    if (boot && st == STATUS_NOT_FOUND) Out("Saved, but this computer isn't started from an installed Apex99 on disk 0.\n");
+    if (boot && st == STATUS_NOT_FOUND) Out("Saved, but this computer isn't started from an installed ApexOS 2003 on disk 0.\n");
     else if (!NT_SUCCESS(st)) Out("That couldn't be saved (error %08X).\n", st);
     else Out("The %s screen is now %s.\n", boot ? "boot" : "login", login && n > SCREEN_STYLES ? "matching the theme" : ShScreenStyleNames[n - 1]);
 }
@@ -1138,7 +1138,7 @@ static VOID CmdTasklist(ARGS *A)
         Out("%-25s %4u %9d %-9s %4u:%02u.%03u\n", t[i]->Name[0] ? t[i]->Name : "(unnamed)", t[i]->ThreadId, t[i]->Priority,
             t[i]->State < 6 ? states[t[i]->State] : "?", ms / 60000, ms / 1000 % 60, ms % 1000);
     }
-    Out("\n%u kernel threads. Apex99 has no user-mode processes yet: every app runs in the Desktop thread.\n", n);
+    Out("\n%u kernel threads. ApexOS 2003 has no user-mode processes yet: every app runs in the Desktop thread.\n", n);
 }
 
 static VOID CmdSysteminfo(ARGS *A)
@@ -1160,7 +1160,7 @@ static VOID CmdSysteminfo(ARGS *A)
         Apxw.Video.AdapterName);
     Out("System Up Time:            %u:%02u:%02u\n", secs / 3600, secs / 60 % 60, secs % 60);
     Out("Theme:                     %s\n", ShThemes[ShSettings.Theme].Name);
-    Out("System Directory:          %s\n", KeHasBootOption("/BOOTMEDIA=HDD") ? "C:\\ApexOS" : "the Apex99 disc (\\APEX)");
+    Out("System Directory:          %s\n", KeHasBootOption("/BOOTMEDIA=HDD") ? "C:\\ApexOS" : "the ApexOS 2003 disc (\\APEX)");
 }
 
 static VOID CmdColor(ARGS *A)
@@ -1233,7 +1233,7 @@ static BOOLEAN StartProgram(PCSTR Name)
     n[sizeof(n) - 1] = 0;
     SIZE_T l = strlen(n);
     if (l > 4 && !_stricmp(n + l - 4, ".exe")) n[l - 4] = 0;
-    if (!_stricmp(n, "cmd")) { Out("Command Prompt is already open. Apex99 runs one copy for now.\n"); return TRUE; }
+    if (!_stricmp(n, "cmd")) { Out("Command Prompt is already open. ApexOS 2003 runs one copy for now.\n"); return TRUE; }
     const SH_PROGRAM *p = ShFindProgram(n);
     if (!p) return FALSE;
     ShLaunchProgram(p);
@@ -1242,7 +1242,7 @@ static BOOLEAN StartProgram(PCSTR Name)
 
 static VOID CmdStart(ARGS *A)
 {
-    if (A->Count < 2) { Out("Command Prompt is already open. Apex99 runs one copy for now.\n"); return; }
+    if (A->Count < 2) { Out("Command Prompt is already open. ApexOS 2003 runs one copy for now.\n"); return; }
     if (StartProgram(A->V[1])) return;
     WCHAR full[260];
     if (Resolve(A->V[1], full)) {
@@ -1359,7 +1359,7 @@ static VOID PrintIpConfig(BOOLEAN All)
 {
     NET_CONFIG c;
     NetQueryConfig(&c);
-    Out("\nApex99 IP Configuration\n\n");
+    Out("\nApexOS 2003 IP Configuration\n\n");
     if (All) Out("   Host Name . . . . . . . . . . . . : %s\n\n", ShComputerName);
     if (c.Wireless) {
         if (c.Present) Out("Ethernet adapter Ethernet:\n\n   Media State . . . . . . . . . . . : %s\n\n", c.LinkUp ? "Not in use (Wi-Fi has the connection)" : "Media disconnected");
@@ -1482,7 +1482,7 @@ static VOID SelfTestLine(PCSTR Line) { JobOut("%s", Line); }
 static VOID SelfTestJob(PVOID Ctx)
 {
     UNREFERENCED_PARAMETER(Ctx);
-    JobOut("Running Apex99's self-tests (about 15 seconds)...\n\n");
+    JobOut("Running ApexOS 2003's self-tests (about 15 seconds)...\n\n");
     ULONG failed = KeRunSelfTests(SelfTestLine);
     JobOut(failed ? "\n%u test(s) failed. The details are in the lines above and in the debug log.\n" : "\nAll the tests passed.\n", failed);
     EndJob();
@@ -1514,9 +1514,9 @@ static VOID ChkdskJob(PVOID Ctx)
     if (r.BadSizes) JobOut("  %u file size%s didn't match the data.\n", r.BadSizes, r.BadSizes == 1 ? "" : "s");
     if (r.LostChains) JobOut("  %u KB in %u lost chain%s.\n", r.LostKb, r.LostChains, r.LostChains == 1 ? "" : "s");
     if (r.FatsDiffer) JobOut("  The two copies of the FAT differ.\n");
-    if (!problems) JobOut("Apex99 has scanned the file system and found no problems.\nNo further action is required.\n");
-    else if (ChkFix) JobOut("\nApex99 has made corrections to the file system.\n");
-    else JobOut("\nApex99 found problems with the file system.\nRun CHKDSK with the /F (fix) option to correct these.\n");
+    if (!problems) JobOut("ApexOS 2003 has scanned the file system and found no problems.\nNo further action is required.\n");
+    else if (ChkFix) JobOut("\nApexOS 2003 has made corrections to the file system.\n");
+    else JobOut("\nApexOS 2003 found problems with the file system.\nRun CHKDSK with the /F (fix) option to correct these.\n");
     JobOut("\n%12u KB total disk space.\n%12u KB available on disk.\n%12u bytes in each allocation unit.\n", r.TotalKb, r.FreeKb, r.ClusterBytes);
     EndJob();
 }
@@ -1671,10 +1671,10 @@ static const CMD Commands[] = {
     { "type", CmdType, "Displays the contents of a text file.", "TYPE file..." },
     { "beep", CmdBeep, NULL, NULL },
     { "theme", CmdTheme, "Lists the themes, or changes the theme.", "THEME [name | number]" },
-    { "selftest", CmdSelfTest, "Runs Apex99's self-tests.", "SELFTEST" },
+    { "selftest", CmdSelfTest, "Runs ApexOS 2003's self-tests.", "SELFTEST" },
     { "scale", CmdScale, "Shows or changes the display scaling.", "SCALE [100 | 125 | 150 | ... | 300]" },
     { "screens", CmdScreens, "Shows or changes the boot and login screens.", "SCREENS [BOOT | LOGIN number]" },
-    { "ver", CmdVer, "Displays the Apex99 version.", "VER" },
+    { "ver", CmdVer, "Displays the ApexOS 2003 version.", "VER" },
     { "vol", CmdVol, "Displays a disk volume label and serial number.", "VOL [drive:]" },
     { "whoami", CmdWhoami, "Displays the current user.", "WHOAMI" },
     { NULL, NULL, NULL, NULL }
@@ -1743,7 +1743,7 @@ static BOOLEAN RunBatch(PCWSTR Path)
         if (!*p || (p[0] == ':' && p[1] == ':')) continue;
         if (!_stricmp(p, "echo off")) { BatchEcho = FALSE; continue; }
         if (!_stricmp(p, "echo on")) { BatchEcho = TRUE; continue; }
-        if ((p[0] | 32) == 'p' && (p[1] | 32) == 'a' && (p[2] | 32) == 'u' && (p[3] | 32) == 's' && (p[4] | 32) == 'e') { Out("(PAUSE is skipped: Apex99 batch files run straight through)\n"); continue; }
+        if ((p[0] | 32) == 'p' && (p[1] | 32) == 'a' && (p[2] | 32) == 'u' && (p[3] | 32) == 's' && (p[4] | 32) == 'e') { Out("(PAUSE is skipped: ApexOS 2003 batch files run straight through)\n"); continue; }
         if (BatchEcho && !quiet) Out("\n%s>%s\n", Nm(Cwd()), p);
         Execute(p);
         if (Ask) { Ask = ASK_NONE; Out("(the question was answered No, since batch files can't ask)\n"); }
@@ -2340,8 +2340,8 @@ static VOID Tick(PSHWINDOW w)
 
 static VOID Banner(VOID)
 {
-    Out("ApexSoft Apex99 [Version 5.00.%u]\n", (ULONG)APEX_BUILD_NUMBER);
-    Out("(C) Copyright 1983-1999 ApexSoft.\n\n");
+    Out("ApexSoft ApexOS 2003 [Version 5.1.%u]\n", (ULONG)APEX_BUILD_NUMBER);
+    Out("(C) Copyright 1983-2003 ApexSoft.\n\n");
 }
 
 static VOID ResetSession(VOID)

@@ -33,6 +33,7 @@ enum {
     DESK_SOUNDS, DESK_DATETIME, DESK_MUTE, DESK_VOLUME, DESK_SHOWDESK, DESK_TBPROPS, DESK_CLOSEWIN, DESK_MINWIN, DESK_RESTOREWIN, DESK_RESOLUTION, DESK_TASKMGR, DESK_EMPTYGARBAGE, DESK_DELETENOW,
     DESK_AUTOARRANGE, DESK_SELECTALL, DESK_OPENLOCATION, DESK_DESKICON, DESK_DESKICON_LAST = DESK_DESKICON + 3,
     DESK_GADGET, DESK_GADGET_LAST = DESK_GADGET + 3, DESK_PIN, DESK_UNPIN, DESK_NEWWINDOW, DESK_CLOSEALL,
+    DESK_GROUPWIN, DESK_GROUPWIN_LAST = DESK_GROUPWIN + 31,     /* ApexOS 2003: a window picked from a group's list */
 };
 enum { DK_COMPUTER, DK_USER, DK_EXPLORER, DK_SETUP, DK_GARBAGE, DK_ITEM };       /* desktop icon kinds (User, Explorer: Milestone 32) */
 typedef enum { CUR_ARROW, CUR_WE, CUR_NS, CUR_NWSE, CUR_NESW } CURSOR_KIND;
@@ -532,7 +533,7 @@ static VOID ShLoadSettingsFile(VOID)
         strcpy(ShSettingsStatus, "Using default settings");
         return;
     }
-    ShColorDepth = 16;                      /* (Apex99: an installed system starts in 16 colours until it says otherwise) */
+    ShColorDepth = 32;                      /* (ApexOS 2003: an installed system starts in 32-bit colour) */
     PCHAR p = data, end = p + size;
     while (p < end) {
         PCHAR line = p;
@@ -589,7 +590,7 @@ static VOID ShLoadSettingsFile(VOID)
         else if (!_stricmp(buf, "CaretBlink") && v >= 100 && v <= 2000) ShCaretBlink = v;
         else if (!_stricmp(buf, "FollowWindow")) ShAutoResize = v != 0;
         else if (!_stricmp(buf, "SmallButtons")) ShTaskbar.Small = TRUE;            /* Apex99: always */
-        else if (!_stricmp(buf, "Combine")) ShTaskbar.Combine = TBC_NEVER;          /* Apex99: never, like Windows 2000 */
+        else if (!_stricmp(buf, "Combine")) ShTaskbar.Combine = v == TBC_NEVER ? TBC_NEVER : TBC_FULL;   /* ApexOS 2003: XP's "Group similar taskbar buttons", on or off */
         else if (!_stricmp(buf, "Pins")) SetPins(eq + 1);
         else if (!_stricmp(buf, "Location")) ShTaskbar.Top = v == 1;
         else if (!_stricmp(buf, "Clock")) ShTaskbar.Clock = v != 0;
@@ -612,7 +613,7 @@ NTSTATUS ShSaveSettings(VOID)
         ZwClose(h);
         static CHAR text[8192];                         /* the Start screen's tiles made 4 KB tight */
         int n = _snprintf(text, sizeof(text),
-                          "; Apex99 settings (the registry arrives later)\r\n"
+                          "; ApexOS 2003 settings (the registry arrives later)\r\n"
                           "[Personalize]\r\nTheme=%u\r\nThemeName=%s\r\nGlassIntensity=%u\r\nGlassTransparency=%u\r\n"
                           "[Desktop]\r\nIconSize=%u\r\nSortBy=%u\r\nHideIcons=%u\r\nAutoArrange=%u\r\nDesktopIcons=%u\r\n",
                           ShSettings.Theme, ShThemes[ShSettings.Theme].Name, ShSettings.Intensity,
@@ -950,7 +951,7 @@ VOID ShRegisterWindow(PSHWINDOW w)
 }
 
 /* ------------------------------------------------------------ taskbar geometry (Taskbar Properties) */
-SH_TASKBAR_SETTINGS ShTaskbar = { FALSE, TRUE, FALSE, TRUE, TRUE, FALSE, 0, TBC_NEVER };   /* Apex99: always small, never combined (Windows 2000's) */
+SH_TASKBAR_SETTINGS ShTaskbar = { FALSE, TRUE, FALSE, TRUE, TRUE, FALSE, 0, TBC_FULL };   /* ApexOS 2003: small, grouped when the taskbar fills up (XP's) */
 static LONG TbShown = 40;                   /* pixels of the taskbar on screen (auto-hide slides it) */
 static ULONGLONG TbLeaveTick;
 
@@ -1382,7 +1383,7 @@ static LONG ItemW(VOID)
 static VOID LayoutItems(VOID)
 {
     /* "Combine when taskbar is full": labelled buttons while they fit at 120 px or more */
-    UCHAR mode = TBC_NEVER;                 /* Apex99: a labelled button for every window, as in Windows 2000 */
+    UCHAR mode = ShTaskbar.Combine == TBC_NEVER ? TBC_NEVER : TBC_FULL;     /* ApexOS 2003: XP's grouping, when it's on */
     LONG orbRight = OrbRect().right;
     TbLabels = mode != TBC_ALWAYS;
     BuildItems(mode != TBC_NEVER);
@@ -2506,7 +2507,7 @@ static VOID DrawWatermark(PSURFACE s)
         FontDrawGlow(s, Apxw.FontUiBold, W / 2 - sw / 2, 22, "Safe Mode", RGB(255, 255, 255), ARGB(160, 0, 0, 0));
     }
     if (ShEffectiveEdition() == ED_SERVER) {     /* like Windows Server's corner text */
-        PCSTR a = "Apex99 Server", b = "Milestone " APEX_MILESTONE_STR;
+        PCSTR a = "ApexOS 2003 Server", b = "Milestone " APEX_MILESTONE_STR;
         LONG y = ShWorkArea().bottom - 14;
         FontDrawGlow(s, Apxw.FontUiBold, W - FontMeasure(Apxw.FontUiBold, a) - 14, y - 18, a, RGB(255, 255, 255), ARGB(140, 0, 0, 0));
         FontDrawGlow(s, Apxw.FontUi, W - FontMeasure(Apxw.FontUi, b) - 14, y, b, RGB(235, 240, 248), ARGB(140, 0, 0, 0));
@@ -3032,7 +3033,7 @@ VOID ShPreviewLoginScreen(ULONG Style)
     HwCursorSync();
     if (fake) {
         memset(ShAccounts, 0, 2 * sizeof(SH_ACCOUNT));
-        strcpy(ShAccounts[0].Name, "Apex99"); ShAccounts[0].Admin = TRUE; strcpy(ShAccounts[0].Hash, "example"); ShAccounts[0].Picture = 1;
+        strcpy(ShAccounts[0].Name, "ApexOS 2003"); ShAccounts[0].Admin = TRUE; strcpy(ShAccounts[0].Hash, "example"); ShAccounts[0].Picture = 1;
         strcpy(ShAccounts[1].Name, "Guest"); ShAccounts[1].Picture = 3;
         ShAccountCount = 2;
     }
@@ -3361,8 +3362,8 @@ static VOID ReloadDesktop(VOID)
     }
     if (FromDisc) {
         Desk[DeskCount].Kind = DK_SETUP;
-        wcscpy(Desk[DeskCount].Name, L"Install Apex99");
-        strcpy(Desk[DeskCount++].Utf8, "Install Apex99");
+        wcscpy(Desk[DeskCount].Name, L"Install ApexOS 2003");
+        strcpy(Desk[DeskCount++].Utf8, "Install ApexOS 2003");
     }
     DeskPathOk = ShGetDesktopPath(DeskPath, ARRAYSIZE(DeskPath), FALSE);
     if (!DeskPathOk) DeskPath[0] = 0;
@@ -3530,7 +3531,7 @@ static VOID DesktopNewItem(BOOLEAN Folder)
 {
     WCHAR dir[260], name[64];
     if (!ShGetDesktopPath(dir, ARRAYSIZE(dir), TRUE)) {
-        ShErrorBox(NULL, "Apex99", KeHasBootOption("/NODISK") ? "The desktop folder isn't available: disk drivers are off in this boot mode."
+        ShErrorBox(NULL, "ApexOS 2003", KeHasBootOption("/NODISK") ? "The desktop folder isn't available: disk drivers are off in this boot mode."
                    : "The desktop folder isn't available. Set up drive C: in Computer first.");
         return;
     }
@@ -3616,7 +3617,7 @@ static VOID DesktopCommand(int Cmd)
         }
         PWCHAR slash = wcsrchr(where, L'\\');
         if (slash && slash > where + 2) { *slash = 0; ExplorerOpenFolder(where); }
-        else ShErrorBox(NULL, "Shortcut", "This shortcut starts a program that's part of Apex99, so it has no folder to show.");
+        else ShErrorBox(NULL, "Shortcut", "This shortcut starts a program that's part of ApexOS 2003, so it has no folder to show.");
         break;
     }
     case DESK_SELECTALL: for (int i = 0; i < DeskIconCount(); i++) Desk[i].Sel = TRUE; InvalidateDesktop(); break;
@@ -3644,6 +3645,12 @@ static VOID DesktopCommand(int Cmd)
         } else if (TbItems[TbMenuItem].Prog) {
             if (Cmd == DESK_NEWWINDOW) ShLaunchProgram(TbItems[TbMenuItem].Prog);
             else ShPinToTaskbar(TbItems[TbMenuItem].Prog->Exe, Cmd == DESK_PIN);
+        }
+        break;
+    case DESK_GROUPWIN ... DESK_GROUPWIN_LAST:
+        if (TbMenuItem >= 0 && TbMenuItem < TbItemCount && Cmd - DESK_GROUPWIN < TbItems[TbMenuItem].N) {
+            PSHWINDOW gw = TbItems[TbMenuItem].Win[Cmd - DESK_GROUPWIN];
+            if (gw->Open) { if (gw->Minimized) ShOpenWindow(gw); else BringToFront(gw); }
         }
         break;
     case DESK_MINWIN: if (TbMenuWin && TbMenuWin->Open) MinimizeWindow(TbMenuWin); break;
@@ -4059,8 +4066,15 @@ static VOID ActivateHit(HIT h, BOOLEAN Dbl, LONG x, LONG y)
         if (h.Element < 0 || h.Element >= TbItemCount) break;
         TB_ITEM *t = &TbItems[h.Element];
         if (!t->N) { if (t->Prog) ShLaunchProgram(t->Prog); break; }      /* a pinned program that isn't running */
-        if (t->N > 1) {                                                    /* several: the previews list them */
-            if (PvItem == h.Element) PvClose(); else PvOpen(h.Element);
+        if (t->N > 1) {                                                    /* a group: XP's list of its windows */
+            static SH_MENU_ITEM m[TB_MAX_WINS + 2];
+            int n = 0;
+            for (int k = 0; k < t->N && k < 32; k++) m[n++] = (SH_MENU_ITEM){ ShTitle(t->Win[k]), DESK_GROUPWIN + k };
+            m[n++] = (SH_MENU_ITEM){ NULL, 0 };
+            m[n++] = (SH_MENU_ITEM){ "Close Group", DESK_CLOSEALL };
+            TbMenuItem = h.Element;
+            RECT ir = t->Rect;
+            ShShowPopupMenu(NULL, m, n, ir.left, ir.top - 4 - n * 20);
             break;
         }
         if (h.Win->Minimized) ShOpenWindow(h.Win);
@@ -4944,8 +4958,8 @@ static VOID UpdateAutoHide(VOID)
 /* after Taskbar Properties: move everything that depends on the work area */
 VOID ShApplyTaskbar(VOID)
 {
-    ShTaskbar.Small = TRUE;                 /* Apex99: small icons, never combined, whatever a file says */
-    ShTaskbar.Combine = TBC_NEVER;
+    ShTaskbar.Small = TRUE;                 /* small icons, whatever a file says */
+    if (ShTaskbar.Combine != TBC_NEVER) ShTaskbar.Combine = TBC_FULL;        /* grouped (XP) or not */
     ShTaskbar.ShowDesktop = FALSE;          /* no "Show desktop" button at the end */
     ShTaskbar.MenuStyle = SMS_DEFAULT;      /* the Start menu is the Classic one, always */
     TbShown = TbH();
@@ -5283,7 +5297,7 @@ static VOID FirstBootIntro(VOID)
     /* Apex99: one still screen (16 colours, nothing moving) */
     PSURFACE bg = SetupBuildBackground(W, H);
     if (!bg) return;
-    PCSTR t1 = "Apex99 is getting ready for first use", t2 = "Please wait...";
+    PCSTR t1 = "ApexOS 2003 is getting ready for first use", t2 = "Please wait...";
     GdiCopySurface(Apxw.Back, bg, MakeRect(0, 0, W, H));
     GdiSetClip(Apxw.Back, NULL);
     LONG cx = W / 2, cy = H / 2;
@@ -5492,7 +5506,7 @@ static VOID AfterShellFault(VOID)
     TIME_FIELDS tf;
     HalQueryRealTimeClock(&tf);
     ULONG n = (ULONG)_snprintf(rep, sizeof(rep),
-        "Apex99 program error report\r\n===========================\r\n\r\n"
+        "ApexOS 2003 program error report\r\n===========================\r\n\r\n"
         "When:     %04u-%02u-%02u %02u:%02u:%02u\r\n"
         "Program:  %s\r\n"
         "Error:    0x%08X at %s, address %p\r\n\r\nThe stack, innermost first:\r\n",
@@ -5518,13 +5532,13 @@ static VOID AfterShellFault(VOID)
 
     static CHAR text[400];
     if (closed)
-        _snprintf(text, sizeof(text), "%s stopped working, so Apex99 closed it. The rest of the computer is fine; "
+        _snprintf(text, sizeof(text), "%s stopped working, so ApexOS 2003 closed it. The rest of the computer is fine; "
                   "anything it hadn't saved is lost.%s%s", names, saved ? "\n\nThe report is in " : "", saved ? path : "");
     else
         _snprintf(text, sizeof(text), "The desktop hit a problem and recovered. If it keeps happening, restart the computer.%s%s",
                   saved ? "\n\nThe report is in " : "", saved ? path : "");
     static const PCSTR ok[] = { "OK" };
-    ShMessageBox(NULL, closed ? "Program stopped working" : "Apex99", text, MB_ICON_ERROR, ok, 1, 0, 0, NULL, NULL);
+    ShMessageBox(NULL, closed ? "Program stopped working" : "ApexOS 2003", text, MB_ICON_ERROR, ok, 1, 0, 0, NULL, NULL);
 }
 
 VOID DesktopThread(PVOID Context)

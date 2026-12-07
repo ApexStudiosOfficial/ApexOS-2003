@@ -294,7 +294,7 @@ static VOID FcCommand(PSHWINDOW w, int Cmd)
                          "Each free cell (top left) holds one card; any card can go into an empty column.\n\n"
                          "Several cards in order move at once when there are enough free cells and empty columns. "
                          "Double-click a card to send it to a free cell."); return;
-    case FCM_ABOUT: GmInfo(w, "About FreeCell", "FreeCell\nfrom the Apex Entertainment Pack, for Apex99\n\nCopyright (C) 1999 ApexSoft"); return;
+    case FCM_ABOUT: GmInfo(w, "About FreeCell", "FreeCell\nfrom the Apex Entertainment Pack, for ApexOS 2003\n\nCopyright (C) 1999 ApexSoft"); return;
     }
     ShInvalidateWindow(w);
 }
@@ -514,7 +514,7 @@ static VOID MjCommand(PSHWINDOW w, int Cmd)
     case MJM_HOW: GmInfo(w, "How to Play Mahjong", "Take all the tiles off the board in pairs.\n\nClick two tiles with the same picture to take them off. "
                          "A tile can come off when it's free: nothing on top of it, and no tile next to it on the left or on the right.\n\n"
                          "Hint (H) shows a pair that can come off; Shuffle mixes the tiles that are left."); return;
-    case MJM_ABOUT: GmInfo(w, "About Mahjong", "Mahjong\nfrom the Apex Entertainment Pack's Tile Garden, for Apex99\n\nCopyright (C) 1999 ApexSoft"); return;
+    case MJM_ABOUT: GmInfo(w, "About Mahjong", "Mahjong\nfrom the Apex Entertainment Pack's Tile Garden, for ApexOS 2003\n\nCopyright (C) 1999 ApexSoft"); return;
     }
     ShInvalidateWindow(w);
 }
@@ -677,7 +677,7 @@ static VOID WrCommand(PSHWINDOW w, int Cmd)
     case WRM_HOW: GmInfo(w, "How to Play War", "You and the computer each have half the deck. Click your deck: you each turn up a card, "
                          "and the higher card (aces are high) takes both.\n\nWhen the cards are the same, it's war: three cards each go face "
                          "down and the next ones up decide who takes them all.\n\nWhoever ends up with all 52 cards wins."); return;
-    case WRM_ABOUT: GmInfo(w, "About War", "War\nfrom the Apex Entertainment Pack, for Apex99\n\nCopyright (C) 1999 ApexSoft"); return;
+    case WRM_ABOUT: GmInfo(w, "About War", "War\nfrom the Apex Entertainment Pack, for ApexOS 2003\n\nCopyright (C) 1999 ApexSoft"); return;
     }
     ShInvalidateWindow(w);
 }

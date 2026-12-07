@@ -253,7 +253,7 @@ static VOID SaPaint(PSHWINDOW w, PSURFACE s, RECT c)
     if (!Sa.C.Connected || !SaHave) {
         GdiDrawImageScaled(s, ShIcons.SysAdmin, MakeRect(b.left + 24, b.top + 24, 64, 64), 255);
         FontDraw(s, Apxw.FontDisplay, b.left + 104, b.top + 54, "SysAdmin Console", ShColors.Heading);
-        FontDrawFit(s, Apxw.FontUi, b.left + 104, b.top + 80, "Look after the Apex99 Servers on your network. Type a server's name or address and", Grey, b.right - b.left - 120);
+        FontDrawFit(s, Apxw.FontUi, b.left + 104, b.top + 80, "Look after the ApexOS 2003 Servers on your network. Type a server's name or address and", Grey, b.right - b.left - 120);
         FontDrawFit(s, Apxw.FontUi, b.left + 104, b.top + 100, "an account on it above, then Connect. The server needs its Remote Administration role.", Grey, b.right - b.left - 120);
         return;
     }
@@ -587,7 +587,7 @@ static VOID ScPaint(PSHWINDOW w, PSURFACE s, RECT c)
     if (!Sc.C.Connected) {
         GdiDrawImageScaled(s, ShIcons.Connect, MakeRect(b.left + 24, b.top + 24, 64, 64), 255);
         FontDraw(s, Apxw.FontDisplay, b.left + 104, b.top + 54, "Apex Server Connect", ShColors.Heading);
-        FontDrawFit(s, Apxw.FontUi, b.left + 104, b.top + 80, "Open the shared folders on an Apex99 Server. Type its name or address and an account", Grey, b.right - b.left - 120);
+        FontDrawFit(s, Apxw.FontUi, b.left + 104, b.top + 80, "Open the shared folders on an ApexOS 2003 Server. Type its name or address and an account", Grey, b.right - b.left - 120);
         FontDrawFit(s, Apxw.FontUi, b.left + 104, b.top + 100, "on it above, then Connect. Downloads go to your Downloads folder.", Grey, b.right - b.left - 120);
         return;
     }

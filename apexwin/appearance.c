@@ -261,7 +261,7 @@ static VOID PaintLockedBg(PSHWINDOW w, PSURFACE s, RECT c)
 {
     LoadThumbs();
     FontDraw(s, Apxw.FontUiBold, c.left + 24, c.top + 28, "Your desktop background is managed", ShColors.Heading);
-    FontDraw(s, Apxw.FontUi, c.left + 24, c.top + 52, "Apex99 Enterprise always uses the Apex99 background, whatever the theme.", RGB(70, 80, 94));
+    FontDraw(s, Apxw.FontUi, c.left + 24, c.top + 52, "ApexOS 2003 Enterprise always uses the ApexOS 2003 background, whatever the theme.", RGB(70, 80, 94));
     FontDraw(s, Apxw.FontUi, c.left + 24, c.top + 72, "To use a picture of your own, ask your IT department.", RGB(96, 110, 126));
     if (EdThumb) {
         RECT r = MakeRect(c.left + 24, c.top + 100, 320, 240);
@@ -277,7 +277,7 @@ static VOID PaintBg(PSHWINDOW w, PSURFACE s, RECT c)
     LoadThumbs();
     FontDraw(s, Apxw.FontUiBold, c.left + 24, c.top + 28, "Choose your desktop background", ShColors.Heading);
     FontDraw(s, Apxw.FontUi, c.left + 24, c.top + 48, "Click a picture or a colour to use it. The desktop changes straight away.", RGB(96, 110, 126));
-    SectionTitle(s, c, c.top + 76, "Apex99 Wallpapers");
+    SectionTitle(s, c, c.top + 76, "ApexOS 2003 Wallpapers");
     for (ULONG i = 0; i < PICTURES; i++) {
         RECT r = BgThumbRect(c, i);
         BOOLEAN sel = ThumbSelected(i);
@@ -366,7 +366,7 @@ static VOID BrowseDone(PVOID Ctx, PCWSTR Path)
     if (ok) { ok = ImgBitmapSize(data, size, &pw, &ph); ExFreePool(data); }
     if (!ok) {
         ShErrorBox(&BackgroundWindow, "Desktop Background",
-                   "Apex99 can't show this picture.\n\nPictures must be BMP, PNG, JPG or GIF files.");
+                   "ApexOS 2003 can't show this picture.\n\nPictures must be BMP, PNG, JPG or GIF files.");
         return;
     }
     wcsncpy(ShAppearance.WallPath, Path, ARRAYSIZE(ShAppearance.WallPath) - 1);

@@ -100,13 +100,13 @@ static VOID TestPage(ULONG Printer)
     GdiFillRect(s, MakeRect(0, 0, W, H), RGB(255, 255, 255));
     GdiRoundFrame(s, MakeRect(48, 48, W - 96, H - 96), 0, RGB(0, 0, 0));
     if (Apxw.LogoBlack) GdiDrawImageScaled(s, Apxw.LogoBlack, MakeRect(72, 72, 64, 64), 255);
-    FontDraw(s, Apxw.FontDisplay ? Apxw.FontDisplay : Apxw.FontUiBold, 156, 112, "Apex99 printer test page", RGB(0, 0, 0));
+    FontDraw(s, Apxw.FontDisplay ? Apxw.FontDisplay : Apxw.FontUiBold, 156, 112, "ApexOS 2003 printer test page", RGB(0, 0, 0));
     CHAR t[300];
     _snprintf(t, sizeof(t), "Printer: %s", in.Name);
     FontDraw(s, Apxw.FontUi, 72, 180, t, RGB(0, 0, 0));
     _snprintf(t, sizeof(t), "Address: %s", in.Pdf ? "(saved as a PDF)" : in.Uri);
     FontDraw(s, Apxw.FontUi, 72, 204, t, RGB(0, 0, 0));
-    _snprintf(t, sizeof(t), "Computer: %s    User: %s    Apex99 Milestone %u", ShComputerName, ShUserName, APEX_MILESTONE);
+    _snprintf(t, sizeof(t), "Computer: %s    User: %s    ApexOS 2003 Milestone %u", ShComputerName, ShUserName, APEX_MILESTONE);
     FontDraw(s, Apxw.FontUi, 72, 228, t, RGB(0, 0, 0));
     static const ULONG bars[] = { RGB(0, 255, 255), RGB(255, 0, 255), RGB(255, 255, 0), RGB(0, 0, 0), RGB(255, 0, 0), RGB(0, 160, 0), RGB(0, 0, 255) };
     for (ULONG i = 0; i < ARRAYSIZE(bars); i++) GdiFillRect(s, MakeRect(72 + (LONG)i * 96, 280, 88, 88), bars[i]);
