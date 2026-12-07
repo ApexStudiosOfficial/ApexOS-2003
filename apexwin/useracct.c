@@ -52,7 +52,6 @@ static PCSTR LinkText(int k)
 static BOOLEAN LinkShown(int k)
 {
     if (k == LK_REMOVEPW) return ShAccountHasPassword(Acc);
-    if (k == LK_PICTURE) return FALSE;                  /* Apex99: accounts have no pictures */
     return TRUE;
 }
 
@@ -93,7 +92,9 @@ static VOID Header(PSURFACE s, RECT c, PCSTR Title, PCSTR Sub)
 
 static VOID AccountCard(PSURFACE s, LONG x, LONG y, int i, LONG Pic)
 {
-    GdiDrawImageScaled(s, ShIcons.Users, MakeRect(x + (Pic - 32) / 2, y + 4, 32, 32), 255);   /* Apex99: no pictures */
+    GdiRoundRect(s, MakeRect(x - 3, y - 3, Pic + 6, Pic + 6), 4, RGB(255, 255, 255), RGB(236, 240, 246));
+    GdiRoundFrame(s, MakeRect(x - 3, y - 3, Pic + 6, Pic + 6), 4, RGB(170, 180, 196));
+    GdiDrawImageScaled(s, ShUserPicture(ShAccounts[i].Picture), MakeRect(x, y, Pic, Pic), 255);
     LONG tx = x + Pic + 14;
     FontDraw(s, Apxw.FontUiBold, tx, y + 16, ShAccounts[i].Name, RGB(20, 30, 45));
     FontDraw(s, Apxw.FontUi, tx, y + 34, ShAccounts[i].Admin ? "Administrator" : "Standard user", RGB(80, 92, 110));
@@ -121,7 +122,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     switch (Page) {
     case PG_LIST:
         Header(s, c, "Choose the account you would like to change",
-               Elev() ? "Click an account to change its name, password or type." :
+               Elev() ? "Click an account to change its name, password, picture or type." :
                         "You can change your own account. Items with a shield need an administrator's permission.");
         for (ULONG i = 0; i < ShAccountCount; i++) {
             RECT r = TileRect(c, (int)i);

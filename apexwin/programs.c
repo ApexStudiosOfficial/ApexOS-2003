@@ -71,7 +71,7 @@ static const SH_PROGRAM BuiltIn[] = {
     { "Programs and Features", "appwiz.cpl", "Uninstall programs you've installed, like Apex Office", &ShIcons.Setup, &AppWizWindow, NULL, PC_CONTROL, FALSE },
     { "Network", "ncpa.cpl", "Network adapters, your IP address and connection status", &ShIcons.Network, &NetworkWindow, NULL, PC_CONTROL, FALSE },
     { "Sounds and Multimedia", "mmsys.cpl", "Sound schemes, event sounds and volume", &ShIcons.Speaker, &SoundsWindow, NULL, PC_CONTROL, FALSE },
-    { "User Accounts", "nusrmgr.cpl", "Accounts and passwords", &ShIcons.Users, &UserAccountsWindow, NULL, PC_CONTROL, FALSE },
+    { "User Accounts", "nusrmgr.cpl", "Accounts, passwords and pictures", &ShIcons.Users, &UserAccountsWindow, NULL, PC_CONTROL, FALSE },
     { "Apex Firewall", "firewall.cpl", "What other computers may connect to", &ShIcons.Shield, &FirewallWindow, NULL, PC_CONTROL, FALSE },
     { "Devices and Printers", "control printers", "Printers, the PDF printer and network printers", &ShIcons.Pc, &PrintersWindow, NULL, PC_CONTROL, FALSE },
     { "Game Controllers", "joy.cpl", "Joysticks and gamepads, and testing them", &ShIcons.Mouse, &GameCtlWindow, NULL, PC_CONTROL, FALSE },

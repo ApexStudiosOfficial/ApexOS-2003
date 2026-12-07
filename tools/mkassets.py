@@ -2004,13 +2004,13 @@ def make_bubble(out, R=80):
 
 def make_user_pictures(root):
     """twenty account pictures (assets/userpics, square photos) -> USER1..20.AIM, 128x128 with rounded corners"""
-    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'userpics')
-    files = sorted(f for f in os.listdir(src) if f.lower().endswith('.jpg'))
+    # ApexOS 2003: seventeen pictures drawn by tools/userpics2003.py (the drip first: everyone's to start with)
+    import userpics2003
     N = 512
     m = Image.new('L', (N, N), 0)
     ImageDraw.Draw(m).rounded_rectangle([0, 0, N - 1, N - 1], radius=48, fill=255)
-    for i, f in enumerate(files):
-        im = Image.open(os.path.join(src, f)).convert('RGB').resize((N, N), Image.LANCZOS).convert('RGBA')
+    for i, im in enumerate(userpics2003.pictures()):
+        im = im.convert('RGB').resize((N, N), Image.LANCZOS).convert('RGBA')
         im.putalpha(m)
         _finish_icon(im, 128, os.path.join(root, 'USER%d.AIM' % (i + 1)))
 

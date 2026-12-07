@@ -44,7 +44,6 @@ static PAPXIMAGE Pictures[SH_USER_PICTURES + 1];
 /* ------------------------------------------------------------ pictures */
 PAPXIMAGE ShUserPicture(ULONG Index)
 {
-    if (ShIcons.Users) return ShIcons.Users;          /* Apex99: no account pictures, as in Windows 2000; the Users icon */
     if (Index < 1 || Index > SH_USER_PICTURES) Index = 1;
     if (!Pictures[Index]) {
         WCHAR path[64];

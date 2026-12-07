@@ -1331,7 +1331,7 @@ static NTSTATUS SaveGuiFiles(VOID)
     if (!NT_SUCCESS(st)) return st;
     if (PwEdit.Len) ShHashPassword("Administrator", PwEdit.Text, hash);
     n = _snprintf(text, sizeof(text), "; ApexOS 2003 user accounts. Change them in Control Panel > Users and Passwords.\r\n"
-                  "[User]\r\nName=Administrator\r\nFolder=Administrator\r\nType=Administrator\r\nPassword=%s\r\nPicture=0\r\n", hash);
+                  "[User]\r\nName=Administrator\r\nFolder=Administrator\r\nType=Administrator\r\nPassword=%s\r\nPicture=1\r\n", hash);
     st = IoWriteWholeFile(L"C:\\ApexOS\\users.ini", text, (ULONG)n);
     if (!NT_SUCCESS(st)) return st;
     n = _snprintf(text, sizeof(text), "; ApexOS 2003 settings (from Setup)\r\n[Personalize]\r\nTheme=%u\r\nThemeName=%s\r\n[Display]\r\nWidth=800\r\nHeight=600\r\nColors=32\r\n",

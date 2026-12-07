@@ -288,7 +288,7 @@ VOID    SmThumbDrag(RECT m, LONG y);
 VOID    SmCommand(int Cmd);                       /* SM_CMD_OPEN, SM_CMD_RUNAS */
 BOOLEAN ShStartMenuSetting(PCSTR Key, PCSTR Value);
 ULONG   ShStartMenuWriteSettings(PCHAR Out, ULONG Size);
-#define SH_USER_PICTURES 20
+#define SH_USER_PICTURES 17        /* ApexOS 2003: tools/userpics2003.py */
 extern ULONG ShUserPictureIndex;                  /* 1..SH_USER_PICTURES */
 PAPXIMAGE ShUserPicture(ULONG Index);
 VOID    ShShowRunDialog(VOID);
