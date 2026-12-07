@@ -87,7 +87,7 @@ ULONG ShReduceColor(ULONG c, LONG X, LONG Y)
 {
     c &= 0xFFFFFF;
     ULONG depth = SH_DEPTH;
-    if (depth > 256) return c;
+    if (!SH_PALETTED(depth)) return c;
     if (!Built) Build();
     LONG t = (LONG)Bayer[Y & 3][X & 3] * 2 - 15;          /* -15 .. +15 */
     if (depth <= 2) {

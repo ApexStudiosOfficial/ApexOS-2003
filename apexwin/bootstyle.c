@@ -116,7 +116,6 @@ BOOLEAN ShLogonBackApplies(ULONG Style) { return Style == SCREEN_FLUENT || Style
 /* ApexOS Server always asks with the Login Box, like Windows Server, and has its own boot screen */
 BOOLEAN ShLogonBoxStyle(VOID)
 {
-    return TRUE;                        /* (Apex99: always the Log On box) */
     if (ShEditionHas(FEAT_PLAIN_SCREENS)) return TRUE;
     BOOLEAN b; ULONG x, y; ReadIni(&b, &x, &y); return b;
 }

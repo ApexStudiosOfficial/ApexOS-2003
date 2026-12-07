@@ -774,7 +774,7 @@ static RECT Y2kWindow(PSURFACE s, RECT b, PCSTR Title)
     GdiFillRect(s, b, RGB(212, 208, 200));
     StyBevel(s, b, TRUE);
     RECT t = MakeRect(b.left + 3, b.top + 3, b.right - b.left - 6, 20);
-    if (SH_DEPTH <= 256) GdiFillRect(s, t, RGB(10, 36, 106));     /* no gradients in 256 colours or fewer */
+    if (SH_PALETTED(SH_DEPTH)) GdiFillRect(s, t, RGB(10, 36, 106));     /* no gradients in 256 colours or fewer */
     else for (LONG x = 0; x < t.right - t.left; x++)
         GdiFillRect(s, MakeRect(t.left + x, t.top, 1, 20), ShMix(RGB(10, 36, 106), RGB(166, 202, 240), (ULONG)(x * 255 / (t.right - t.left))));
     FontDraw(s, Apxw.FontUiBold, t.left + 6, t.top + 15, Title, RGB(255, 255, 255));
@@ -798,7 +798,7 @@ static VOID PaintBox(PSURFACE s)
     StyBevel(s, b, TRUE);
     /* title bar: navy into blue, left to right, like Windows 2000 */
     RECT t = MakeRect(b.left + 3, b.top + 3, b.right - b.left - 6, 20);
-    if (SH_DEPTH <= 256) GdiFillRect(s, t, RGB(10, 36, 106));     /* no gradients in 256 colours or fewer */
+    if (SH_PALETTED(SH_DEPTH)) GdiFillRect(s, t, RGB(10, 36, 106));     /* no gradients in 256 colours or fewer */
     else for (LONG x = 0; x < t.right - t.left; x++)
         GdiFillRect(s, MakeRect(t.left + x, t.top, 1, 20), ShMix(RGB(10, 36, 106), RGB(166, 202, 240), (ULONG)(x * 255 / (t.right - t.left))));
     PCSTR title = Message ? "ApexOS 2003" : Mode == LOGON_LOCKED ? "Unlock Computer" : "Log On to ApexOS 2003";
@@ -1108,7 +1108,7 @@ VOID LogonBegin(ULONG M, LONG W, LONG H)
     Focus = ShCurrentAccount >= 0 ? ShCurrentAccount : 0;
     if (M == LOGON_LOCKED && ShCurrentAccount >= 0) Chosen = ShCurrentAccount;
     else if (ShAccountCount == 1) Chosen = 0;            /* one account: straight to its password */
-    BoxMode = TRUE;                     /* (Apex99: the Log On box, always) */
+    BoxMode = ShLogonBoxStyle();        /* ApexOS 2003: the Welcome screen, or the Log On box when chosen */
     LStyle = ShLoginScreenStyle();
     LogonReloadBack();                                  /* Control Panel may have changed it */
     if ((Rounded() || LStyle == SCREEN_CLASSIC) && Chosen < 0 && ShAccountCount) Chosen = Focus < (int)ShAccountCount ? Focus : 0;   /* Windows 10/11, Classic: the last user */
@@ -1271,7 +1271,6 @@ ULONG ShExitStyle = EXIT_MATCH;
 
 ULONG ShEffectiveExitStyle(VOID)
 {
-    return EXIT_CLASSIC;                /* (Apex99: the shutting-down window, Windows 2000's way) */
     if (ShEffectiveEdition() == ED_SERVER) return EXIT_CLASSIC;
     if (ShExitStyle < EXIT_STYLES) return ShExitStyle;
     switch (ShStyle) {

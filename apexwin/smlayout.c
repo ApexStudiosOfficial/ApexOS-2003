@@ -542,7 +542,7 @@ static VOID C9Banner(PSURFACE s, RECT b)
 {
     if (ShLook == LOOK_80S) GdiFillRect(s, b, RGB(0, 0, 170));
     else if (ShLook == LOOK_MAC84) GdiFillRect(s, b, RGB(0, 0, 0));
-    else if (ShLook == LOOK_Y2K && SH_DEPTH <= 256) GdiFillRect(s, b, RGB(10, 36, 106));
+    else if (ShLook == LOOK_Y2K && SH_PALETTED(SH_DEPTH)) GdiFillRect(s, b, RGB(10, 36, 106));
     else if (ShLook == LOOK_Y2K) GdiGradientRect(s, b, RGB(58, 110, 165), RGB(10, 36, 106));
     else GdiGradientRect(s, b, RGB(16, 132, 208), RGB(0, 0, 128));
     PCSTR ed = NULL;                    /* (Apex99: the name alone) */

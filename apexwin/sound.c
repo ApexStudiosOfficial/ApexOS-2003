@@ -15,7 +15,8 @@
    follow Kid's Toy (6); each has its own startup sound */
 #define SCHEME_COUNT    11
 #define SCHEME_ORIGINAL 0
-#define SCHEME_FLUENT   2                   /* the default: Apex99 Default (slot 2, MEDIA\\APEX99) */
+#define SCHEME_FLUENT   2                   /* Classic Y2K: Apex99's sounds (slot 2, MEDIA\\APEX99) */
+#define SCHEME_KIDSTOY  6                   /* the default: Kid's Toy, ApexOS 2003's own (slot 6, MEDIA\\PLAY) */
 #define SCHEME_METRO15  8                   /* Apex Plus's */
 #define SRC_NONE        3                   /* "(None)" */
 #define IsFileScheme(i) ((i) < SCHEME_COUNT && (i) != SRC_NONE)
@@ -58,17 +59,18 @@ static ULONG PosOf(ULONG Ev) { for (ULONG i = 0; i < LISTED; i++) if (Order[i] =
 
 #define MEDIA_DIR L"\\SystemRoot\\MEDIA\\"
 static const struct { PCSTR Name; PCWSTR Folder; } Schemes[SCHEME_COUNT] = {
-    { "ApexOS 2003 Original", MEDIA_DIR L"APEX" }, { "Space", MEDIA_DIR L"SPACE" }, { "ApexOS 2003 Default", MEDIA_DIR L"APEX99" },
+    { "ApexOS Original", MEDIA_DIR L"APEX" }, { "Space", MEDIA_DIR L"SPACE" }, { "Classic Y2K", MEDIA_DIR L"APEX99" },
     { "No Sounds", NULL }, { "Fluent (Default)", MEDIA_DIR L"FLUENT" }, { "Metro", MEDIA_DIR L"METRO" },
-    { "Kid's Toy", MEDIA_DIR L"PLAY" }, { "Aero", MEDIA_DIR L"AERO" }, { "Metro 2015", SH_PLUS_FOLDER L"\\Sounds" },
+    { "ApexOS 2003 Default", MEDIA_DIR L"PLAY" }, { "Aero", MEDIA_DIR L"AERO" }, { "Metro 2015", SH_PLUS_FOLDER L"\\Sounds" },
     { "Underwater", MEDIA_DIR L"SEA" }, { "Field", MEDIA_DIR L"FIELD" },
 };
 
 /* is the scheme there to pick? (Metro 2015 comes with Apex Plus's themes) */
-static BOOLEAN SchemeOffered(ULONG i) { return i == 2 || i == 3; }       /* (Apex99: its own sounds, or none) */
+static BOOLEAN SchemeOffered(ULONG i) { return i == 2 || i == 3 || i == 6; }   /* (ApexOS 2003: Kid's Toy's, Classic Y2K's, or none) */
 
 /* which scheme's file each event plays (SRC_NONE = silent) */
 static UCHAR Map[SND_COUNT];
+static ULONG OwnScheme(VOID);
 static ULONG SchemeBase;                    /* the scheme last picked as a whole */
 static BOOLEAN StartupSound = TRUE;
 static ULONG Volume = 90;                   /* percent */
@@ -82,8 +84,8 @@ static struct { PVOID Data; ULONG Size; BOOLEAN Tried; } CustomCache[SND_COUNT];
 static VOID ApplySchemeToMap(ULONG Scheme, UCHAR *Out)
 {
     for (ULONG i = 0; i < SND_COUNT; i++) Out[i] = (UCHAR)(IsFileScheme(Scheme) ? Scheme : SRC_NONE);
-    /* Apex99's own scheme, like Windows 2000's: the windows themselves make no sound (they can be given one) */
-    if (Scheme == SCHEME_FLUENT) {
+    /* the windows themselves make no sound (they can be given one), as in Apex99 */
+    if (Scheme == SCHEME_FLUENT || Scheme == SCHEME_KIDSTOY) {
         static const UCHAR quiet[] = { SND_OPEN, SND_CLOSE, SND_MINIMIZE, SND_MAXIMIZE, SND_MENU, SND_RESTORE };
         for (ULONG k = 0; k < ARRAYSIZE(quiet); k++) Out[quiet[k]] = SRC_NONE;
     }
@@ -246,7 +248,7 @@ ULONG ShSoundWriteSettings(PCHAR Out, ULONG Size)
 /* call after settings.ini was read and the wave device opened */
 VOID ShSoundsInitialize(VOID) { PushVolume(); }
 
-VOID ShSoundsDefaults(VOID) { SchemeBase = SCHEME_FLUENT; ApplySchemeToMap(SCHEME_FLUENT, Map); }
+VOID ShSoundsDefaults(VOID) { SchemeBase = SCHEME_KIDSTOY; ApplySchemeToMap(SCHEME_KIDSTOY, Map); }
 
 /* Milestone 27: a theme family's own scheme, used when a theme is picked - unless the sounds were
    chosen by hand (not one scheme as it comes) or are off */
@@ -326,6 +328,7 @@ static int Page;
 static UCHAR Pending[SND_COUNT];
 static WCHAR PendingCustom[SND_COUNT][128];
 static ULONG PendingBase;
+static ULONG OwnScheme(VOID) { return PendingBase == SCHEME_FLUENT ? SCHEME_FLUENT : SCHEME_KIDSTOY; }   /* where the Name list's files are */
 static BOOLEAN PendingTray, Dirty;
 static ULONG SelEvent = SND_CRITICAL;
 static LONG ListTop;                        /* the first row shown */
@@ -341,7 +344,7 @@ static VOID ListFiles(VOID)
 {
     FileCount = 0;
     HANDLE h;
-    if (!NT_SUCCESS(ZwOpenFile(&h, MEDIA_DIR L"APEX99", FILE_DIRECTORY_FILE))) return;
+    if (!NT_SUCCESS(ZwOpenFile(&h, Schemes[OwnScheme()].Folder, FILE_DIRECTORY_FILE))) return;
     UCHAR buf[2048];
     ULONG got;
     BOOLEAN restart = TRUE;
@@ -617,14 +620,15 @@ static VOID ClickSounds(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
             m[n++] = (SH_MENU_ITEM){ FileLabels[i], CMD_FILE + 1 + (int)i, FALSE, !strcmp(now, FileLabels[i]), .Radio = TRUE };
         RECT r = NameRect(c);
         ShShowPopupMenu(w, m, n, r.left, r.bottom + 1);
-    } else if (id == EL_BROWSE) ShFileDialog(w, FALSE, "Browse for a sound", MEDIA_DIR L"APEX99", NULL, BrowseDone, NULL);
+    } else if (id == EL_BROWSE) ShFileDialog(w, FALSE, "Browse for a sound", Schemes[OwnScheme()].Folder, NULL, BrowseDone, NULL);
     else if (id == EL_TEST) PlayPending(SelEvent);
     else if (id == EL_SCHEME) {
         ULONG cur = MatchingScheme(Pending);
-        m[0] = (SH_MENU_ITEM){ "ApexOS 2003 Default", CMD_SCHEME + SCHEME_FLUENT, FALSE, cur == SCHEME_FLUENT, .Radio = TRUE };
-        m[1] = (SH_MENU_ITEM){ "No Sounds", CMD_SCHEME + SRC_NONE, FALSE, cur == SRC_NONE, .Radio = TRUE };
+        m[0] = (SH_MENU_ITEM){ "ApexOS 2003 Default", CMD_SCHEME + SCHEME_KIDSTOY, FALSE, cur == SCHEME_KIDSTOY, .Radio = TRUE };
+        m[1] = (SH_MENU_ITEM){ "Classic Y2K", CMD_SCHEME + SCHEME_FLUENT, FALSE, cur == SCHEME_FLUENT, .Radio = TRUE };
+        m[2] = (SH_MENU_ITEM){ "No Sounds", CMD_SCHEME + SRC_NONE, FALSE, cur == SRC_NONE, .Radio = TRUE };
         RECT r = SchemeRect(c);
-        ShShowPopupMenu(w, m, 2, r.left, r.bottom + 1);
+        ShShowPopupMenu(w, m, 3, r.left, r.bottom + 1);
     } else if (id == EL_VOLUME) SetVolumeFromX(w, x);
     else if (id == EL_TRAY) { PendingTray = !PendingTray; ShTaskbar.Speaker = PendingTray; ShApplyTaskbar(); ShSaveSettings(); }
     else if (id == EL_DEVPROPS) ShOpenWindow(&DeviceManagerWindow);
@@ -645,9 +649,9 @@ static VOID MenuSounds(PSHWINDOW w, int Cmd)
         PCWSTR f = Files[Cmd - CMD_FILE - 1];
         WCHAR own[32];
         _snwprintf(own, ARRAYSIZE(own), L"%s.WAV", Events[SelEvent].File);
-        if (!_wcsicmp(f, own)) Pending[SelEvent] = SCHEME_FLUENT;           /* the event's own sound */
+        if (!_wcsicmp(f, own)) Pending[SelEvent] = (UCHAR)OwnScheme();           /* the event's own sound */
         else {
-            _snwprintf(PendingCustom[SelEvent], ARRAYSIZE(PendingCustom[0]), MEDIA_DIR L"APEX99\\%s", f);
+            _snwprintf(PendingCustom[SelEvent], ARRAYSIZE(PendingCustom[0]), L"%s\\%s", Schemes[OwnScheme()].Folder, f);
             Pending[SelEvent] = SRC_CUSTOM;
         }
         PlayPending(SelEvent);

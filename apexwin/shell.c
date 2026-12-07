@@ -89,9 +89,14 @@ static VOID DrawGhost(PSURFACE s, PSHWINDOW w);
 
 /* ------------------------------------------------------------ themes */
 APX_THEME ShThemes[SH_THEME_COUNT] = {
-    /* Apex99 has one look, Classic Y2K (Windows 2000's era): warm grey 3D buttons, a navy title bar
-       fading to sky blue, the blue desktop. ApexOS's other themes aren't part of it. Desktop Themes
-       (Apex Plus 97's, in Apex99) and custom themes follow. */
+    /* ApexOS 2003: Kid's Toy (Windows XP's era) in its three colours, Blue first and the default, then
+       Classic Y2K (XP's "Windows Classic"), then the Desktop Themes from Apex Plus 97 and custom themes */
+    { "Blue", "Matte blue plastic title bars over green hills and white clouds", L"\\SystemRoot\\WEB\\LUNAB.JPG", L"\\SystemRoot\\WEB\\THUMB10.AIM",
+      { 0, 84, 227 }, { 36, 94, 220 }, { 49, 106, 197 }, STYLE_LUNA, FALSE },
+    { "Olive Green", "Soft olive title bars, golden hour over rolling hills", L"\\SystemRoot\\WEB\\LUNAG.JPG", L"\\SystemRoot\\WEB\\THUMB11.AIM",
+      { 132, 154, 96 }, { 150, 168, 110 }, { 120, 140, 80 }, STYLE_LUNA, FALSE },
+    { "Silver", "Matte silver title bars and a pale silver taskbar", L"\\SystemRoot\\WEB\\LUNAS.JPG", L"\\SystemRoot\\WEB\\THUMB12.AIM",
+      { 196, 198, 214 }, { 204, 206, 220 }, { 120, 124, 150 }, STYLE_LUNA, FALSE },
     { "Classic Y2K", "Warm grey buttons and a fading blue title bar, as at the turn of the century", NULL, L"\\SystemRoot\\WEB\\THUMB13.AIM",
       { 10, 36, 106 }, { 212, 208, 200 }, { 10, 36, 106 }, STYLE_CLASSIC, FALSE, .Background = 0xFF3A6EA5, .Look = LOOK_Y2K },
     /* the Desktop Themes from Apex Plus 97, redrawn for Apex99: each one's colours and a new, larger picture */
@@ -3451,6 +3456,7 @@ VOID ShLeaveSetupMode(VOID)
     if (!ShSetupMode) return;
     ShSetupMode = FALSE;
     SetupLook(FALSE);
+    DbgPrint("Shell: the desktop in %u colours (override %u)\n", ShColorDepth, ShDepthOverride);
     /* the disc's edition may not have Setup's Fluent (Server, Embedded: Classic) */
     if (!ShThemeAllowed(ShSettings.Theme)) ShApplyTheme(ShFirstAllowedTheme(ShEffectiveEdition()), FALSE);
     ShApplyAppearance(TRUE);                     /* the real wallpaper */

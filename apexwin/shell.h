@@ -103,6 +103,7 @@ extern ULONG ShLook;
 extern ULONG ShColorDepth;      /* Apex99: 2, 16, 256, 24 or 32 (depth.c) */
 extern ULONG ShDepthOverride;   /* Apex99: 16 for the boot screen and Setup, else 0 (depth.c) */
 #define SH_DEPTH (ShDepthOverride ? ShDepthOverride : ShColorDepth)   /* the depth on the screen now */
+#define SH_PALETTED(d) ((d) == 2 || (d) == 16 || (d) == 256)   /* 2, 16 or 256 colours (24 and 32 are bits: true colour) */
 ULONG ShReduceColor(ULONG c, LONG X, LONG Y);
 BOOLEAN ShColorDepthValid(ULONG Depth);
 PCSTR ShColorDepthName(ULONG Depth);
@@ -116,7 +117,7 @@ extern BOOLEAN ShDark;
 
 #define SH_BUILTIN_THEMES 12     /* Apex99: Classic Y2K and the Desktop Themes from Apex Plus 97 */
 #define SH_THEME_COUNT 40       /* the built-in ones, then slots for installed custom themes (empty: Name NULL) */
-#define SH_DEFAULT_THEME 0      /* Classic Y2K */
+#define SH_DEFAULT_THEME 0      /* Kid's Toy Blue */
 extern APX_THEME ShThemes[SH_THEME_COUNT];
 
 /* a theme as the .apxtheme file holds it (themefile.c) */

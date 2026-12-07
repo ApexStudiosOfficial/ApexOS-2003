@@ -4,6 +4,9 @@
 #include "apxwin.h"
 extern BOOLEAN ShSetupMode;
 extern ULONG ShColorDepth, ShDepthOverride;    /* (Apex99: depth.c) */
+#ifndef SH_PALETTED
+#define SH_PALETTED(d) ((d) == 2 || (d) == 16 || (d) == 256)   /* 2, 16 or 256 colours (24 and 32 are bits) */
+#endif
 ULONG ShReduceColor(ULONG c, LONG X, LONG Y);
 extern BOOLEAN ShNightLight;      /* actioncenter.c */
 
@@ -135,7 +138,7 @@ VOID ApxwPresent(PSURFACE Src, RECT R)
             PULONG src = Src->Bits + sy * Src->Stride;
             for (LONG x = 0; x < Apxw.Width; x++) {
                 ULONG c = src[MIN(Apxw.ViewX + x * 100 / z, (LONG)Src->Width - 1)];
-                if (depth <= 256) c = ShReduceColor(c, x, y);
+                if (SH_PALETTED(depth)) c = ShReduceColor(c, x, y);
                 else if (ShNightLight || Apxw.Filter) c = ShadeColor(c, ShNightLight, Apxw.Filter);
                 dst[x] = swap ? (c & 0xFF00FF00) | ((c >> 16) & 0xFF) | ((c & 0xFF) << 16) : c;
             }
@@ -158,7 +161,7 @@ VOID ApxwPresent(PSURFACE Src, RECT R)
         for (LONG y = R.top; y < R.bottom; y++) {
             PULONG dst = (PULONG)(fb + y * pitch) + R.left;
             PULONG src = Src->Bits + y * Src->Stride + R.left;
-            if ((ShDepthOverride ? ShDepthOverride : ShColorDepth) <= 256) {   /* Apex99's 2, 16 and 256 colours (depth.c) */
+            if (SH_PALETTED(ShDepthOverride ? ShDepthOverride : ShColorDepth)) {   /* Apex99's 2, 16 and 256 colours (depth.c) */
                 for (LONG x = 0; x < w; x++) {
                     ULONG c = ShReduceColor(src[x], R.left + x, y);
                     dst[x] = swap ? (c & 0xFF00FF00) | ((c >> 16) & 0xFF) | ((c & 0xFF) << 16) : c;
@@ -907,11 +910,11 @@ static volatile LONG PreviewStyle = -1;          /* Personalize's Preview of a b
 static VOID SplashThread(PVOID Context)
 {
     UNREFERENCED_PARAMETER(Context);
-    DbgPrint("Boot: boot screen Classic Y2K\n");
-    SplashEdition = NULL;                   /* (Apex99: one product, no edition under the name) */
-    Y2kSplash();                            /* Apex99's one boot screen */
+    DbgPrint("Boot: boot screen Kid's Toy\n");
+    SplashEdition = NULL;                   /* (one product, no edition under the name) */
+    XpSplash();                             /* ApexOS 2003's one boot screen: Kid's Toy, like XP's */
     KeSetEvent(&SplashStopped, 0, FALSE);
-    (void)BootScreen; (void)XpSplash; (void)ClassicSplash; (void)EightiesSplash; (void)ServerSplash; (void)SceneSplash; (void)PreviewStyle;
+    (void)BootScreen; (void)Y2kSplash; (void)ClassicSplash; (void)EightiesSplash; (void)ServerSplash; (void)SceneSplash; (void)PreviewStyle;
 }
 
 /*

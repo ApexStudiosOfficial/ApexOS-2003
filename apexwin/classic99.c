@@ -186,7 +186,7 @@ VOID Cl99Spin(PSURFACE s, RECT r)
 /* a horizontal fade, for title bars */
 VOID Cl99Fade(PSURFACE s, RECT r, ULONG A, ULONG B)
 {
-    if (SH_DEPTH <= 256) { GdiFillRect(s, r, A); return; }      /* like Windows: no gradients in 256 colours or fewer */
+    if (SH_PALETTED(SH_DEPTH)) { GdiFillRect(s, r, A); return; }      /* like Windows: no gradients in 256 colours or fewer */
     LONG w = MAX(r.right - r.left, 1);
     for (LONG x = 0; x < w; x++) {
         ULONG t = (ULONG)(x * 255 / w);

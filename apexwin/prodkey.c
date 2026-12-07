@@ -153,9 +153,9 @@ BOOLEAN ShEditionHas(ULONG Feature)
    Embedded Classic only; Business has them all, like Professional. Plus themes need Apex Plus. */
 BOOLEAN ShThemeAllowedFor(int Edition, ULONG Theme)
 {
-    /* Apex99: Classic Y2K, its Desktop Themes and custom themes (all Classic) */
+    /* ApexOS 2003: Kid's Toy (Blue, Olive Green, Silver), Classic Y2K, its Desktop Themes and custom themes */
     UNREFERENCED_PARAMETER(Edition);
-    return Theme < SH_THEME_COUNT && ShThemes[Theme].Name && ShThemes[Theme].Style == STYLE_CLASSIC;
+    return Theme < SH_THEME_COUNT && ShThemes[Theme].Name && (ShThemes[Theme].Style == STYLE_CLASSIC || ShThemes[Theme].Style == STYLE_LUNA);
 }
 
 BOOLEAN ShThemeAllowed(ULONG Theme)
