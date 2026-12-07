@@ -27,7 +27,7 @@
 #define ADDR_H          27
 #define CMD_H           (MENU_H + TB_H + ADDR_H)
 #define NAV_W           190
-#define WV_W            200
+#define WV_W            224
 #define DETAILS_H       0
 #define STATUS_H        22
 #define ROW_H           22
@@ -45,6 +45,7 @@ enum {
     EL_UFOLDER = 80,            /* + user folder tile on Computer */
     EL_TILE = 90,               /* + drive index */
     EL_INIT = 120,              /* + uninitialized disk index */
+    EL_TASK = 170,              /* + ApexOS 2003's task pane link */
     EL_ITEM = 200,              /* + entry index */
 };
 enum { VIEW_ICONS, VIEW_DETAILS };
@@ -93,6 +94,9 @@ typedef struct _EXPLORER {
     BOOLEAN AddrEditing;                    /* typing in the Address bar */
     SH_EDIT Addr;
     RECT LinkRect;                          /* the Web View's "Show Files" */
+    RECT TaskRect[12];                      /* ApexOS 2003: the task pane's links, and what each does */
+    UCHAR TaskCmd[12];
+    int TaskCount;
     LONG Selected, Anchor, Scroll;          /* Selected: the focused item; Scroll: first visible row */
     ULONG View, SortBy;
     int CompSel;                            /* Computer: 0..5 a user folder, 100 + i a drive */
@@ -1000,8 +1004,41 @@ static VOID Px(PSURFACE s, LONG x, LONG y, LONG w, LONG h, ULONG Color, BOOLEAN 
     if (!En) { GdiFillRect(s, MakeRect(x + 1, y + 1, w, h), RGB(255, 255, 255)); Color = SHADOW; }
     GdiFillRect(s, MakeRect(x, y, w, h), Color);
 }
+/* ApexOS 2003 (Kid's Toy): XP's toolbar pictures - round green buttons with white arrows, a folder with a green
+   arrow out of it; grey when they can't be used */
+static VOID LunaArrow(PSURFACE s, LONG cx, LONG cy, int Dir, ULONG c)      /* Dir: 0 left, 1 right, 2 up */
+{
+    for (LONG i = 0; i < 5; i++) {
+        if (Dir == 2) GdiFillRect(s, MakeRect(cx - i, cy - 5 + i, 2 * i + 1, 1), c);
+        else GdiFillRect(s, MakeRect(Dir == 0 ? cx - 5 + i : cx + 5 - i, cy - i, 1, 2 * i + 1), c);
+    }
+    if (Dir == 2) GdiFillRect(s, MakeRect(cx - 1, cy, 3, 6), c);
+    else GdiFillRect(s, MakeRect(Dir == 0 ? cx : cx - 5, cy - 1, 6, 3), c);
+}
+static BOOLEAN LunaToolGlyph(PSURFACE s, int Id, LONG x, LONG y, BOOLEAN En)
+{
+    if (ShStyle != STYLE_LUNA) return FALSE;
+    switch (Id) {
+    case EL_BACK: case EL_FWD: case EL_GO: {
+        RECT b = MakeRect(x - 3, y - 3, 22, 22);
+        ULONG top = En ? RGB(130, 214, 106) : RGB(214, 214, 214), bot = En ? RGB(36, 140, 30) : RGB(160, 160, 160);
+        GdiRoundRect(s, b, 11, top, bot);
+        GdiRoundFrame(s, b, 11, En ? RGB(26, 110, 22) : RGB(150, 150, 150));
+        LunaArrow(s, x + 8, y + 8, Id == EL_BACK ? 0 : 1, RGB(255, 255, 255));
+        return TRUE;
+    }
+    case EL_UP:
+        if (ShIcons.Folder16) GdiDrawImage(s, ShIcons.Folder16, x, y + 2, En ? 255 : 110);
+        GdiRoundRect(s, MakeRect(x + 6, y - 3, 12, 12), 6, En ? RGB(130, 214, 106) : RGB(214, 214, 214), En ? RGB(36, 140, 30) : RGB(160, 160, 160));
+        LunaArrow(s, x + 12, y + 2, 2, RGB(255, 255, 255));
+        return TRUE;
+    }
+    return FALSE;
+}
+
 static VOID ToolGlyph(PSURFACE s, int Id, LONG x, LONG y, BOOLEAN En)
 {
+    if (LunaToolGlyph(s, Id, x, y, En)) return;
     switch (Id) {
     case EL_BACK: case EL_FWD: case EL_GO: {             /* a green arrow */
         BOOLEAN left = Id == EL_BACK;
@@ -1082,7 +1119,7 @@ static VOID PaintCmdBar(PSHWINDOW w, PSURFACE s, RECT c)
         GdiFillRect(s, MakeRect(m.left + 7, m.top + 16, FontMeasure(Apxw.FontUi, (CHAR[]){ MenuNames[i][0], 0 }), 1), RGB(0, 0, 0));
     }
     RECT lg = MakeRect(c.right - 40, c.top, 40, MENU_H + TB_H);
-    GdiFillRect(s, lg, RGB(0, 0, 0));
+    if (ShStyle != STYLE_LUNA) GdiFillRect(s, lg, RGB(0, 0, 0));      /* (ApexOS 2003: the logo on its own, no box) */
     if (Apxw.Logo) GdiDrawImageScaled(s, Apxw.Logo, MakeRect(lg.left + 4, lg.top + (lg.bottom - lg.top - 32) / 2, 32, 32), 255);
     EtchedH(s, c.left, c.top + MENU_H - 1, c.right - c.left - 40);
     /* the Standard Buttons: flat, raised under the pointer, sunken when pressed */
@@ -1097,7 +1134,10 @@ static VOID PaintCmdBar(PSHWINDOW w, PSURFACE s, RECT c)
             continue;
         }
         BOOLEAN en = ToolEnabled(id), down = (id == EL_FOLDERS && Ex->Folders) || (en && w->Pressed == id);
-        if (down) {
+        if (ShStyle == STYLE_LUNA && (down || (en && w->Hot == id))) {      /* XP: a soft rounded frame, no 3D edges */
+            GdiRoundRect(s, r, 3, down ? RGB(225, 222, 208) : RGB(250, 250, 246), down ? RGB(236, 233, 216) : RGB(236, 233, 220));
+            GdiRoundFrame(s, r, 3, RGB(170, 166, 150));
+        } else if (down) {
             Edge(s, r, SHADOW, RGB(255, 255, 255));
             if (id == EL_FOLDERS && Ex->Folders && w->Pressed != id) for (LONG y = r.top + 1; y < r.bottom - 1; y++)
                 for (LONG x = r.left + 1 + (y & 1); x < r.right - 1; x += 2) GdiFillRect(s, MakeRect(x, y, 1, 1), RGB(255, 255, 255));   /* a checked button's dither */
@@ -1210,7 +1250,115 @@ static VOID PaintPie(PSURFACE s, LONG cx, LONG cy, LONG R, ULONGLONG Used, ULONG
 }
 
 /* the Web View panel: the folder's name over a band of the Apex colours, then about the selection */
-static VOID PaintWebView(PSHWINDOW w, PSURFACE s, RECT c)
+/* ------------------------------------------------------------ ApexOS 2003: XP's task pane */
+enum { TK_NEWFOLDER = 1, TK_RENAME, TK_MOVE, TK_COPY, TK_DELETE, TK_SYSINFO, TK_ADDREMOVE, TK_SETTING, TK_COMPUTER, TK_DOCS,
+       TK_PICS, TK_CPANEL, TK_UP, TK_NETWORK, TK_SHOWFILES, TK_EXTRACT };
+static VOID TaskBoxHead(PSURFACE s, RECT r, PCSTR Title)
+{
+    RECT head = MakeRect(r.left, r.top, r.right - r.left, 25);
+    GdiRoundRect(s, head, 5, RGB(255, 255, 255), RGB(198, 211, 247));
+    GdiFillRect(s, MakeRect(head.left, head.bottom - 5, head.right - head.left, 5), RGB(198, 211, 247));
+    FontDraw(s, Apxw.FontUiBold, head.left + 10, head.top + 17, Title, RGB(33, 93, 198));
+    /* XP's round "collapse" button on the right */
+    RECT b = MakeRect(head.right - 22, head.top + 4, 17, 17);
+    GdiRoundRect(s, b, 8, RGB(255, 255, 255), RGB(214, 223, 247));
+    GdiRoundFrame(s, b, 8, RGB(150, 170, 220));
+    for (LONG k = 0; k < 2; k++)
+        for (LONG i = 0; i < 4; i++) GdiFillRect(s, MakeRect(b.left + 5 + i, b.top + 9 - i + k * 4 - 2, 7 - 2 * i, 1), RGB(33, 93, 198));
+}
+static LONG TaskBox(PSHWINDOW w, PSURFACE s, RECT n, LONG y, PCSTR Title, const UCHAR *Cmds, PCSTR const *Texts, PAPXIMAGE const *Icons, int Count)
+{
+    RECT r = MakeRect(n.left + 12, y, n.right - n.left - 24, 25 + 8 + Count * 20 + 4);
+    GdiFillRect(s, MakeRect(r.left, r.top + 25, r.right - r.left, r.bottom - r.top - 25), RGB(214, 223, 247));
+    GdiRoundFrame(s, MakeRect(r.left, r.top + 24, r.right - r.left, r.bottom - r.top - 24), 0, RGB(255, 255, 255));
+    TaskBoxHead(s, r, Title);
+    for (int k = 0; k < Count && Ex->TaskCount < 12; k++) {
+        RECT l = MakeRect(r.left + 10, r.top + 31 + k * 20, r.right - r.left - 16, 19);
+        int id = EL_TASK + Ex->TaskCount;
+        BOOLEAN hot = w->Hot == id;
+        if (Icons[k]) GdiDrawImageScaled(s, Icons[k], MakeRect(l.left, l.top + 1, 16, 16), 255);
+        LONG tw = MIN(FontMeasure(Apxw.FontUi, Texts[k]), l.right - l.left - 22);
+        FontDrawFit(s, Apxw.FontUi, l.left + 22, l.top + 13, Texts[k], hot ? RGB(66, 142, 255) : RGB(33, 93, 198), l.right - l.left - 22);
+        if (hot) GdiFillRect(s, MakeRect(l.left + 22, l.top + 15, tw, 1), RGB(66, 142, 255));
+        Ex->TaskRect[Ex->TaskCount] = MakeRect(l.left, l.top, 22 + tw + 2, l.bottom - l.top);
+        Ex->TaskCmd[Ex->TaskCount++] = Cmds[k];
+    }
+    return r.bottom + 14;
+}
+
+static VOID PaintDetailsBody(PSHWINDOW w, PSURFACE s, LONG x, LONG y, LONG wd);
+static VOID PaintTaskPane(PSHWINDOW w, PSURFACE s, RECT c)
+{
+    RECT n = NavRect(c);
+    GdiGradientRect(s, n, RGB(123, 162, 231), RGB(99, 117, 214));
+    RECT clip = s->Clip, nc;
+    IntersectRect(&nc, &clip, &n);
+    GdiSetClip(s, &nc);
+    Ex->LinkRect = MakeRect(0, 0, 0, 0);
+    Ex->TaskCount = 0;
+    LONG y = n.top + 12;
+    ULONG nsel = Ex->CurPath[0] ? SelCount() : 0;
+    UCHAR cm[6]; PCSTR tx[6]; PAPXIMAGE ic[6]; int k = 0;
+    if (!Ex->CurPath[0]) {
+        cm[k] = TK_SYSINFO; tx[k] = "View system information"; ic[k++] = ShIcons.System16;
+        cm[k] = TK_ADDREMOVE; tx[k] = "Add or remove programs"; ic[k++] = ShIcons.Setup16;
+        cm[k] = TK_SETTING; tx[k] = "Change a setting"; ic[k++] = ShIcons.CPanel16;
+        y = TaskBox(w, s, n, y, "System Tasks", cm, tx, ic, k);
+        k = 0;
+        cm[k] = TK_NETWORK; tx[k] = "My Network Places"; ic[k++] = ShIcons.Network16;
+        cm[k] = TK_DOCS; tx[k] = "My Documents"; ic[k++] = ShIcons.FDocuments16;
+        cm[k] = TK_CPANEL; tx[k] = "Control Panel"; ic[k++] = ShIcons.CPanel16;
+        y = TaskBox(w, s, n, y, "Other Places", cm, tx, ic, k);
+    } else {
+        if (Ex->SysHidden) { cm[k] = TK_SHOWFILES; tx[k] = "Show the contents of this folder"; ic[k++] = ShIcons.Folder16; }
+        if (Ex->InZip) { cm[k] = TK_EXTRACT; tx[k] = "Extract all files"; ic[k++] = ShIcons.Zip16; }
+        if (nsel == 0 && !Ex->InZip) { cm[k] = TK_NEWFOLDER; tx[k] = "Make a new folder"; ic[k++] = ShIcons.Folder16; }
+        if (nsel >= 1) {
+            BOOLEAN one = nsel == 1, dir = one && Ex->Selected >= 0 && (ULONG)Ex->Selected < Ex->Count && IsDir(&Ex->Entries[Ex->Selected]);
+            if (one) { cm[k] = TK_RENAME; tx[k] = dir ? "Rename this folder" : "Rename this file"; ic[k++] = ShIcons.Doc16; }
+            cm[k] = TK_MOVE; tx[k] = one ? (dir ? "Move this folder" : "Move this file") : "Move the selected items"; ic[k++] = ShIcons.Folder16;
+            cm[k] = TK_COPY; tx[k] = one ? (dir ? "Copy this folder" : "Copy this file") : "Copy the selected items"; ic[k++] = ShIcons.Copy16;
+            cm[k] = TK_DELETE; tx[k] = one ? (dir ? "Delete this folder" : "Delete this file") : "Delete the selected items"; ic[k++] = ShIcons.Garbage16;
+        }
+        if (k) y = TaskBox(w, s, n, y, nsel ? "File and Folder Tasks" : Ex->InZip ? "Folder Tasks" : "File and Folder Tasks", cm, tx, ic, k);
+        k = 0;
+        cm[k] = TK_UP; tx[k] = "Parent folder"; ic[k++] = ShIcons.Folder16;
+        cm[k] = TK_DOCS; tx[k] = "My Documents"; ic[k++] = ShIcons.FDocuments16;
+        cm[k] = TK_PICS; tx[k] = "My Pictures"; ic[k++] = ShIcons.FPictures16;
+        cm[k] = TK_COMPUTER; tx[k] = "My Computer"; ic[k++] = ShIcons.Pc16;
+        y = TaskBox(w, s, n, y, "Other Places", cm, tx, ic, k);
+    }
+    /* Details: what's picked, or the folder */
+    RECT r = MakeRect(n.left + 12, y, n.right - n.left - 24, MAX(60, n.bottom - y - 12));
+    GdiFillRect(s, MakeRect(r.left, r.top + 25, r.right - r.left, r.bottom - r.top - 25), RGB(214, 223, 247));
+    TaskBoxHead(s, r, "Details");
+    RECT inner = MakeRect(r.left, r.top + 25, r.right - r.left, r.bottom - r.top - 25), ic2;
+    if (IntersectRect(&ic2, &nc, &inner)) { GdiSetClip(s, &ic2); PaintDetailsBody(w, s, r.left + 10, r.top + 44, r.right - r.left - 20); }
+    GdiSetClip(s, &clip);
+}
+
+static VOID DoTask(PSHWINDOW w, int Cmd)
+{
+    switch (Cmd) {
+    case TK_NEWFOLDER: CreateItem(TRUE); break;
+    case TK_RENAME: BeginRename(); break;
+    case TK_MOVE: ClipSelected(TRUE); break;
+    case TK_COPY: ClipSelected(FALSE); break;
+    case TK_DELETE: DeleteSelected(); break;
+    case TK_SYSINFO: ShLaunch("msinfo32.exe"); break;
+    case TK_ADDREMOVE: ShLaunch("appwiz.cpl"); break;
+    case TK_SETTING: case TK_CPANEL: ShOpenWindow(&ControlPanelWindow); break;
+    case TK_COMPUTER: Navigate(L"", TRUE); break;
+    case TK_DOCS: OpenUserFolder(2); break;
+    case TK_PICS: OpenUserFolder(4); break;
+    case TK_UP: GoUp(); break;
+    case TK_NETWORK: ShLaunch("ncpa.cpl"); break;
+    case TK_SHOWFILES: Ex->ShowSys = TRUE; Reload(); break;
+    case TK_EXTRACT: if (Ex->InZip) ShExtractAllPrompt(w, Ex->ZipFile); break;
+    }
+}
+
+static __attribute__((unused)) VOID PaintWebView(PSHWINDOW w, PSURFACE s, RECT c)
 {
     RECT n = NavRect(c);
     GdiFillRect(s, n, RGB(255, 255, 255));
@@ -1227,9 +1375,15 @@ static VOID PaintWebView(PSHWINDOW w, PSURFACE s, RECT c)
     static const ULONG band[4] = { RGB(255, 0, 0), RGB(0, 128, 0), RGB(0, 0, 255), RGB(255, 255, 0) };
     for (int k = 0; k < 4; k++) GdiFillRect(s, MakeRect(x + k * wd / 4, y, wd / 4 + (k == 3 ? wd % 4 : 0), 3), band[k]);
     y += 26;
+    PaintDetailsBody(w, s, x, y, wd);
+    GdiSetClip(s, &clip);
+}
+
+static VOID PaintDetailsBody(PSHWINDOW w, PSURFACE s, LONG x, LONG y, LONG wd)
+{
     CHAR b[200], t1[32], t2[32];
     ULONG nsel = Ex->CurPath[0] ? SelCount() : 0;
-    if (Ex->SysHidden) {
+    if (Ex->SysHidden && 0) {
         y = ShDrawWrapped(s, Apxw.FontUiBold, x, y, wd, "These files are hidden.", RGB(0, 0, 0), 2) + 10;
         y = ShDrawWrapped(s, Apxw.FontUi, x, y, wd, "This folder contains files that keep your system working properly. "
                           "You should not modify its contents.", RGB(0, 0, 0), 8) + 14;
@@ -1292,7 +1446,6 @@ static VOID PaintWebView(PSHWINDOW w, PSURFACE s, RECT c)
         y = ShDrawWrapped(s, Apxw.FontUi, x, y, wd, "Select an item to view its description.", RGB(0, 0, 0), 3) + 14;
         if (Ex->CurVolumeInfo[0]) ShDrawWrapped(s, Apxw.FontSmall, x, y, wd, Ex->CurVolumeInfo, SHADOW, 3);
     }
-    GdiSetClip(s, &clip);
 }
 
 static VOID PaintCapacityBar(PSURFACE s, RECT r, ULONGLONG Used, ULONGLONG Total)
@@ -1579,7 +1732,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     Ex = Of(w);
     PaintCmdBar(w, s, c);
     if (Ex->Folders) PaintNav(w, s, c);
-    else if (WebView(c)) PaintWebView(w, s, c);
+    else if (WebView(c)) PaintTaskPane(w, s, c);
     if (LeftW(c)) GdiFillRect(s, MakeRect(c.left + LeftW(c), c.top + CMD_H, 4, c.bottom - STATUS_H - c.top - CMD_H), FACE);   /* the splitter */
     RECT clip = s->Clip, cc, ct = ContentRect(c);
     IntersectRect(&cc, &clip, &ct);
@@ -1624,6 +1777,7 @@ static int HitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
     r = AddressRect(c); if (PtInRect(&r, x, y)) return EL_ADDRESS;
     r = GoRect(c); if (PtInRect(&r, x, y)) return EL_GO;
     if (Ex->LinkRect.right > Ex->LinkRect.left && PtInRect(&Ex->LinkRect, x, y)) return EL_SHOWFILES;
+    if (WebView(c)) for (int k = 0; k < Ex->TaskCount; k++) if (PtInRect(&Ex->TaskRect[k], x, y)) return EL_TASK + k;
     RECT nv = NavRect(c);
     if (Ex->Folders && PtInRect(&nv, x, y)) {
         r = FoldersCloseRect(c); if (PtInRect(&r, x, y)) return EL_FOLDERSX;
@@ -1877,6 +2031,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     else if (id == EL_COPY) ClipSelected(FALSE);
     else if (id == EL_PASTE) Paste();
     else if (id == EL_SHOWFILES) { Ex->ShowSys = TRUE; Reload(); }
+    else if (id >= EL_TASK && id < EL_TASK + Ex->TaskCount) DoTask(w, Ex->TaskCmd[id - EL_TASK]);
     else if (id == EL_ADDRESS) {
         if (!Ex->AddrEditing) {
             CHAR b[260];
