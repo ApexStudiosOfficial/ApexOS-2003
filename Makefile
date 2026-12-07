@@ -550,6 +550,9 @@ $(B)/upgrade/SETUP.EXE: $(B)/pobj/upgrade/upgrade.o $(B)/sdk/APEXOS.DLL
 	@mkdir -p $(dir $@)
 	$(LD) -m $(PEEMU) --no-leading-underscore --dll --subsystem windows -e ProgramMain --image-base 0x10000000 -s \
 	    --section-alignment 0x1000 --file-alignment 0x200 -nostdlib -o $@ $< $(B)/sdk/APEXOS.DLL
+	nasm -f bin -o $(B)/upgrade/dosstub.bin upgrade/dosstub.asm
+	$(PY) tools/dosstub.py $(B)/upgrade/dosstub.bin $@
+$(B)/upgrade/SETUP.EXE: upgrade/dosstub.asm tools/dosstub.py
 $(B)/pobj/upgrade/upgrade.o: boot/inc/apxlz.h
 
 # ------------------------------------------------------------------ the Apex Guest Additions disc

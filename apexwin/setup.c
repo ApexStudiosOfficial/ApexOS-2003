@@ -136,6 +136,8 @@ typedef struct _DROW {
     ULONGLONG FreeBytes;
     BOOLEAN HasApex;
     CHAR Fs[8];                         /* its file system: FAT32, exFAT, NTFS... */
+    BOOLEAN HasApex97;                  /* ApexOS 2003: Apex97 (on APEX-DOS) is installed here (\APEX97\APEX97.EXE) */
+    CHAR Product[24];                   /* what the ApexOS here calls itself (EDITION.INI's Product=): "Apex99", "ApexOS 2003" */
 } DROW;
 #define MAX_ROWS 24
 static DROW Rows[MAX_ROWS];
@@ -350,6 +352,23 @@ static VOID FillVolumeInfo(DROW *r)
     WCHAR k[48];
     LetterPath(k, r->Letter, L"ApexOS\\SYSTEM32\\APEXKRNL.EXE");
     r->HasApex = FileExists(k);
+    LetterPath(k, r->Letter, L"APEX97\\APEX97.EXE");
+    r->HasApex97 = !r->HasApex && FileExists(k);
+    r->Product[0] = 0;
+    if (r->HasApex) {
+        PCHAR d; ULONG n;
+        LetterPath(k, r->Letter, L"ApexOS\\EDITION.INI");
+        if (NT_SUCCESS(IoReadWholeFile(k, (PVOID *)&d, &n))) {
+            for (ULONG i = 0; i + 8 < n; i++) if (!_strnicmp(d + i, "Product=", 8)) {
+                ULONG m = 0;
+                for (ULONG j = i + 8; j < n && d[j] != '\r' && d[j] != '\n' && m + 1 < sizeof(r->Product); j++) r->Product[m++] = d[j];
+                r->Product[m] = 0;
+                break;
+            }
+            ExFreePool(d);
+        }
+        if (!r->Product[0]) strcpy(r->Product, "ApexOS");
+    }
 }
 
 static VOID AddFree(UCHAR Disk, ULONGLONG Start, ULONGLONG End, BOOLEAN AtStart)
@@ -512,8 +531,120 @@ static int FindInstalled(VOID)
 {
     int found = -1;
     for (int i = 0; i < RowCount; i++)
-        if (Rows[i].Disk == 0 && Rows[i].HasApex && (found < 0 || Rows[i].Active)) found = i;
+        if (Rows[i].Disk == 0 && (Rows[i].HasApex || Rows[i].HasApex97) && (found < 0 || Rows[i].Active)) found = i;
     return found;
+}
+
+/* ---------------------------------------------------------------- ApexOS 2003: upgrading Apex97
+   Apex97 lives on APEX-DOS's FAT16 drive, which ApexOS 2003 can't start from: Setup keeps Apex97's documents
+   (C:\MYDOCS) and its first user's name in memory, formats the drive FAT32, copies ApexOS 2003, then puts them
+   in \ApexOS\MIGRATE (MYDOCS\..., MIGRATE.INI); the welcome (OOBE) offers the name and moves the documents
+   into the new account's My Documents. */
+static BOOLEAN Mig97;
+typedef struct { WCHAR Rel[200]; PVOID Data; ULONG Size; BOOLEAN Dir; } MIGFILE;
+static MIGFILE *MigFiles;
+static ULONG MigCount, MigMax;
+static ULONGLONG MigBytes;
+static CHAR MigUser[64];
+
+static VOID MigAdd(PCWSTR Rel, PVOID Data, ULONG Size, BOOLEAN Dir)
+{
+    if (MigCount >= MigMax) {
+        ULONG nm = MigMax ? MigMax * 2 : 256;
+        MIGFILE *n = ExAllocatePoolZero(NonPagedPool, sizeof(MIGFILE) * nm, 'giMS');
+        if (!n) { if (Data) ExFreePool(Data); return; }
+        if (MigFiles) { memcpy(n, MigFiles, sizeof(MIGFILE) * MigCount); ExFreePool(MigFiles); }
+        MigFiles = n; MigMax = nm;
+    }
+    wcsncpy(MigFiles[MigCount].Rel, Rel, 199);
+    MigFiles[MigCount].Data = Data; MigFiles[MigCount].Size = Size; MigFiles[MigCount].Dir = Dir;
+    MigCount++;
+    MigBytes += Size;
+}
+
+static VOID MigRead(PCWSTR Root, PCWSTR Rel, ULONG Depth)
+{
+    if (Depth > 6 || MigBytes > (ULONGLONG)MmStatistics.InstalledMegabytes * 1024 * 1024 / 4) return;   /* at most a quarter of memory */
+    WCHAR dir[260];
+    _snwprintf(dir, ARRAYSIZE(dir), L"%s%s%s", Root, Rel[0] ? L"\\" : L"", Rel);
+    HANDLE h;
+    if (!NT_SUCCESS(ZwOpenFile(&h, dir, FILE_DIRECTORY_FILE))) return;
+    PUCHAR buf = ExAllocatePoolWithTag(NonPagedPool, 4096, 'giMS');
+    ULONG got;
+    BOOLEAN restart = TRUE;
+    static WCHAR names[128][64]; static BOOLEAN isdir[128];
+    int count = 0;
+    while (buf && count < 128 && NT_SUCCESS(ZwQueryDirectoryFile(h, buf, 4096, FALSE, restart, &got))) {
+        restart = FALSE;
+        for (PFILE_DIRECTORY_INFORMATION d = (PVOID)buf; count < 128; d = (PVOID)((PUCHAR)d + d->NextEntryOffset)) {
+            ULONG n = MIN(d->FileNameLength / 2, 63u);
+            memcpy(names[count], d->FileName, n * 2); names[count][n] = 0;
+            isdir[count] = (d->FileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+            if (wcscmp(names[count], L".") && wcscmp(names[count], L"..")) count++;
+            if (!d->NextEntryOffset) break;
+        }
+    }
+    ZwClose(h);
+    if (buf) ExFreePool(buf);
+    /* (a copy of the names: the recursion below reuses the static list) */
+    WCHAR (*mine)[64] = ExAllocatePoolWithTag(NonPagedPool, sizeof(WCHAR) * 64 * 128, 'giMS');
+    BOOLEAN *mdir = ExAllocatePoolWithTag(NonPagedPool, 128, 'giMS');
+    if (!mine || !mdir) return;
+    memcpy(mine, names, sizeof(WCHAR) * 64 * count); memcpy(mdir, isdir, count);
+    for (int i = 0; i < count; i++) {
+        WCHAR rel[200], full[260];
+        _snwprintf(rel, ARRAYSIZE(rel), L"%s%s%s", Rel, Rel[0] ? L"\\" : L"", mine[i]);
+        if (mdir[i]) { MigAdd(rel, NULL, 0, TRUE); MigRead(Root, rel, Depth + 1); continue; }
+        _snwprintf(full, ARRAYSIZE(full), L"%s\\%s", Root, rel);
+        PVOID data; ULONG size;
+        if (NT_SUCCESS(IoReadWholeFile(full, &data, &size))) MigAdd(rel, data, size, FALSE);
+    }
+    ExFreePool(mine); ExFreePool(mdir);
+}
+
+/* before the format: Apex97's documents and its first user */
+static VOID Mig97Gather(WCHAR Letter)
+{
+    MigCount = 0; MigBytes = 0; MigUser[0] = 0;
+    WCHAR root[16];
+    LetterPath(root, Letter, L"MYDOCS");
+    MigRead(root, L"", 0);
+    WCHAR ini[48];
+    LetterPath(ini, Letter, L"APEX97\\USERS.INI");
+    PCHAR d; ULONG n;
+    if (NT_SUCCESS(IoReadWholeFile(ini, (PVOID *)&d, &n))) {           /* [Name] sections: the first one's name */
+        for (ULONG i = 0; i < n; i++) if (d[i] == '[') {
+            ULONG m = 0;
+            for (ULONG j = i + 1; j < n && d[j] != ']' && d[j] != '\r' && m + 1 < sizeof(MigUser); j++) MigUser[m++] = d[j];
+            MigUser[m] = 0;
+            if (m && _stricmp(MigUser, "Users") && _stricmp(MigUser, "Settings")) break;
+            MigUser[0] = 0;
+        }
+        ExFreePool(d);
+    }
+    DbgPrint("Setup: Apex97 found - %u files of documents (%I64u KB) and the user \"%s\" kept for ApexOS 2003\n", MigCount, MigBytes / 1024, MigUser);
+}
+
+static VOID MigMkdir(PCWSTR Path) { HANDLE h; if (NT_SUCCESS(ZwCreateFile(&h, Path, FILE_OPEN_IF, FILE_DIRECTORY_FILE, 0, NULL))) ZwClose(h); }
+
+/* after the copy: into \ApexOS\MIGRATE */
+static VOID Mig97Put(WCHAR Letter)
+{
+    WCHAR base[48], path[300];
+    LetterPath(base, Letter, L"ApexOS\\MIGRATE");
+    MigMkdir(base);
+    _snwprintf(path, ARRAYSIZE(path), L"%s\\MYDOCS", base);
+    MigMkdir(path);
+    for (ULONG i = 0; i < MigCount; i++) {
+        _snwprintf(path, ARRAYSIZE(path), L"%s\\MYDOCS\\%s", base, MigFiles[i].Rel);
+        if (MigFiles[i].Dir) MigMkdir(path);
+        else { IoWriteWholeFile(path, MigFiles[i].Data, MigFiles[i].Size); ExFreePool(MigFiles[i].Data); }
+    }
+    CHAR t[160];
+    int n = _snprintf(t, sizeof(t), "; ApexOS 2003 Setup: what came from Apex97\r\n[Apex97]\r\nUser=%s\r\nDocuments=%u\r\n", MigUser, MigCount);
+    _snwprintf(path, ARRAYSIZE(path), L"%s\\MIGRATE.INI", base);
+    IoWriteWholeFile(path, t, (ULONG)n);
+    MigCount = 0;
 }
 
 /* ================================================================ features */
@@ -1257,6 +1388,7 @@ static VOID TextCopyWork(VOID)
     LetterPath(path, TargetLetter, L"ApexOS\\GUISETUP.INI");
     st = IoWriteWholeFile(path, text, (ULONG)n);
     if (!NT_SUCCESS(st)) { Fail("Setup could not save its information on the hard disk", st); return; }
+    if (Mig97) { strcpy(Current, "Keeping your Apex97 documents"); Mig97Put(TargetLetter); }
     Permille = 1000;
     Step = 5;
     DbgPrint("Setup: the files are on %c:, the Setup Wizard runs after the restart\n", (CHAR)TargetLetter);
@@ -3491,11 +3623,20 @@ static VOID TmPaint(PSHWINDOW w, PSURFACE s, RECT c)
     case TM_UPGRADE: {
         int i = FindInstalled();
         if (i >= 0) TmPartName(&Rows[i], nm, sizeof(nm)); else strcpy(nm, "?");
-        y = TmWrap(3, 4, 74, "Setup found ApexOS 2003 on this computer:", TM_TEXT) + 1;
+        BOOLEAN a97 = i >= 0 && Rows[i].HasApex97;
+        PCSTR what = a97 ? "Apex97" : i >= 0 && Rows[i].Product[0] ? Rows[i].Product : "ApexOS";
+        _snprintf(b, sizeof(b), "Setup found %s on this computer:", what);
+        y = TmWrap(3, 4, 74, b, TM_TEXT) + 1;
         _snprintf(b, sizeof(b), "%s on %u MB Disk 0", nm, DiskMb(0));
         TmPut(7, y, b, TM_HI);
         y += 2;
-        y = TmBullet(5, y, "To upgrade this ApexOS 2003, keeping your files, settings and programs, press U.", TM_TEXT) + 1;
+        if (a97) {
+            y = TmBullet(5, y, "To upgrade Apex97 to ApexOS 2003, press U. Setup keeps your documents (C:\\MYDOCS) and your "
+                         "user name; the drive is then formatted with FAT32, so programs installed in Apex97 are not kept.", TM_TEXT) + 1;
+        } else {
+            _snprintf(b, sizeof(b), "To upgrade %s to ApexOS 2003, keeping your files, settings and programs, press U.", what);
+            y = TmBullet(5, y, b, TM_TEXT) + 1;
+        }
         TmBullet(5, y, "To install a fresh copy of ApexOS 2003 instead, press ESC.", TM_TEXT);
         status = "U=Upgrade  ESC=Install a fresh copy  F3=Quit";
         break;
@@ -3733,6 +3874,17 @@ static VOID TmKey(PSHWINDOW w, PKEY_EVENT k)
         if (ch == 'U') {
             int i = FindInstalled();
             if (i < 0) { TmGo(TM_PART); return; }
+            if (Rows[i].HasApex97) {                    /* Apex97: keep the documents, then format FAT32 and install */
+                Mig97 = TRUE;
+                Upgrade = FALSE;
+                Mig97Gather(Rows[i].Letter);
+                RowSel = i;
+                FsChoice = IO_FS_FAT32;
+                TmOpDisk = Rows[i].Disk; TmOpPart = Rows[i].Part; TmOpStart = 0;
+                StartOp(OP_FORMAT, i);
+                TmGo(TM_WORKING);
+                return;
+            }
             Upgrade = TRUE;
             Target = i;
             TargetRow = Rows[i];
