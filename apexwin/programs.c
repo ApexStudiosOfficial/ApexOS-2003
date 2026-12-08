@@ -40,6 +40,7 @@ static const SH_PROGRAM BuiltIn[] = {
     { "3D Pinball", "pinball.exe", "3D Pinball for Windows - Space Cadet (needs the game files from Windows XP)", &ShIcons.Pinball, &PinballWindow, NULL, PC_GAMES, FALSE },
     { "Mahjong", "mahjong.exe", "Take the tiles off in matching pairs", &ShIcons.Cards, &MahjongWindow, NULL, PC_GAMES, FALSE },
     { "Files and Settings Transfer Wizard", "migwiz.exe", "Move your files and settings from your old computer", &ShIcons.Pc, &FastWizWindow, NULL, PC_SYSTEM, FALSE },
+    { "CD Writing Wizard", "cdburn.exe", "Write the files waiting for the CD", &ShIcons.Cd, &CdWizWindow, NULL, PC_ACCESSORIES, FALSE },
     { "Search", "search", "Find files and folders on this computer", &ShIcons.Folder, &SearchCompWindow, NULL, PC_ACCESSORIES, FALSE },
     { "Spider Solitaire", "spider.exe", "Build runs from king to ace with two decks", &ShIcons.Cards, &SpiderWindow, NULL, PC_GAMES, FALSE },
     { "Hearts", "mshearts.exe", "Don't take the hearts or the queen of spades", &ShIcons.Cards, &HeartsWindow, NULL, PC_GAMES, FALSE },

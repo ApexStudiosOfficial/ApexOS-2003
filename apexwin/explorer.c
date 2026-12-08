@@ -2020,7 +2020,7 @@ static VOID GoAddress(VOID)
 
 enum { CM_OPEN = 1, CM_RENAME, CM_DELETE, CM_NEWFOLDER, CM_NEWFILE, CM_REFRESH, CM_UP, CM_NOTEPAD, CM_CUT, CM_COPY,
        CM_PASTE, CM_PROPERTIES, CM_DRIVEPROPS, CM_FILEPROPS, CM_VIEW_ICONS, CM_VIEW_DETAILS, CM_VIEW_THUMBS, CM_VIEW_FILM, CM_SORT_NAME, CM_SORT_DATE, CM_SORT_TYPE,
-       CM_SORT_SIZE, CM_SELECTALL, CM_SHORTCUT, CM_OPENUF, CM_NEWWINDOW, CM_EXTRACTALL, CM_EXTRACTHERE, CM_SENDZIP, CM_APEXZIP,
+       CM_SORT_SIZE, CM_SELECTALL, CM_SHORTCUT, CM_OPENUF, CM_NEWWINDOW, CM_EXTRACTALL, CM_EXTRACTHERE, CM_SENDZIP, CM_SENDCD, CM_APEXZIP,
        CM_ZIPEXTRACTSEL };
 enum { CM_FOLDERSBAR = 100, CM_GOBACK, CM_GOFWD, CM_GOCOMPUTER, CM_CLOSE, CM_FOLDEROPTS, CM_ABOUT, CM_INVERT, CM_FAV };
 static VOID ShowMenuBar(PSHWINDOW w, RECT c, int i)
@@ -2598,8 +2598,9 @@ static VOID ContextMenu(PSHWINDOW w, int id, LONG x, LONG y)
         ULONG n = SelCount();
         SH_MENU_ITEM m[20];
         ULONG k = 0;
-        static SH_MENU_ITEM sendm[1];
+        static SH_MENU_ITEM sendm[2];
         sendm[0] = (SH_MENU_ITEM){ "Compressed (zipped) folder", CM_SENDZIP };
+        sendm[1] = (SH_MENU_ITEM){ "CD Drive", CM_SENDCD };          /* ApexOS 2003: to the CD Writing Wizard */
         if (n && Ex->InZip) {
             ENTRY *e = &Ex->Entries[Ex->Selected];
             BOOLEAN one = n == 1;
@@ -2621,7 +2622,7 @@ static VOID ContextMenu(PSHWINDOW w, int id, LONG x, LONG y)
                 m[k++] = (SH_MENU_ITEM){ "Extract All...", CM_EXTRACTALL };
             } else m[k++] = (SH_MENU_ITEM){ "Open with Notepad", CM_NOTEPAD, !file };
             m[k++] = (SH_MENU_ITEM){ NULL, 0 };
-            m[k++] = (SH_MENU_ITEM){ "Send to", 0, .Sub = sendm, .SubCount = 1, .Disabled = OnCd() };
+            m[k++] = (SH_MENU_ITEM){ "Send to", 0, .Sub = sendm, .SubCount = 2, .Disabled = OnCd() };
             m[k++] = (SH_MENU_ITEM){ NULL, 0 };
             m[k++] = (SH_MENU_ITEM){ "Cut\tCtrl+X", CM_CUT };
             m[k++] = (SH_MENU_ITEM){ "Copy\tCtrl+C", CM_COPY };
@@ -2633,7 +2634,7 @@ static VOID ContextMenu(PSHWINDOW w, int id, LONG x, LONG y)
             m[k++] = (SH_MENU_ITEM){ NULL, 0 };
             m[k++] = (SH_MENU_ITEM){ "Properties\tAlt+Enter", CM_FILEPROPS, !one };
         } else {
-            m[k++] = (SH_MENU_ITEM){ "View", 0, .Sub = viewm, .SubCount = 2 };
+            m[k++] = (SH_MENU_ITEM){ "View", 0, .Sub = viewm, .SubCount = 4 };
             m[k++] = (SH_MENU_ITEM){ "Sort by", 0, .Sub = sortm, .SubCount = 4 };
             m[k++] = (SH_MENU_ITEM){ "Refresh\tF5", CM_REFRESH };
             m[k++] = (SH_MENU_ITEM){ NULL, 0 };
@@ -2694,6 +2695,13 @@ static VOID MenuCommand(PSHWINDOW w, int Cmd)
     case CM_APEXZIP:
         if (Ex->Selected >= 0 && (ULONG)Ex->Selected < Ex->Count) { WCHAR p[260]; EntryPath((ULONG)Ex->Selected, p, ARRAYSIZE(p)); ApexZipOpenFile(p); }
         return;
+    case CM_SENDCD: {
+        static WCHAR buf[FO_MAX_ITEMS][260];
+        PCWSTR p[FO_MAX_ITEMS];
+        ULONG n = SelPaths(buf, p, FO_MAX_ITEMS);
+        CdSendFiles(p, n);
+        return;
+    }
     case CM_SENDZIP: {
         static WCHAR buf[FO_MAX_ITEMS][260];
         PCWSTR p[FO_MAX_ITEMS];

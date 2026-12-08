@@ -5577,6 +5577,7 @@ VOID DesktopThread(PVOID Context)
     XpExtrasInitialize();                        /* ApexOS 2003: Apex Update, Security Center, Help and Support, the Tour */
     SearchCompInitialize();                      /* ApexOS 2003: the Search Companion */
     FastWizInitialize();                         /* ApexOS 2003: the Files and Settings Transfer Wizard */
+    CdWizInitialize();                           /* ApexOS 2003: CD writing */
     MailInitialize();                            /* Apex99: Apex Mail */
     HardwareInitialize();
     FontViewInitialize();

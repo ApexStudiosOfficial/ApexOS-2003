@@ -529,6 +529,10 @@ extern SHWINDOW SearchCompWindow; /* search.c */
 VOID SearchCompInitialize(VOID);
 extern SHWINDOW FastWizWindow;    /* fastwiz.c */
 VOID FastWizInitialize(VOID);
+extern SHWINDOW CdWizWindow;      /* cdburn.c */
+VOID CdWizInitialize(VOID);
+VOID CdSendFiles(PCWSTR const *Paths, ULONG Count);
+BOOLEAN CdStagingFolder(PWCHAR Out, ULONG Chars);
 BOOLEAN XpAutoUpdatesOn(VOID);
 extern SHWINDOW MailWindow;                  /* Apex99: Apex Mail (mail99.c) */
 VOID MailInitialize(VOID);
