@@ -172,8 +172,8 @@ static PSURFACE ScaleFrame(const ULONG *Src, LONG SW, LONG SH, LONG DW, LONG DH)
                 #undef LERP2
             }
             a /= n; r /= n; g /= n; b /= n;
-            /* over the dark backdrop (transparent PNGs and GIFs) */
-            r = (r * a + 32 * (255 - a)) / 255; g = (g * a + 32 * (255 - a)) / 255; b = (b * a + 36 * (255 - a)) / 255;
+            /* over the white backdrop (transparent PNGs and GIFs) */
+            r = (r * a + 255 * (255 - a)) / 255; g = (g * a + 255 * (255 - a)) / 255; b = (b * a + 255 * (255 - a)) / 255;
             row[x] = RGB(r, g, b);
         }
     }
@@ -203,6 +203,19 @@ static VOID EnsureView(RECT c)
     w = MIN(w, 4000); h = MIN(h, 4000);
     View = ScaleFrame(Img.Pixels + (SIZE_T)Frame * Img.Width * Img.Height, Img.Width, Img.Height, w, h);
     ViewZoom = z; ViewW = w; ViewH = h; ViewFrame = Frame;
+}
+
+/* a picture file made small, at most Max by Max (Explorer's Thumbnails and Filmstrip; NULL if it can't be read) */
+PSURFACE ShPictureThumbnail(PCWSTR Path, LONG Max)
+{
+    ApxImageInfo t;
+    if (!ShDecodePictureFile(Path, &t)) return NULL;
+    LONG w = t.Width, h = t.Height, tw = Max, th = Max;
+    if (w > h) th = MAX(1, Max * h / w); else tw = MAX(1, Max * w / h);
+    if (w <= tw && h <= th) { tw = w; th = h; }
+    PSURFACE s = ScaleFrame(t.Pixels, w, h, tw, th);
+    ShFreePicture(&t);
+    return s;
 }
 
 static PSURFACE MakeThumb(PCWSTR Path)

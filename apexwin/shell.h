@@ -511,6 +511,7 @@ BOOLEAN  ShDecodePictureData(PVOID Data, ULONG Size, ApxImageInfo *Out);
 VOID     ShFreePicture(ApxImageInfo *I);
 NTSTATUS ShSavePicture(PCWSTR Path, PSURFACE S);       /* .png .jpg .gif .bmp, by extension */
 BOOLEAN  ShIsPictureFileName(PCWSTR Name);
+PSURFACE ShPictureThumbnail(PCWSTR Path, LONG Max);   /* ApexOS 2003 (photos.c) */
 BOOLEAN  ShIsAudioFileName(PCWSTR Name);
 extern SHWINDOW SolitaireWindow;
 extern SHWINDOW FreeCellWindow, MahjongWindow, WarWindow;   /* Apex99 (games99.c) */

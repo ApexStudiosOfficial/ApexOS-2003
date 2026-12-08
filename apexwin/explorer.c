@@ -48,7 +48,7 @@ enum {
     EL_TASK = 170,              /* + ApexOS 2003's task pane link */
     EL_ITEM = 200,              /* + entry index */
 };
-enum { VIEW_ICONS, VIEW_DETAILS };
+enum { VIEW_ICONS, VIEW_DETAILS, VIEW_THUMBS, VIEW_FILMSTRIP };   /* ApexOS 2003: Thumbnails and Filmstrip, like XP */
 enum { SORT_NAME, SORT_DATE, SORT_TYPE, SORT_SIZE };
 
 typedef struct _ENTRY {
@@ -625,6 +625,12 @@ static VOID Navigate(PCWSTR Path, BOOLEAN Remember)
     Ex->Status[0] = 0;
     Ex->ShowSys = FALSE;
     Ex->AddrEditing = FALSE;
+    {   /* picture folders open in Thumbnails, as XP's did (and leave it when you go elsewhere) */
+        PCWSTR leaf = ShLeafName(Ex->CurPath);
+        BOOLEAN pics = !_wcsicmp(leaf, L"My Pictures") || !_wcsicmp(leaf, L"Pictures") || !_wcsicmp(leaf, L"Sample Pictures");
+        if (pics && (Ex->View == VIEW_ICONS)) Ex->View = VIEW_THUMBS;
+        else if (!pics && Ex->View == VIEW_THUMBS) Ex->View = VIEW_ICONS;
+    }
     Reload();
 }
 
@@ -949,10 +955,16 @@ static RECT InitButtonRect(RECT c, ULONG i)
     return MakeRect(t.right - 172, t.top + 21, 160, 28);
 }
 
-/* a folder's items: a grid of icons, or rows of details */
-static LONG GridCols(RECT c) { RECT ct = ContentRect(c); return MAX(1, (ct.right - ct.left - 16) / CELL_W); }
-static LONG ListTop(RECT c) { RECT ct = ContentRect(c); return ct.top + (Ex->View == VIEW_DETAILS ? HDR_H : 6); }
-static LONG RowPitch(VOID) { return Ex->View == VIEW_DETAILS ? ROW_H : CELL_H; }
+/* a folder's items: a grid of icons (or of thumbnails), or rows of details. Filmstrip: the picture
+   selected, big, over a grid of small thumbnails. */
+#define THUMB_SZ  96
+#define FILM_SZ   72
+static LONG CellW(VOID) { return Ex->View == VIEW_THUMBS ? THUMB_SZ + 28 : Ex->View == VIEW_FILMSTRIP ? FILM_SZ + 24 : CELL_W; }
+static LONG CellH(VOID) { return Ex->View == VIEW_THUMBS ? THUMB_SZ + 34 : Ex->View == VIEW_FILMSTRIP ? FILM_SZ + 30 : CELL_H; }
+static LONG FilmPreviewH(RECT c) { RECT ct = ContentRect(c); return MAX(120L, (ct.bottom - ct.top) - CellH() - 50); }
+static LONG GridCols(RECT c) { RECT ct = ContentRect(c); return MAX(1, (ct.right - ct.left - 16) / CellW()); }
+static LONG ListTop(RECT c) { RECT ct = ContentRect(c); return ct.top + (Ex->View == VIEW_DETAILS ? HDR_H : Ex->View == VIEW_FILMSTRIP ? FilmPreviewH(c) + 12 : 6); }
+static LONG RowPitch(VOID) { return Ex->View == VIEW_DETAILS ? ROW_H : CellH(); }
 static LONG VisibleRows(RECT c) { RECT ct = ContentRect(c); return MAX(1, (ct.bottom - ListTop(c)) / RowPitch()); }
 static LONG TotalRows(RECT c) { return Ex->View == VIEW_DETAILS ? (LONG)Ex->Count : ((LONG)Ex->Count + GridCols(c) - 1) / GridCols(c); }
 static RECT ItemRect(RECT c, LONG i)
@@ -960,8 +972,31 @@ static RECT ItemRect(RECT c, LONG i)
     RECT ct = ContentRect(c);
     if (Ex->View == VIEW_DETAILS) return MakeRect(ct.left, ListTop(c) + (i - Ex->Scroll) * ROW_H, ct.right - ct.left - 8, ROW_H);
     LONG cols = GridCols(c);
-    return MakeRect(ct.left + 8 + (i % cols) * CELL_W, ListTop(c) + (i / cols - Ex->Scroll) * CELL_H, CELL_W - 4, CELL_H - 4);
+    return MakeRect(ct.left + 8 + (i % cols) * CellW(), ListTop(c) + (i / cols - Ex->Scroll) * CellH(), CellW() - 4, CellH() - 4);
 }
+
+/* thumbnails, made one at a time (Tick) and kept for the folders looked at lately */
+#define THUMB_CACHE 96
+static struct { WCHAR Path[260]; LONG Size; PSURFACE S; BOOLEAN Failed; } Thumbs[THUMB_CACHE];
+static ULONG ThumbNext;
+static int ThumbFind(PCWSTR Path, LONG Size)
+{
+    for (int i = 0; i < THUMB_CACHE; i++) if (Thumbs[i].Size == Size && !_wcsicmp(Thumbs[i].Path, Path)) return i;
+    return -1;
+}
+static BOOLEAN ThumbMake(PCWSTR Path, LONG Size)
+{
+    if (ThumbFind(Path, Size) >= 0) return FALSE;
+    ULONG i = ThumbNext++ % THUMB_CACHE;
+    if (Thumbs[i].S) GdiFreeSurface(Thumbs[i].S);
+    wcsncpy(Thumbs[i].Path, Path, 259);
+    Thumbs[i].Path[259] = 0;
+    Thumbs[i].Size = Size;
+    Thumbs[i].S = ShPictureThumbnail(Path, Size);
+    Thumbs[i].Failed = !Thumbs[i].S;
+    return TRUE;
+}
+static PSURFACE ThumbGet(PCWSTR Path, LONG Size) { int i = ThumbFind(Path, Size); return i >= 0 ? Thumbs[i].S : NULL; }
 
 /* ------------------------------------------------------------ painting */
 /* the name being typed: the selected part highlighted, the caret, scrolled so the caret shows */
@@ -1570,6 +1605,23 @@ static VOID PaintItems(PSHWINDOW w, PSURFACE s, RECT c)
         FontDraw(s, Apxw.FontUi, xName + 22, ListTop(c) + 24, "This folder is empty.", SHADOW);
     LONG rows = VisibleRows(c), cols = Ex->View == VIEW_DETAILS ? 1 : GridCols(c);
     CHAR b[64];
+    if (Ex->View == VIEW_FILMSTRIP) {                     /* the picture selected, big */
+        RECT pv = MakeRect(ct.left + 8, ct.top + 8, ct.right - ct.left - 16, FilmPreviewH(c) - 4);
+        GdiFillRect(s, pv, RGB(255, 255, 255));
+        GdiRoundFrame(s, pv, 0, RGB(208, 214, 226));
+        LONG big = MIN(pv.right - pv.left - 16, pv.bottom - pv.top - 16);
+        PSURFACE ps = NULL;
+        if (Ex->Selected >= 0 && Ex->Selected < (LONG)Ex->Count && ShIsPictureFileName(Ex->Entries[Ex->Selected].Name) && big > 16) {
+            WCHAR pf[260];
+            EntryPath((ULONG)Ex->Selected, pf, ARRAYSIZE(pf));
+            ps = ThumbGet(pf, big);
+        }
+        if (ps) GdiBlit(s, (pv.left + pv.right - ps->Width) / 2, (pv.top + pv.bottom - ps->Height) / 2, ps);
+        else {
+            PCSTR t = Ex->Selected >= 0 ? "" : "Click a picture to see it here.";
+            FontDraw(s, Apxw.FontUi, (pv.left + pv.right - FontMeasure(Apxw.FontUi, t)) / 2, (pv.top + pv.bottom) / 2, t, SHADOW);
+        }
+    }
     for (LONG i = Ex->Scroll * cols; i < (LONG)Ex->Count && i < (Ex->Scroll + rows + 1) * cols; i++) {
         ENTRY *e = &Ex->Entries[i];
         RECT r = ItemRect(c, i);
@@ -1597,6 +1649,20 @@ static VOID PaintItems(PSHWINDOW w, PSURFACE s, RECT c)
                 LONG sw = FontMeasure(Apxw.FontUi, b);
                 FontDraw(s, Apxw.FontUi, xSize + colSize - 8 - sw, r.top + 16, b, RGB(110, 120, 132));
             }
+        } else if (Ex->View == VIEW_THUMBS || Ex->View == VIEW_FILMSTRIP) {
+            LONG sz = Ex->View == VIEW_THUMBS ? THUMB_SZ : FILM_SZ;
+            RECT box = MakeRect(r.left + (r.right - r.left - sz - 6) / 2, r.top + 4, sz + 6, sz + 6);
+            GdiFillRect(s, box, RGB(255, 255, 255));
+            GdiRoundFrame(s, box, 0, sel ? ShColors.Accent : RGB(208, 214, 226));
+            PSURFACE th = ShIsPictureFileName(e->Name) ? ThumbGet(full, sz) : NULL;
+            if (th) GdiBlit(s, box.left + 3 + (sz - th->Width) / 2, box.top + 3 + (sz - th->Height) / 2, th);
+            else {
+                PAPXIMAGE icon = IconFor(e, TRUE);
+                RECT ir = MakeRect(box.left + 3 + (sz - ICON_SZ) / 2, box.top + 3 + (sz - ICON_SZ) / 2, ICON_SZ, ICON_SZ);
+                if (icon) GdiDrawImageScaled(s, icon, ir, alpha);
+                if (e->Shortcut) ShDrawShortcutArrow(s, ir);
+            }
+            IconLabel(s, r, box.bottom + 16, e->Utf8, RGB(16, 24, 34));
         } else {
             RECT ir = MakeRect(r.left + (r.right - r.left - ICON_SZ) / 2, r.top + 4, ICON_SZ, ICON_SZ);
             PAPXIMAGE icon = IconFor(e, TRUE);
@@ -1755,7 +1821,7 @@ static int ItemAt(RECT c, LONG x, LONG y)
         LONG i = Ex->Scroll + (y - ListTop(c)) / ROW_H;
         return i >= 0 && i < (LONG)Ex->Count ? (int)i : -1;
     }
-    LONG cols = GridCols(c), col = (x - ct.left - 8) / CELL_W, row = Ex->Scroll + (y - ListTop(c)) / CELL_H;
+    LONG cols = GridCols(c), col = (x - ct.left - 8) / CellW(), row = Ex->Scroll + (y - ListTop(c)) / CellH();
     if (x < ct.left + 8 || col >= cols) return -1;
     LONG i = row * cols + col;
     if (i < 0 || i >= (LONG)Ex->Count) return -1;
@@ -1953,7 +2019,7 @@ static VOID GoAddress(VOID)
 }
 
 enum { CM_OPEN = 1, CM_RENAME, CM_DELETE, CM_NEWFOLDER, CM_NEWFILE, CM_REFRESH, CM_UP, CM_NOTEPAD, CM_CUT, CM_COPY,
-       CM_PASTE, CM_PROPERTIES, CM_DRIVEPROPS, CM_FILEPROPS, CM_VIEW_ICONS, CM_VIEW_DETAILS, CM_SORT_NAME, CM_SORT_DATE, CM_SORT_TYPE,
+       CM_PASTE, CM_PROPERTIES, CM_DRIVEPROPS, CM_FILEPROPS, CM_VIEW_ICONS, CM_VIEW_DETAILS, CM_VIEW_THUMBS, CM_VIEW_FILM, CM_SORT_NAME, CM_SORT_DATE, CM_SORT_TYPE,
        CM_SORT_SIZE, CM_SELECTALL, CM_SHORTCUT, CM_OPENUF, CM_NEWWINDOW, CM_EXTRACTALL, CM_EXTRACTHERE, CM_SENDZIP, CM_APEXZIP,
        CM_ZIPEXTRACTSEL };
 enum { CM_FOLDERSBAR = 100, CM_GOBACK, CM_GOFWD, CM_GOCOMPUTER, CM_CLOSE, CM_FOLDEROPTS, CM_ABOUT, CM_INVERT, CM_FAV };
@@ -1994,6 +2060,8 @@ static VOID ShowMenuBar(PSHWINDOW w, RECT c, int i)
         viewm2[0] = (SH_MENU_ITEM){ "Folders", CM_FOLDERSBAR, FALSE, Ex->Folders };
         m[k++] = (SH_MENU_ITEM){ "Explorer Bar", 0, .Sub = viewm2, .SubCount = 1 };
         m[k++] = (SH_MENU_ITEM){ NULL, 0 };
+        m[k++] = (SH_MENU_ITEM){ "Thumbnails", CM_VIEW_THUMBS, !inFolder, Ex->View == VIEW_THUMBS, .Radio = TRUE };
+        m[k++] = (SH_MENU_ITEM){ "Filmstrip", CM_VIEW_FILM, !inFolder, Ex->View == VIEW_FILMSTRIP, .Radio = TRUE };
         m[k++] = (SH_MENU_ITEM){ "Large Icons", CM_VIEW_ICONS, !inFolder, Ex->View == VIEW_ICONS, .Radio = TRUE };
         m[k++] = (SH_MENU_ITEM){ "Details", CM_VIEW_DETAILS, !inFolder, Ex->View == VIEW_DETAILS, .Radio = TRUE };
         m[k++] = (SH_MENU_ITEM){ NULL, 0 };
@@ -2053,7 +2121,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     else if (id == EL_NEWFILE) CreateItem(FALSE);
     else if (id == EL_RENAME) BeginRename();
     else if (id == EL_DELETE) DeleteSelected();
-    else if (id == EL_VIEW) { if (Ex->CurPath[0]) { Ex->View = Ex->View == VIEW_ICONS ? VIEW_DETAILS : VIEW_ICONS; Ex->Scroll = 0; EnsureVisible(); } }
+    else if (id == EL_VIEW) { if (Ex->CurPath[0]) { Ex->View = (Ex->View + 1) % 4; Ex->Scroll = 0; EnsureVisible(); } }   /* Thumbnails, Filmstrip, Icons, Details in turn */
     else if (id >= EL_NAV && id < EL_NAV + (int)NavCount()) OpenNav((ULONG)(id - EL_NAV));
     else if (id >= EL_UFOLDER && id < EL_UFOLDER + UF_COUNT) {
         Ex->CompSel = id - EL_UFOLDER;
@@ -2349,6 +2417,24 @@ static VOID Tick(PSHWINDOW w)
 {
     Ex = Of(w);
     if (!w->Open) return;
+    if (!w->Minimized && Ex->CurPath[0] && (Ex->View == VIEW_THUMBS || Ex->View == VIEW_FILMSTRIP)) {
+        RECT c = ShClientRect(w);
+        LONG sz = Ex->View == VIEW_THUMBS ? THUMB_SZ : FILM_SZ, cols = GridCols(c), rows = VisibleRows(c);
+        WCHAR f[260];
+        BOOLEAN made = FALSE;
+        if (Ex->View == VIEW_FILMSTRIP && Ex->Selected >= 0 && Ex->Selected < (LONG)Ex->Count && ShIsPictureFileName(Ex->Entries[Ex->Selected].Name)) {
+            RECT ct = ContentRect(c);
+            LONG big = MIN(ct.right - ct.left - 32, FilmPreviewH(c) - 20);
+            EntryPath((ULONG)Ex->Selected, f, ARRAYSIZE(f));
+            if (big > 16) made = ThumbMake(f, big);
+        }
+        for (LONG i = Ex->Scroll * cols; !made && i < (LONG)Ex->Count && i < (Ex->Scroll + rows + 1) * cols; i++) {
+            if (!ShIsPictureFileName(Ex->Entries[i].Name)) continue;
+            EntryPath((ULONG)i, f, ARRAYSIZE(f));
+            made = ThumbMake(f, sz);
+        }
+        if (made) ShInvalidateWindow(w);
+    }
     if (InitFinished) {
         InitFinished = FALSE;
         Reload();
@@ -2482,12 +2568,14 @@ static VOID ContextMenu(PSHWINDOW w, int id, LONG x, LONG y)
     if (Ex->Renaming) CommitRename();
     Ex->PropsDrive = 0;
     Ex->MenuUf = -1;
-    static SH_MENU_ITEM newm[3], viewm[2], sortm[4];
+    static SH_MENU_ITEM newm[3], viewm[4], sortm[4];
     newm[0] = (SH_MENU_ITEM){ "Folder", CM_NEWFOLDER };
     newm[1] = (SH_MENU_ITEM){ NULL, 0 };
     newm[2] = (SH_MENU_ITEM){ "Text Document", CM_NEWFILE };
-    viewm[0] = (SH_MENU_ITEM){ "Large icons", CM_VIEW_ICONS, FALSE, Ex->View == VIEW_ICONS, .Radio = TRUE };
-    viewm[1] = (SH_MENU_ITEM){ "Details", CM_VIEW_DETAILS, FALSE, Ex->View == VIEW_DETAILS, .Radio = TRUE };
+    viewm[0] = (SH_MENU_ITEM){ "Thumbnails", CM_VIEW_THUMBS, FALSE, Ex->View == VIEW_THUMBS, .Radio = TRUE };
+    viewm[1] = (SH_MENU_ITEM){ "Filmstrip", CM_VIEW_FILM, FALSE, Ex->View == VIEW_FILMSTRIP, .Radio = TRUE };
+    viewm[2] = (SH_MENU_ITEM){ "Large Icons", CM_VIEW_ICONS, FALSE, Ex->View == VIEW_ICONS, .Radio = TRUE };
+    viewm[3] = (SH_MENU_ITEM){ "Details", CM_VIEW_DETAILS, FALSE, Ex->View == VIEW_DETAILS, .Radio = TRUE };
     static const PCSTR sorts[] = { "Name", "Date modified", "Type", "Size" };
     for (int i = 0; i < 4; i++) sortm[i] = (SH_MENU_ITEM){ sorts[i], CM_SORT_NAME + i, FALSE, Ex->SortBy == (ULONG)i, .Radio = TRUE };
     LONG dv = id >= EL_NAV && id < EL_NAV + (int)NavCount() ? NavDrive((ULONG)(id - EL_NAV)) : -1;
@@ -2651,7 +2739,9 @@ static VOID MenuCommand(PSHWINDOW w, int Cmd)
     case CM_FOLDEROPTS: FolderOptionsOpen(); return;
     case CM_ABOUT: ShOpenWindow(&ApxVerWindow); return;
     case CM_INVERT: for (ULONG i = 0; i < Ex->Count; i++) Ex->Entries[i].Sel = !Ex->Entries[i].Sel; break;
-    case CM_VIEW_ICONS: case CM_VIEW_DETAILS: Ex->View = Cmd == CM_VIEW_ICONS ? VIEW_ICONS : VIEW_DETAILS; Ex->Scroll = 0; EnsureVisible(); break;
+    case CM_VIEW_ICONS: case CM_VIEW_DETAILS: case CM_VIEW_THUMBS: case CM_VIEW_FILM:
+        Ex->View = Cmd == CM_VIEW_ICONS ? VIEW_ICONS : Cmd == CM_VIEW_DETAILS ? VIEW_DETAILS : Cmd == CM_VIEW_THUMBS ? VIEW_THUMBS : VIEW_FILMSTRIP;
+        Ex->Scroll = 0; EnsureVisible(); break;
     case CM_SORT_NAME: case CM_SORT_DATE: case CM_SORT_TYPE: case CM_SORT_SIZE: Ex->SortBy = (ULONG)(Cmd - CM_SORT_NAME); Reload(); break;
     default: break;
     }
