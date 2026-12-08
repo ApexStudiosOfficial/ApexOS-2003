@@ -69,8 +69,8 @@ static BOOLEAN KeySums(PCSTR k, PCSTR Salt)
    a system installed with one, but Setup no longer takes them. */
 int ShCheckProductKeyEx(PCSTR Key, int *Arch)
 {
-    /* Apex99 has one kind of key: the salt "ApexOS 2003:" (tools/mkkeys.py --apex99). An Apex99 is what
-       ApexOS calls Professional (x86) underneath. */
+    /* ApexOS 2003 has one kind of key: the salt "ApexOS 2003:" (tools/mkkeys.py product "ApexOS 2003"). It is
+       what ApexOS calls Professional (x86) underneath. */
     CHAR k[32];
     if (Arch) *Arch = ARCH_X86;
     if (!Key || KeyChars(Key, k) != 25) return ED_NONE;

@@ -2153,6 +2153,8 @@ def main():
     import mkschemes
     mkschemes.halve_rate(p('APEX', 'MEDIA', 'STARTUP.WAV'))
     make_click(p('APEX', 'MEDIA', 'CLICK.WAV'))
+    import oobemusic                                # ApexOS 2003: the OOBE's music
+    oobemusic.make(p('APEX', 'MEDIA', 'OOBE.WAV'))
     import mksounds, tempfile
     chime = os.path.join(tempfile.mkdtemp(), 'CHIME.WAV')
     make_chime(chime)

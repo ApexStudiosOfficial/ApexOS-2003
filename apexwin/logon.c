@@ -467,7 +467,7 @@ static VOID ToyHill(PSURFACE s, LONG Cx, LONG Top, LONG Rx, ULONG Crest, ULONG F
     }
 }
 
-static VOID ToyBackground(PSURFACE s)
+static VOID ToySky(PSURFACE s)
 {
     /* a clear sky, a sun's glow and a few soft clouds */
     GdiGradientRect(s, MakeRect(0, 0, SW, SH), RGB(58, 128, 228), RGB(140, 196, 250));
@@ -479,15 +479,24 @@ static VOID ToyBackground(PSURFACE s)
     ToyHill(s, SW / 5, SH - SH / 4, SW * 9 / 20, RGB(126, 204, 96), RGB(72, 150, 52));
     ToyHill(s, SW * 4 / 5, SH - SH / 5, SW * 11 / 20, RGB(106, 192, 74), RGB(58, 134, 42));
     ToyHill(s, SW / 2, SH - SH / 9, SW * 3 / 4, RGB(88, 176, 60), RGB(46, 116, 32));
-    /* the shelf along the top: the logo, the name and the edition on a little tag */
+}
+
+/* the shelf along the top: the logo, the name and a little tag (the edition, or "Setup") */
+static VOID ToyShelf(PSURFACE s, PCSTR Tag)
+{
     GdiRoundRect(s, MakeRect(16, 14, SW - 32, 52), 26, ARGB(110, 255, 255, 255), ARGB(70, 255, 255, 255));
     GdiRoundFrame(s, MakeRect(16, 14, SW - 32, 52), 26, ARGB(160, 255, 255, 255));
     GdiDrawImageScaled(s, Apxw.Logo ? Apxw.Logo : Apxw.Orb, MakeRect(30, 20, 40, 40), 255);
     FontDrawGlow(s, Apxw.FontDisplay, 80, 50, "ApexOS 2003", RGB(255, 255, 255), ARGB(120, 10, 50, 140));
-    PCSTR ed = ShEditionName() + 7;
-    LONG ex = 88 + FontMeasure(Apxw.FontDisplay, "ApexOS 2003"), ew = FontMeasure(Apxw.FontUiBold, ed) + 20;
+    LONG ex = 88 + FontMeasure(Apxw.FontDisplay, "ApexOS 2003"), ew = FontMeasure(Apxw.FontUiBold, Tag) + 20;
     GdiRoundRect(s, MakeRect(ex, 28, ew, 24), 12, RGB(255, 186, 60), RGB(240, 140, 20));
-    FontDraw(s, Apxw.FontUiBold, ex + 10, 45, ed, RGB(255, 255, 255));
+    FontDraw(s, Apxw.FontUiBold, ex + 10, 45, Tag, RGB(255, 255, 255));
+}
+
+static VOID ToyBackground(PSURFACE s)
+{
+    ToySky(s);
+    ToyShelf(s, ShEditionName() + 7);
 }
 
 /* the toy box: a big rounded white panel with a coloured lid */
@@ -1610,3 +1619,19 @@ static VOID OpenShut(BOOLEAN LogOff)
     ShBringToFront(t);
     ShInvalidateWindow(t);
 }
+
+/* ---------------------------------------------------- the Kid's Toy pieces, for Setup and the OOBE (ApexOS 2003) */
+const ULONG ShToyColors[4] = { RGB(255, 150, 40), RGB(80, 190, 70), RGB(150, 100, 230), RGB(40, 170, 230) };
+VOID ShToyScene(PSURFACE s, LONG Width, LONG Height, PCSTR Tag)
+{
+    LONG ow = SW, oh = SH;
+    SW = Width;
+    SH = Height;
+    ToySky(s);
+    if (Tag) ToyShelf(s, Tag);
+    SW = ow;
+    SH = oh;
+}
+VOID ShToyBox(PSURFACE s, RECT c, PCSTR Title) { ToyBox(s, c, Title); }
+VOID ShToyBubble(PSURFACE s, RECT b, ULONG Color, BOOLEAN Hot) { ToyBubble(s, b, Color, Hot); }
+VOID ShToyBalls(PSURFACE s, LONG Cx, LONG Cy) { ToyBalls(s, Cx, Cy); }

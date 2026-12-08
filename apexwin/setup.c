@@ -1173,7 +1173,7 @@ static NTSTATUS SaveAccountFiles(WCHAR L)
     ULONG color = WallSel >= 100 ? WallColors[WallSel - 100] & 0xFFFFFF : 0x1A4880;
     n = _snprintf(text, sizeof(text), "; ApexOS 2003 settings (from Setup)\r\n[Personalize]\r\nTheme=%u\r\nThemeName=%s\r\n"
                   "GlassIntensity=%u\r\nGlassTransparency=1\r\n[Appearance]\r\nCustomColor=0\r\nColor=000000\r\nBackground=%u\r\n"
-                  "BackgroundPicture=%u\r\nBackgroundFile=\r\nBackgroundColor=%06X\r\nPicturePosition=0\r\n",
+                  "BackgroundPicture=%u\r\nBackgroundFile=\r\nBackgroundColor=%06X\r\nPicturePosition=0\r\n[Display]\r\nWidth=800\r\nHeight=600\r\nColors=32\r\n",
                   ThemeSel, ShThemes[ThemeSel].Name, ShSettings.Intensity, src, idx, color);
     LetterPath(path, L, L"ApexOS\\settings.ini");
     st = IoWriteWholeFile(path, text, (ULONG)n);
@@ -1196,8 +1196,8 @@ static NTSTATUS SaveAccountFiles(WCHAR L)
         "Welcome to ApexOS 2003%s, %s!\r\n\r\n"
         "This file lives in your Desktop folder (C:\\Users\\%s\\Desktop), so it shows up on the desktop.\r\n\r\n"
         "A few things to try:\r\n"
-        "  - Right-click the desktop for View, Sort by, Paste and New > Folder.\r\n"
-        "  - Open Control Panel for Personalization, User Accounts and Programs and Features.\r\n"
+        "  - Right-click the desktop for Arrange Icons By, Paste and New > Folder.\r\n"
+        "  - Open Control Panel for Appearance and Themes, User Accounts and Add or Remove Programs.\r\n"
         "  - Right-click Local Disk (C:) in Computer and choose Properties to see the free space.\r\n"
         "  - Click the speaker next to the clock for the volume.\r\n\r\n"
         "You can delete this file whenever you like.\r\n", "", UserEdit.Text, folder);
@@ -1450,20 +1450,19 @@ static BOOLEAN ParseDateTime(PTIME_FIELDS t);
    account (users.ini), the defaults every account starts from (settings.ini: 800 x 600), the time zone and the clock */
 static NTSTATUS SaveGuiFiles(VOID)
 {
-    CHAR text[1200], key[32], comps[200], hash[17] = "";
+    CHAR text[1200], key[32], comps[200];
     TIME_FIELDS now;
     HalQueryRealTimeClock(&now);
     ShFormatProductKey(KeyRaw, key);
     ComponentsText(comps, sizeof(comps));
     int n = _snprintf(text, sizeof(text), "; ApexOS 2003 Setup\r\n[Setup]\r\nComputerName=%s\r\nRegisteredOwner=%s\r\nRegisteredOrganization=%s\r\n"
-                      "Workgroup=%s\r\nLocale=%s\r\nNetwork=%s\r\nInstalledOn=%u/%u/%u\r\nBuild=%u\r\nProductKey=%s\r\nEdition=%s\r\nComponents=%s\r\n",
+                      "Workgroup=%s\r\nLocale=%s\r\nNetwork=%s\r\nInstalledOn=%u/%u/%u\r\nBuild=%u\r\nProductKey=%s\r\nEdition=%s\r\nComponents=%s\r\nFirstBoot=1\r\n",
                       PcEdit.Text, OwnerEdit.Text, OrgEdit.Text, WgEdit.Text, Locales[LocaleSel], NetCustom ? "Custom" : "Typical",
                       now.Month, now.Day, now.Year, NtBuildNumber, key, ShEditionNames[KeyEdition], comps);
     NTSTATUS st = IoWriteWholeFile(L"C:\\ApexOS\\setup.ini", text, (ULONG)n);
     if (!NT_SUCCESS(st)) return st;
-    if (PwEdit.Len) ShHashPassword("Administrator", PwEdit.Text, hash);
-    n = _snprintf(text, sizeof(text), "; ApexOS 2003 user accounts. Change them in Control Panel > Users and Passwords.\r\n"
-                  "[User]\r\nName=Administrator\r\nFolder=Administrator\r\nType=Administrator\r\nPassword=%s\r\nPicture=1\r\n", hash);
+    /* no accounts yet: the OOBE makes the first one (ApexOS 2003, like XP) */
+    n = _snprintf(text, sizeof(text), "; ApexOS 2003 user accounts. Change them in Control Panel > User Accounts.\r\n");
     st = IoWriteWholeFile(L"C:\\ApexOS\\users.ini", text, (ULONG)n);
     if (!NT_SUCCESS(st)) return st;
     n = _snprintf(text, sizeof(text), "; ApexOS 2003 settings (from Setup)\r\n[Personalize]\r\nTheme=%u\r\nThemeName=%s\r\n[Display]\r\nWidth=800\r\nHeight=600\r\nColors=32\r\n",
@@ -1471,9 +1470,6 @@ static NTSTATUS SaveGuiFiles(VOID)
     st = IoWriteWholeFile(L"C:\\ApexOS\\settings.ini", text, (ULONG)n);
     if (!NT_SUCCESS(st)) return st;
     MkDir(L"C:\\Users");
-    MkDir(L"C:\\Users\\Administrator");
-    MkDir(L"C:\\Users\\Administrator\\Desktop");
-    MkDir(L"C:\\Users\\Administrator\\My Documents");
     /* the time zone, then the date and time typed on the Date and Time page */
     DtSetZone(ZoneSel);
     TIME_FIELDS tf = now;
@@ -1612,6 +1608,122 @@ PSURFACE SetupBuildBackground(LONG W, LONG H)
     PCSTR copy = "Copyright (C) 1983-2003 ApexSoft";
     FontDraw(s, Apxw.FontSmall, W - 16 - FontMeasure(Apxw.FontSmall, copy), H - 12, copy, RGB(192, 192, 192));
     return s;
+}
+
+/* ================================================================ ApexOS 2003: the GUI Setup's screen
+ * After the text screens' restart, Setup looks like XP's, done in the Kid's Toy style of the login screen: the sky
+ * and the hills, the shelf along the top ("ApexOS 2003" with a "Setup" tag), a toy box down the left with the
+ * steps and the time left, and on the right a billboard about ApexOS 2003. The wizard (Classic, like Windows
+ * 2000's) sits over the billboard while it asks its questions; while Setup installs, it gets out of the way and
+ * the progress shows down the left. */
+PSURFACE SetupBuildToyBackground(LONG W, LONG H, PCSTR Tag)
+{
+    PSURFACE s = GdiCreateSurface(W, H);
+    if (!s) return NULL;
+    ShToyScene(s, W, H, Tag);
+    PCSTR copy = "Copyright (C) 1983-2003 ApexSoft";
+    FontDraw(s, Apxw.FontSmall, W - 16 - FontMeasure(Apxw.FontSmall, copy), H - 10, copy, RGB(235, 250, 230));
+    return s;
+}
+
+static const struct { PCSTR Title, Text; PAPXIMAGE *Icon; } Billboards[] = {
+    { "A fresh new look", "ApexOS 2003 is bright and friendly: matte blue title bars, rolling green hills and a Start menu "
+      "that keeps the programs you use most just one click away. Similar windows group together on the taskbar, so "
+      "it stays tidy however much you have open.", &ShIcons.Pc },
+    { "The Internet, your way", "Apex Thundershock 6 takes you to the Web. It blocks the pop-up windows you didn't ask "
+      "for, and the Information Bar tells you when it does, so you can still see the ones you want.", &ShIcons.Browser },
+    { "Everyone gets a space of their own", "Each person who uses this computer can have an account with a picture, a "
+      "desktop and a My Documents folder of their own. Switch between accounts without closing anyone's programs.", &ShIcons.Users },
+    { "Stay safe", "Security Center keeps an eye on the Apex Firewall, Automatic Updates and virus protection, and lets "
+      "you know when something needs your attention.", &ShIcons.Shield },
+    { "Help is close by", "Help and Support Center answers your questions in plain words, and the ApexOS 2003 Tour shows "
+      "you around the first time you sign in.", &ShIcons.MbQuestion },
+    { "Music, pictures and fun", "Play your music and videos, look through your pictures, and take a break with 3D "
+      "Pinball and the other games.", &ShIcons.Media },
+};
+#define BILLBOARD_MS 24000
+
+static RECT GuiSideRect(LONG H) { return MakeRect(16, 82, 232, H - 82 - 36); }
+static RECT GuiBoardRect(LONG W, LONG H) { return MakeRect(264, 82, W - 264 - 16, H - 82 - 36); }
+
+/* where Setup is: 0 Collecting information, 1 Preparing installation (both in the text screens), 2 Installing
+   ApexOS (the wizard's questions), 3 Finalizing installation */
+static int GuiStep(VOID) { return Page == PG_INSTALL || Page == PG_DONE ? 3 : 2; }
+
+static ULONG GuiMinutes(VOID)
+{
+    static const int order[] = { PG_GUIWELCOME, PG_REGION, PG_KEY, PG_DATETIME, PG_NETWORK, PG_WORKGROUP };
+    if (Page == PG_INSTALL) return 1 + (1000 - MIN(Permille, 1000u)) * 12 / 1000;
+    if (Page == PG_DONE) return 1;
+    for (int i = 0; i < (int)ARRAYSIZE(order); i++) if (order[i] == Page) return 25 - i * 2;
+    return 13;
+}
+
+static VOID GuiBackdrop(PSURFACE s, LONG W, LONG H)
+{
+    if (!GuiPhase) return;
+    static PCSTR const steps[4] = { "Collecting information", "Preparing installation", "Installing ApexOS", "Finalizing installation" };
+    RECT side = GuiSideRect(H);
+    ShToyBox(s, side, "Setup");
+    LONG y = side.top + 76, cur = GuiStep();
+    for (LONG i = 0; i < 4; i++, y += 38) {
+        RECT b = MakeRect(side.left + 18, y - 15, 20, 20);
+        if (i < cur) {
+            ShToyBubble(s, b, ShToyColors[1], FALSE);
+            GdiFillRect(s, MakeRect(b.left + 5, b.top + 9, 3, 3), RGB(255, 255, 255));
+            for (LONG k = 0; k < 7; k++) GdiFillRect(s, MakeRect(b.left + 7 + k, b.top + 11 - k, 2, 3), RGB(255, 255, 255));
+            FontDraw(s, Apxw.FontUi, side.left + 48, y, steps[i], RGB(90, 110, 140));
+        } else if (i == cur) {
+            ShToyBubble(s, b, ShToyColors[0], TRUE);
+            FontDraw(s, Apxw.FontUiBold, side.left + 48, y, steps[i], RGB(20, 60, 140));
+        } else {
+            ShToyBubble(s, b, RGB(190, 200, 215), FALSE);
+            FontDraw(s, Apxw.FontUi, side.left + 48, y, steps[i], RGB(140, 150, 165));
+        }
+    }
+    /* the time left */
+    y += 10;
+    GdiFillRect(s, MakeRect(side.left + 18, y - 8, side.right - side.left - 36, 2), RGB(255, 196, 60));
+    FontDraw(s, Apxw.FontUi, side.left + 18, y + 18, "Setup will complete in", RGB(60, 80, 110));
+    FontDraw(s, Apxw.FontUi, side.left + 18, y + 36, "approximately:", RGB(60, 80, 110));
+    CHAR t[40];
+    ULONG m = GuiMinutes();
+    _snprintf(t, sizeof(t), "%u minute%s", m, m == 1 ? "" : "s");
+    FontDraw(s, Apxw.FontDisplay, side.left + 18, y + 70, t, RGB(20, 60, 140));
+    /* installing: what's being done, and a toy progress bar */
+    if (Page == PG_INSTALL || Page == PG_DONE) {
+        LONG py = y + 104;
+        FontDrawFit(s, Apxw.FontSmall, side.left + 18, py, Page == PG_DONE ? "Setup is restarting the computer..." : Current,
+                    RGB(60, 80, 110), side.right - side.left - 36);
+        RECT tr = MakeRect(side.left + 18, py + 10, side.right - side.left - 36, 18);
+        GdiRoundRect(s, tr, 9, RGB(214, 226, 242), RGB(236, 242, 250));
+        GdiRoundFrame(s, tr, 9, RGB(150, 176, 214));
+        LONG fw = (tr.right - tr.left - 4) * (LONG)MIN(Permille, 1000u) / 1000;
+        if (fw >= 14) GdiRoundRect(s, MakeRect(tr.left + 2, tr.top + 2, fw, 14), 7, RGB(120, 210, 90), RGB(60, 160, 40));
+    }
+    /* the billboard: the wizard covers it while it asks its questions */
+    RECT bb = GuiBoardRect(W, H);
+    ULONG i = (ULONG)(ShTicks() / BILLBOARD_MS) % ARRAYSIZE(Billboards);
+    ShToyBox(s, bb, Billboards[i].Title);
+    PAPXIMAGE ic = *Billboards[i].Icon;
+    LONG bx = bb.left + 28, by = bb.top + 78, bw = bb.right - bb.left - 56;
+    if (ic) { GdiDrawImageScaled(s, ic, MakeRect(bx, by, 64, 64), 255); bx += 84; bw -= 84; }
+    Wrapped(s, Apxw.FontUi, bx, by + 16, bw, Billboards[i].Text, RGB(40, 60, 90));
+    /* the billboard's dots: which one of how many */
+    for (ULONG k = 0; k < ARRAYSIZE(Billboards); k++)
+        ShToyBubble(s, MakeRect(bb.left + (bb.right - bb.left) / 2 - (LONG)ARRAYSIZE(Billboards) * 9 + (LONG)k * 18, bb.bottom - 30, 12, 12),
+                    k == i ? ShToyColors[0] : RGB(200, 210, 225), FALSE);
+}
+
+/* the wizard over the billboard, or out of the way while Setup installs */
+static VOID GuiPlaceWizard(VOID)
+{
+    if (!GuiPhase) return;
+    BOOLEAN away = Page == PG_INSTALL || Page == PG_DONE;
+    if (away != SetupWindow.Minimized) {
+        SetupWindow.Minimized = away;
+        ShInvalidate(MakeRect(0, 0, Apxw.Width, Apxw.Height));
+    }
 }
 
 /* ================================================================ layout */
@@ -1833,20 +1945,22 @@ static VOID WarnIcon(PSURFACE s, LONG x, LONG y, BOOLEAN Bad)
 }
 
 /* the exterior pages' watermark: navy, the mark and the name, blue and teal curves sweeping across */
+/* the exterior pages' watermark: ApexOS 2003's sky over green hills, the matte mark and the name */
 static VOID Watermark(PSURFACE s, RECT r)
 {
-    GdiFillRect(s, r, RGB(0, 0, 128));
     LONG W = r.right - r.left, H = r.bottom - r.top;
-    static const ULONG sw[5] = { RGB(0, 0, 255), RGB(0, 128, 128), RGB(255, 255, 255), RGB(0, 128, 128), RGB(0, 0, 255) };
-    for (int k = 0; k < 5; k++)
-        for (LONG x = 0; x < W; x += 2) {
-            LONG y = H - 70 - k * 6 - (LONG)((LONGLONG)H * 30 / 100 * GdiSin((LONG)(x * 400 / MAX(W, 1)) + 60) / 4096) + k * k;
-            GdiFillRect(s, MakeRect(r.left + x, r.top + y, 2, 1), sw[k]);
+    GdiGradientRect(s, r, RGB(40, 104, 210), RGB(120, 180, 245));
+    static const ULONG hill[2][2] = { { RGB(110, 196, 80), RGB(60, 140, 44) }, { RGB(88, 176, 60), RGB(46, 116, 32) } };
+    for (int k = 0; k < 2; k++)
+        for (LONG x = 0; x < W; x++) {
+            LONG y = H - 56 + k * 22 - (LONG)((LONGLONG)26 * GdiSin((LONG)((x + k * 70) * 512 / MAX(W, 1))) / 4096);
+            if (y < H) GdiGradientRect(s, MakeRect(r.left + x, r.top + y, 1, H - y), hill[k][0], hill[k][1]);
         }
     PAPXIMAGE mark = Apxw.Logo ? Apxw.Logo : SETUP_LOGO;
     if (mark) GdiDrawImageScaled(s, mark, MakeRect(r.left + (W - 80) / 2, r.top + 34, 80, 80), 255);
-    FontDraw(s, Apxw.FontUi, r.left + (W - FontMeasure(Apxw.FontUi, "ApexSoft")) / 2, r.top + 140, "ApexSoft", RGB(192, 192, 192));
-    FontDraw(s, Apxw.FontDisplay, r.left + (W - FontMeasure(Apxw.FontDisplay, "ApexOS 2003")) / 2, r.top + 172, "ApexOS 2003", RGB(255, 255, 255));
+    FontDraw(s, Apxw.FontUi, r.left + (W - FontMeasure(Apxw.FontUi, "ApexSoft")) / 2, r.top + 140, "ApexSoft", RGB(225, 236, 255));
+    FontDraw(s, Apxw.FontDisplay, r.left + (W - FontMeasure(Apxw.FontDisplay, "ApexOS")) / 2, r.top + 172, "ApexOS", RGB(255, 255, 255));
+    FontDraw(s, Apxw.FontDisplay, r.left + (W - FontMeasure(Apxw.FontDisplay, "2003")) / 2, r.top + 204, "2003", RGB(255, 210, 90));
 }
 
 static PAPXIMAGE Thumb(ULONG i)
@@ -2668,6 +2782,7 @@ static VOID GoTo(int P)
     }
     CaretOn = TRUE;
     LastBlink = ShTicks();
+    GuiPlaceWizard();
     ShInvalidateWindow(&SetupWindow);
 }
 
@@ -2771,7 +2886,7 @@ static VOID Next(VOID)
         GuiMsg[0] = 0;
         switch (Page) {
         case PG_GUIWELCOME: GoTo(Upgrade ? PG_KEY : PG_REGION); return;
-        case PG_REGION: GoTo(PG_NAME); return;
+        case PG_REGION: GoTo(PG_KEY); return;        /* ApexOS 2003: your name and the computer's are the OOBE's */
         case PG_NAME:
             if (!OwnerEdit.Len) { strcpy(GuiMsg, "Type your name. (The organization can stay blank.)"); ShDing(); ShInvalidateWindow(&SetupWindow); return; }
             GoTo(PG_KEY); return;
@@ -2819,7 +2934,7 @@ static VOID Next(VOID)
     }
     switch (Page) {
     case PG_KEY:
-        if (KeyEdition != ED_NONE && GuiPhase) GoTo(Upgrade ? PG_INSTALL : PG_COMPUTER);
+        if (KeyEdition != ED_NONE && GuiPhase) GoTo(Upgrade ? PG_INSTALL : PG_DATETIME);
         else if (KeyEdition != ED_NONE && FromText) GoTo(Upgrade ? PG_SUMMARY : PG_FEATURES);   /* the licence and the partition: the text screens */
         else if (KeyEdition != ED_NONE) GoTo(PG_LICENSE);
         else if (KeyWrongDisc) {
@@ -2858,11 +2973,11 @@ static VOID Back(VOID)
         switch (Page) {
         case PG_REGION: GoTo(PG_GUIWELCOME); break;
         case PG_NAME: GoTo(PG_REGION); break;
-        case PG_KEY: GoTo(Upgrade ? PG_GUIWELCOME : PG_NAME); break;
+        case PG_KEY: GoTo(Upgrade ? PG_GUIWELCOME : PG_REGION); break;
         case PG_COMPUTER: GoTo(PG_KEY); break;
         case PG_FEATURES: GoTo(PG_COMPUTER); break;
         case PG_ICONS: GoTo(PG_FEATURES); break;
-        case PG_DATETIME: GoTo(IconsPage() ? PG_ICONS : PG_FEATURES); break;
+        case PG_DATETIME: GoTo(PG_KEY); break;
         case PG_NETWORK: GoTo(PG_DATETIME); break;
         case PG_WORKGROUP: GoTo(PG_NETWORK); break;
         }
@@ -3234,6 +3349,15 @@ static VOID Tick(PSHWINDOW w)
         }
         ShInvalidateWindow(w);
     }
+    if (GuiPhase) {                                 /* the screen behind: the progress, the time left, the billboards */
+        static ULONGLONG LastBack;
+        if (now - LastBack >= (Page == PG_INSTALL || Page == PG_DONE ? 500u : 2000u)) {
+            LastBack = now;
+            ShInvalidate(MakeRect(0, 0, Apxw.Width, Apxw.Height));
+        }
+        GuiPlaceWizard();
+        if (Page == PG_DONE && DoneAt && now >= DoneAt + 3000) { DoneAt = 0; Restart(); }
+    }
     if (Busy || Page == PG_DONE) {
         if (now - LastPoll >= 120) {                 /* animate the progress */
             LastPoll = now;
@@ -3348,7 +3472,9 @@ VOID SetupBeginGuiPhase(VOID)
     FeatMeasured = TRUE;
     SetupWindow.Title = "ApexOS 2003 Setup";
     LONG ww = SetupWindow.Rect.right - SetupWindow.Rect.left, wh = SetupWindow.Rect.bottom - SetupWindow.Rect.top;
-    SetupWindow.Rect = MakeRect((Apxw.Width - ww) / 2, MAX(0, 91 + (Apxw.Height - 121 - wh) / 2), ww, wh);
+    RECT bb = GuiBoardRect(Apxw.Width, Apxw.Height);        /* over the billboard */
+    SetupWindow.Rect = MakeRect(MAX(bb.left, (bb.left + bb.right - ww) / 2), MAX(0, (bb.top + bb.bottom - wh) / 2), ww, wh);
+    ShSetupBackdrop = GuiBackdrop;
     GoTo(PG_GUIWELCOME);
     ShOpenWindow(&SetupWindow);
     ShBringToFront(&SetupWindow);
@@ -3369,7 +3495,7 @@ static NTSTATUS RewriteSetupIni(VOID)
             ULONG ln = (ULONG)(p - line);
             if (p < end) p++;
             if (!_strnicmp(line, "FirstBoot=", 10) || !_strnicmp(line, "UserName=", 9) || !_strnicmp(line, "ComputerName=", 13) ||
-                !_strnicmp(line, "NetworkLocation=", 16)) continue;
+                !_strnicmp(line, "NetworkLocation=", 16) || !_strnicmp(line, "RegisteredOwner=", 16)) continue;
             ln = MIN(ln, (ULONG)sizeof(text) - 300 - n);
             memcpy(text + n, line, ln);
             n += ln;
@@ -3378,9 +3504,62 @@ static NTSTATUS RewriteSetupIni(VOID)
         }
         ExFreePool(old);
     } else n = (ULONG)_snprintf(text, sizeof(text), "; ApexOS 2003 Setup\r\n[Setup]\r\n");
-    n += (ULONG)_snprintf(text + n, sizeof(text) - n, "UserName=%s\r\nComputerName=%s\r\nNetworkLocation=%s\r\n",
-                          UserEdit.Text, PcEdit.Text, where[NetLocation]);
+    n += (ULONG)_snprintf(text + n, sizeof(text) - n, "UserName=%s\r\nRegisteredOwner=%s\r\nComputerName=%s\r\nNetworkLocation=%s\r\n",
+                          UserEdit.Text, UserEdit.Text, PcEdit.Text, where[NetLocation]);
     return IoWriteWholeFile(L"C:\\ApexOS\\setup.ini", text, n);
+}
+
+/* ---------------------------------------------------------------- ApexOS 2003's OOBE (oobe.c)
+ * The OOBE asks its questions on its own screen; Setup saves the answers, the same way First Boot did. */
+
+/* the Apex97 user whose documents Setup brought across (MIGRATE.INI), for the OOBE's name box */
+BOOLEAN SetupMigratedUser(PCHAR Name, ULONG Size)
+{
+    PCHAR d; ULONG n;
+    Name[0] = 0;
+    if (!NT_SUCCESS(IoReadWholeFile(L"C:\\ApexOS\\MIGRATE\\MIGRATE.INI", (PVOID *)&d, &n))) return FALSE;
+    for (ULONG i = 0; i + 5 < n; i++) if (!_strnicmp(d + i, "User=", 5)) {
+        ULONG m = 0;
+        for (ULONG j = i + 5; j < n && d[j] != '\r' && d[j] != '\n' && m + 1 < Size; j++) Name[m++] = d[j];
+        Name[m] = 0;
+        break;
+    }
+    ExFreePool(d);
+    return TRUE;
+}
+
+/* the first account (an administrator, with the first picture), the computer's name, and Apex97's documents in
+   the new account's Documents folder */
+NTSTATUS SetupCreateFirstAccount(PCSTR Name, PCSTR Password, PCSTR Computer)
+{
+    ShEditSet(&UserEdit, Name, FALSE);
+    ShEditSet(&PwEdit, Password, FALSE);
+    ShEditSet(&PcEdit, Computer, FALSE);
+    Picture = 1;
+    ThemeSel = SH_DEFAULT_THEME;
+    WallSel = -1;
+    NetLocation = 0;
+    NTSTATUS st = SaveAccountFiles(L'C');
+    if (NT_SUCCESS(st)) st = RewriteSetupIni();
+    if (!NT_SUCCESS(st)) return st;
+    CHAR folder[40];
+    FolderName(Name, folder, sizeof(folder));
+    WCHAR wf[40], docs[200], path[400];
+    RtlAnsiToUnicode(wf, ARRAYSIZE(wf), folder);
+    _snwprintf(docs, ARRAYSIZE(docs), L"C:\\Users\\%s\\Documents", wf);
+    MkDir(docs);
+    MigCount = 0; MigBytes = 0;
+    MigRead(L"C:\\ApexOS\\MIGRATE\\MYDOCS", L"", 0);
+    for (ULONG i = 0; i < MigCount; i++) {
+        _snwprintf(path, ARRAYSIZE(path), L"%s\\%s", docs, MigFiles[i].Rel);
+        if (MigFiles[i].Dir) MkDir(path);
+        else { IoWriteWholeFile(path, MigFiles[i].Data, MigFiles[i].Size); ExFreePool(MigFiles[i].Data); }
+    }
+    if (MigCount) DbgPrint("Setup: %u of Apex97's documents moved to %S\n", MigCount, docs);
+    MigCount = 0;
+    ZwDeleteFile(L"C:\\ApexOS\\MIGRATE\\MIGRATE.INI");
+    DbgPrint("Setup: the OOBE made the account \"%s\" on %s\n", Name, Computer);
+    return STATUS_SUCCESS;
 }
 
 /* ---------------------------------------------------------------- Ultimate's extras at First Boot (Milestone 38)

@@ -101,6 +101,7 @@ enum { LOOK_NONE, LOOK_AQUA, LOOK_LIQUID, LOOK_Y2K, LOOK_80S, LOOK_PLEX, LOOK_SL
        LOOK_GLASSCORE, LOOK_MAC84, LOOK_MAC99 };   /* the last three: Apex Plus, Milestone 39 */
 extern ULONG ShLook;
 extern ULONG ShColorDepth;      /* Apex99: 2, 16, 256, 24 or 32 (depth.c) */
+extern BOOLEAN ShSetup16;       /* ApexOS 2003: Setup in 16 colours (from the disc), not the GUI Setup or the OOBE */
 extern ULONG ShDepthOverride;   /* Apex99: 16 for the boot screen and Setup, else 0 (depth.c) */
 #define SH_DEPTH (ShDepthOverride ? ShDepthOverride : ShColorDepth)   /* the depth on the screen now */
 #define SH_PALETTED(d) ((d) == 2 || (d) == 16 || (d) == 256)   /* 2, 16 or 256 colours (24 and 32 are bits: true colour) */
@@ -118,6 +119,7 @@ extern BOOLEAN ShDark;
 #define SH_BUILTIN_THEMES 12     /* Apex99: Classic Y2K and the Desktop Themes from Apex Plus 97 */
 #define SH_THEME_COUNT 40       /* the built-in ones, then slots for installed custom themes (empty: Name NULL) */
 #define SH_DEFAULT_THEME 0      /* Kid's Toy Blue */
+#define SH_CLASSIC_THEME 3      /* Classic Y2K: Setup's wizard keeps it */
 extern APX_THEME ShThemes[SH_THEME_COUNT];
 
 /* a theme as the .apxtheme file holds it (themefile.c) */
@@ -520,6 +522,7 @@ VOID XpAfterLogon(VOID);
 BOOLEAN XpInternetTest(VOID);
 VOID XpStartUpdateScan(VOID);
 LONG XpUpdateState(VOID);
+VOID XpSetAutoUpdates(BOOLEAN On);
 BOOLEAN XpAutoUpdatesOn(VOID);
 extern SHWINDOW MailWindow;                  /* Apex99: Apex Mail (mail99.c) */
 VOID MailInitialize(VOID);
@@ -709,6 +712,12 @@ extern BOOLEAN ShShowHiddenFiles, ShShowSuperHidden, ShFullPathTitle;   /* Apex9
 extern BOOLEAN ShSetupMode;                  /* started from the disc: the Setup environment (shell.c) */
 VOID ShLeaveSetupMode(VOID);                 /* on to the desktop ("Try ApexOS") */
 extern BOOLEAN ShFirstBoot;                  /* setup.ini FirstBoot=1: the account, theme and network are still to be chosen */
+VOID SetupBeginFirstBoot(VOID);
+/* ApexOS 2003's OOBE (oobe.c), and what it asks Setup to do (setup.c) */
+extern SHWINDOW OobeWindow;
+VOID     OobeBegin(VOID);
+BOOLEAN  SetupMigratedUser(PCHAR Name, ULONG Size);
+NTSTATUS SetupCreateFirstAccount(PCSTR Name, PCSTR Password, PCSTR Computer);
 VOID SetupBeginFirstBoot(VOID);              /* setup.c: the First Boot pages, in the Setup environment */
 VOID SetupBeginGuiPhase(VOID);                 /* Apex99: the Setup Wizard, after the text screens copied the files */
 BOOLEAN SetupGuiPending(VOID);                 /* ...when \SystemRoot\GUISETUP.INI says so */
@@ -716,6 +725,7 @@ VOID ShFirstBootSelectUser(PCSTR Name);      /* shell.c: First Boot's new accoun
 VOID ShFirstBootDone(BOOLEAN HasPassword);   /* shell.c: load what First Boot saved and go to the desktop */
 VOID SetupStartTextMode(VOID);      /* Apex99: Setup from the disc starts in its text screens (setup.c) */
 PSURFACE SetupBuildBackground(LONG W, LONG H);
+PSURFACE SetupBuildToyBackground(LONG W, LONG H, PCSTR Tag);   /* ApexOS 2003: the GUI Setup's and the OOBE's */
 /* product keys (prodkey.c) */
 enum { ED_NONE = -1, ED_HOME, ED_PROFESSIONAL, ED_WORKSTATION, ED_SERVER, ED_MEDIACENTER, ED_ULTIMATE, ED_STARTER /* Milestone 30 */,
        ED_ENTERPRISE, ED_BUSINESS, ED_EMBEDDED /* Milestone 38 */, ED_STUDENT, ED_EDUCATOR /* Milestone 39 */, ED_COUNT };
@@ -1257,5 +1267,15 @@ VOID     QuickLookInitialize(VOID);
 VOID     AccessInitialize(VOID);
 VOID     FirewallInitialize(VOID);
 VOID     AutoPlayInitialize(VOID);
+
+/* logon.c: the Kid's Toy pieces, for Setup and the OOBE (ApexOS 2003) */
+extern const ULONG ShToyColors[4];
+VOID ShToyScene(PSURFACE s, LONG Width, LONG Height, PCSTR Tag);
+VOID ShToyBox(PSURFACE s, RECT c, PCSTR Title);
+VOID ShToyBubble(PSURFACE s, RECT b, ULONG Color, BOOLEAN Hot);
+VOID ShToyBalls(PSURFACE s, LONG Cx, LONG Cy);
+/* shell.c: Setup paints over its background (the GUI Setup's steps and billboards) */
+typedef VOID (*SH_BACKDROP_FN)(PSURFACE s, LONG Width, LONG Height);
+extern SH_BACKDROP_FN ShSetupBackdrop;
 
 #endif

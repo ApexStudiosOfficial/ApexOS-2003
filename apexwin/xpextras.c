@@ -156,7 +156,7 @@ static VOID AuClick(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
 {
     UNREFERENCED_PARAMETER(x); UNREFERENCED_PARAMETER(y); UNREFERENCED_PARAMETER(Dbl);
     if (id == AU_SCAN) XpStartUpdateScan();
-    else if (id == AU_AUTO) AuAuto = !AuAuto;
+    else if (id == AU_AUTO) XpSetAutoUpdates(!AuAuto);
     ShInvalidateWindow(w);
 }
 static VOID AuTick(PSHWINDOW w)
@@ -165,6 +165,14 @@ static VOID AuTick(PSHWINDOW w)
     if (AuState == 1 || shown != AuState) { shown = AuState; ShInvalidateWindow(w); }
 }
 BOOLEAN XpAutoUpdatesOn(VOID) { return AuAuto; }
+/* Automatic Updates on or off (the OOBE asks): kept in C:\ApexOS\AUTOUPD.INI */
+VOID XpSetAutoUpdates(BOOLEAN On)
+{
+    AuAuto = On;
+    CHAR t[80];
+    int n = _snprintf(t, sizeof(t), "; Apex Update\r\n[AutomaticUpdates]\r\nOn=%u\r\n", On ? 1 : 0);
+    IoWriteWholeFile(L"C:\\ApexOS\\AUTOUPD.INI", t, (ULONG)n);
+}
 
 /* ================================================================ Security Center */
 enum { SC_ROW = EL_FIRST, SC_MANAGE = EL_FIRST + 10, SC_RES = EL_FIRST + 20 };
@@ -435,6 +443,11 @@ static VOID Setup(PSHWINDOW w, PCSTR Title, PAPXIMAGE Icon, LONG Wd, LONG Ht)
 
 VOID XpExtrasInitialize(VOID)
 {
+    PCHAR au; ULONG aun;
+    if (NT_SUCCESS(IoReadWholeFile(L"C:\\ApexOS\\AUTOUPD.INI", (PVOID *)&au, &aun))) {
+        for (ULONG i = 0; i + 4 <= aun; i++) if (!_strnicmp(au + i, "On=0", 4)) AuAuto = FALSE;
+        ExFreePool(au);
+    }
     SHWINDOW *w = &ApexUpdateWindow;
     Setup(w, "Apex Update", ShIcons.Network16, 560, 380);
     w->Paint = AuPaint; w->HitTest = AuHit; w->Click = AuClick; w->Tick = AuTick;

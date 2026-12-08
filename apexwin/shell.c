@@ -2807,6 +2807,7 @@ static VOID RenderRegion(RECT r)
     if (first < 0) {
         first = 0;
         GdiCopySurface(s, Apxw.Wallpaper, r);   /* in Setup, the Setup background */
+        if (ShSetupMode && ShSetupBackdrop) ShSetupBackdrop(s, W, H);
         if (!ShSetupMode) {
             DrawWatermark(s);
             DrawDesktopIcons(s);
@@ -3443,28 +3444,38 @@ static ULONG DeskSelectedPaths(WCHAR (*Buf)[260], PCWSTR *Ptrs, ULONG Max)
 }
 
 /* "Try ApexOS without installing": from the Setup environment to the desktop */
+SH_BACKDROP_FN ShSetupBackdrop;
+BOOLEAN ShSetup16 = TRUE;
 static BOOLEAN SavedAnimations = FALSE, InSetupLook;
-static VOID SetupLook(BOOLEAN On)
+static ULONG SavedTheme;
+/* ApexOS 2003: the disc's Setup in 16 colours with nothing animated (Windows 2000's); the GUI Setup and the
+   OOBE from the hard disk in full colour. Setup's wizard stays in Classic Y2K either way. */
+static VOID SetupLook(BOOLEAN On, BOOLEAN Colors16)
 {
     if (On) {
-        if (!InSetupLook) SavedAnimations = ShAnimations;
+        if (!InSetupLook) { SavedAnimations = ShAnimations; SavedTheme = ShSettings.Theme; }
         InSetupLook = TRUE;
         ShSetupMode = TRUE;                     /* (before the boot screen's end looks: it keeps the 16 colours) */
-        ShDepthOverride = 16;
-        ShAnimations = FALSE;
+        ShSetup16 = Colors16;
+        if (Colors16) { ShDepthOverride = 16; ShAnimations = FALSE; } else ShDepthOverride = 0;
+        ShSettings.Theme = SH_CLASSIC_THEME;
+        ShComputeColors();
         return;
     }
     if (!InSetupLook) return;
     InSetupLook = FALSE;
+    ShSetup16 = FALSE;
     ShDepthOverride = 0;
     ShAnimations = SavedAnimations;
+    ShSettings.Theme = SavedTheme;
+    ShComputeColors();
 }
 
 VOID ShLeaveSetupMode(VOID)
 {
     if (!ShSetupMode) return;
     ShSetupMode = FALSE;
-    SetupLook(FALSE);
+    SetupLook(FALSE, FALSE);
     DbgPrint("Shell: the desktop in %u colours (override %u)\n", ShColorDepth, ShDepthOverride);
     /* the disc's edition may not have Setup's Fluent (Server, Embedded: Classic) */
     if (!ShThemeAllowed(ShSettings.Theme)) ShApplyTheme(ShFirstAllowedTheme(ShEffectiveEdition()), FALSE);
@@ -5295,34 +5306,14 @@ VOID ShFirstBootDone(BOOLEAN HasPassword)
     ShLoadIdentity();
     ShLoadAccounts();
     ShSetupMode = FALSE;
-    SetupLook(FALSE);
+    SetupLook(FALSE, FALSE);
     ShInvalidate(MakeRect(0, 0, W, H));
     if (!ShAccountCount) { ShLeaveSetupMode(); return; }
-    BeginLogon(LOGON_WELCOME);
-    LogonSetBusy(TRUE);
-    LogonMessage("Preparing your desktop...", 0);
-    LogonSpin(1200);
-    ShLogonFinished(0);
-    ShRunStartupPrograms();
+    BeginLogon(LOGON_WELCOME);                  /* ApexOS 2003: the Welcome screen, with the new account on it */
+    ShApplyAppearance(TRUE);                     /* the real wallpaper behind it */
     /* ApexOS Ultimate's Apex Office and Apex Games: Setup set them up in First Boot (setup.c, Milestone 38) */
 }
 
-/* the First Boot screen: the Setup background with the orb, while ApexOS gets ready for first use */
-static VOID FirstBootIntro(VOID)
-{
-    /* Apex99: one still screen (16 colours, nothing moving) */
-    PSURFACE bg = SetupBuildBackground(W, H);
-    if (!bg) return;
-    PCSTR t1 = "ApexOS 2003 is getting ready for first use", t2 = "Please wait...";
-    GdiCopySurface(Apxw.Back, bg, MakeRect(0, 0, W, H));
-    GdiSetClip(Apxw.Back, NULL);
-    LONG cx = W / 2, cy = H / 2;
-    FontDraw(Apxw.Back, Apxw.FontDisplay, cx - FontMeasure(Apxw.FontDisplay, t1) / 2, cy, t1, RGB(255, 255, 255));
-    FontDraw(Apxw.Back, Apxw.FontUi, cx - FontMeasure(Apxw.FontUi, t2) / 2, cy + 30, t2, RGB(255, 255, 255));
-    ApxwPresent(Apxw.Back, MakeRect(0, 0, W, H));
-    KeSleepMs(2000);
-    GdiFreeSurface(bg);
-}
 
 VOID ShLogonPower(int Cmd)
 {
@@ -5748,21 +5739,19 @@ VOID DesktopThread(PVOID Context)
     ReloadDesktop();
     BOOLEAN guiSetup = !FromDisc && SetupGuiPending();     /* Apex99: the Setup Wizard, after the text screens' restart */
     BOOLEAN firstBoot = !FromDisc && !guiSetup && ShFirstBoot && !ShAccountCount;
-    if (FromDisc || firstBoot || guiSetup) SetupLook(TRUE);   /* Apex99: Setup in 16 colours, nothing animated */
+    if (FromDisc || firstBoot || guiSetup) SetupLook(TRUE, FromDisc);   /* the disc's Setup in 16 colours, nothing animated */
     if (FromDisc) {                                       /* like booting a Windows disc: the Setup environment */
         ShSetupMode = TRUE;
         InstallWallpaper(SetupBuildBackground(W, H), FALSE);
         SetupStartTextMode();                             /* Apex99: Windows 2000's blue text screens first, then the wizard */
     } else if (guiSetup) {
         ShSetupMode = TRUE;
-        InstallWallpaper(SetupBuildBackground(W, H), FALSE);
+        InstallWallpaper(SetupBuildToyBackground(W, H, "Setup"), FALSE);
         SetupBeginGuiPhase();
-    } else if (firstBoot) {                               /* installed, never started: First Boot (Windows' OOBE) */
+    } else if (firstBoot) {                               /* installed, never started: the OOBE (ApexOS 2003: oobe.c) */
         ShSetupMode = TRUE;
-        InstallWallpaper(SetupBuildBackground(W, H), FALSE);
-        FirstBootIntro();
-        GdiCopySurface(Apxw.Scratch, Apxw.Back, MakeRect(0, 0, W, H));
-        SetupBeginFirstBoot();
+        InstallWallpaper(SetupBuildToyBackground(W, H, NULL), FALSE);
+        OobeBegin();
     }
     if (ShAccountCount && autoLogon < 0 && !guiSetup) BeginLogon(LOGON_WELCOME);
     else if (autoLogon >= 0) DbgPrint("Shell: \"%s\" signed in automatically\n", ShUserName);

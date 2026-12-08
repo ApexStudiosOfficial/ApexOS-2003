@@ -3,6 +3,7 @@
  */
 #include "apxwin.h"
 extern BOOLEAN ShSetupMode;
+extern BOOLEAN ShSetup16;
 extern ULONG ShColorDepth, ShDepthOverride;    /* (Apex99: depth.c) */
 #ifndef SH_PALETTED
 #define SH_PALETTED(d) ((d) == 2 || (d) == 16 || (d) == 256)   /* 2, 16 or 256 colours (24 and 32 are bits) */
@@ -802,7 +803,7 @@ static VOID Y2kSplash(VOID)
         frame++;
         KeSleepMs(33);
     }
-    if (!ShSetupMode) ShDepthOverride = 0;     /* the desktop in its own depth (Setup keeps 16: shell.c) */
+    if (!ShSetupMode || !ShSetup16) ShDepthOverride = 0;     /* the desktop in its own depth (the disc's Setup keeps 16: shell.c) */
 }
 
 /* Classic 80s (Apex Plus): black, cyan, magenta and white - big pixel letters, a ruled band above and
