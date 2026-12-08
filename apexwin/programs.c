@@ -26,7 +26,7 @@ static const SH_PROGRAM BuiltIn[] = {
     { "Notepad", "notepad.exe", "Write and edit text files", &ShIcons.Notepad, &NotepadWindow, NULL, PC_ACCESSORIES, FALSE },
     { "Apex Paint", "mspaint.exe", "Draw and edit pictures", &ShIcons.Paint, &PaintWindow, NULL, PC_ACCESSORIES, FALSE },
     { "Apex Thundershock", "iexplore.exe", "Browse the web: search, read and follow links", &ShIcons.Browser, &BrowserWindow, NULL, PC_MAIN, FALSE },
-    { "Photos", "photos.exe", "Look at your pictures, and the Sample Pictures", &ShIcons.Photos, &PhotosWindow, NULL, PC_MAIN, FALSE },
+    { "Picture and Fax Viewer", "photos.exe", "Look at your pictures, and the Sample Pictures", &ShIcons.Photos, &PhotosWindow, NULL, PC_MAIN, FALSE },
     { "Apex Media Center", "ehshell.exe", "Your pictures, music and videos on the big screen", &ShIcons.MediaCenter, &MediaCenterWindow, NULL, PC_MAIN, FALSE },
     { "Apex Mail", "apexmail.exe", "Read and write e-mail", &ShIcons.Mail, &MailWindow, NULL, PC_MAIN, FALSE },
     { "Media Player", "wmplayer.exe", "Play music: WAV files and the Sample Music", &ShIcons.Media, &MediaPlayerWindow, NULL, PC_MAIN, FALSE },
@@ -143,7 +143,7 @@ static int ProgramFeature(const SH_PROGRAM *p)
    ApexOS's later ones */
 static BOOLEAN NotInApex99(const SH_PROGRAM *p)
 {
-    static const PCSTR gone[] = { "vpc.exe", "apexzip.exe", "photos.exe", "ehshell.exe", "themecreator.exe", "netconnect", "apexsec.exe",
+    static const PCSTR gone[] = { "vpc.exe", "apexzip.exe", "ehshell.exe", "themecreator.exe", "netconnect", "apexsec.exe",
                                   "servermanager.exe", "sysadmin.exe", "srvconnect.exe", "livesetup", "mstsc.exe", "inventory.exe",
                                   "gpedit.msc", "classroom.exe", "classjoin", "theaterpos.exe", "firewall.cpl", "logonui", "multitasking",
                                   };

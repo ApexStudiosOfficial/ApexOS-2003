@@ -1,5 +1,9 @@
 /*
- * photos.c - Photos: looks at pictures, like Windows' Photos app. Opening a
+ * photos.c - ApexOS 2003: the Picture and Fax Viewer (XP's look: the picture on white, a row of round
+ * buttons along the bottom - Previous, Next, Best Fit, Actual Size, Slide Show, Zoom In and Out, Rotate both
+ * ways, Delete, Edit). It began as ApexOS's Photos:
+ *
+ * Photos: looks at pictures, like Windows' Photos app. Opening a
  * picture shows it fitted to the window on a dark backdrop, with the other
  * pictures in its folder a click (or an arrow key) away; the mouse wheel and
  * + / - zoom, dragging pans, Ctrl+R rotates, F5 runs a slideshow, Delete sends
@@ -36,7 +40,8 @@ static int GridScroll;
 static CHAR TitleBuf[300];
 static WCHAR Folder[260];
 
-enum { PH_PREV = EL_FIRST, PH_NEXT, PH_ZOOMIN, PH_ZOOMOUT, PH_FIT, PH_ROTATE, PH_DELETE, PH_SLIDE, PH_EDIT, PH_BACK, PH_IMAGE, PH_THUMB = 100 };
+enum { PH_PREV = EL_FIRST, PH_NEXT, PH_ZOOMIN, PH_ZOOMOUT, PH_FIT, PH_ROTATE, PH_DELETE, PH_SLIDE, PH_EDIT, PH_BACK, PH_IMAGE, PH_ACTUAL, PH_ROTATEL, PH_THUMB = 100 };
+#define VIEWER "ApexOS Picture and Fax Viewer"
 
 /* ------------------------------------------------------------ the file list */
 static VOID AddFile(PCWSTR Path)
@@ -117,8 +122,8 @@ static VOID SetTitle(VOID)
         CHAR n[200];
         PCWSTR leaf = ShLeafName(Files[Cur].Path);
         ShUtf16ToUtf8(n, sizeof(n), leaf, (ULONG)wcslen(leaf));
-        _snprintf(TitleBuf, sizeof(TitleBuf), "%s - Photos", n);
-    } else strcpy(TitleBuf, "Photos");
+        _snprintf(TitleBuf, sizeof(TitleBuf), "%s - " VIEWER, n);
+    } else strcpy(TitleBuf, VIEWER);
     PhotosWindow.Title = TitleBuf;
     ShInvalidateTaskbar();
 }
@@ -175,7 +180,8 @@ static PSURFACE ScaleFrame(const ULONG *Src, LONG SW, LONG SH, LONG DW, LONG DH)
     return d;
 }
 
-static RECT Stage(RECT c) { return (RECT){ c.left, c.top + BAR_H, c.right, c.bottom }; }
+/* viewing: the picture above the button row; the collection: under its heading */
+static RECT Stage(RECT c) { return Cur >= 0 ? (RECT){ c.left, c.top, c.right, c.bottom - BAR_H } : (RECT){ c.left, c.top + BAR_H, c.right, c.bottom }; }
 
 static LONG FitZoom(RECT c)
 {
@@ -211,38 +217,81 @@ static PSURFACE MakeThumb(PCWSTR Path)
 }
 
 /* ------------------------------------------------------------ painting */
+static const int RowIds[] = { PH_PREV, PH_NEXT, 0, PH_FIT, PH_ACTUAL, PH_SLIDE, 0, PH_ZOOMIN, PH_ZOOMOUT, 0, PH_ROTATE, PH_ROTATEL, 0, PH_DELETE, PH_EDIT, 0, PH_BACK };
 static RECT BtnRect(RECT c, int id)
 {
-    LONG cx = (c.left + c.right) / 2;
-    switch (id) {
-    case PH_BACK: return MakeRect(c.left + 8, c.top + 8, 92, 28);
-    case PH_ZOOMOUT: return MakeRect(cx - 150, c.top + 8, 34, 28);
-    case PH_FIT: return MakeRect(cx - 112, c.top + 8, 70, 28);
-    case PH_ZOOMIN: return MakeRect(cx - 38, c.top + 8, 34, 28);
-    case PH_ROTATE: return MakeRect(cx + 4, c.top + 8, 70, 28);
-    case PH_SLIDE: return MakeRect(cx + 78, c.top + 8, 86, 28);
-    case PH_EDIT: return MakeRect(c.right - 196, c.top + 8, 92, 28);
-    case PH_DELETE: return MakeRect(c.right - 100, c.top + 8, 92, 28);
-    case PH_PREV: { RECT s = Stage(c); return MakeRect(s.left + 10, (s.top + s.bottom) / 2 - 30, 40, 60); }
-    case PH_NEXT: { RECT s = Stage(c); return MakeRect(s.right - 50, (s.top + s.bottom) / 2 - 30, 40, 60); }
+    LONG w = 0;
+    for (ULONG i = 0; i < ARRAYSIZE(RowIds); i++) w += RowIds[i] ? 34 : 10;
+    LONG x = (c.left + c.right - w) / 2, y = c.bottom - BAR_H + 6;
+    for (ULONG i = 0; i < ARRAYSIZE(RowIds); i++) {
+        if (RowIds[i] == id) return MakeRect(x, y, 32, 32);
+        x += RowIds[i] ? 34 : 10;
     }
     return MakeRect(0, 0, 0, 0);
 }
 
-static VOID BarButton(PSURFACE s, RECT r, PCSTR Text, BOOLEAN Hot)
+static VOID GdiFrameRect(PSURFACE s, RECT r, ULONG c)
 {
-    GdiRoundRect(s, r, 4, ARGB(Hot ? 70 : 30, 255, 255, 255), ARGB(Hot ? 45 : 15, 255, 255, 255));
-    LONG w = FontMeasure(Apxw.FontUi, Text);
-    FontDraw(s, Apxw.FontUi, (r.left + r.right - w) / 2, r.top + 19, Text, RGB(235, 238, 245));
+    GdiFillRect(s, MakeRect(r.left, r.top, r.right - r.left, 1), c);
+    GdiFillRect(s, MakeRect(r.left, r.bottom - 1, r.right - r.left, 1), c);
+    GdiFillRect(s, MakeRect(r.left, r.top, 1, r.bottom - r.top), c);
+    GdiFillRect(s, MakeRect(r.right - 1, r.top, 1, r.bottom - r.top), c);
 }
 
-static VOID Arrow(PSURFACE s, RECT r, BOOLEAN Right, BOOLEAN Hot)
+/* the buttons' pictures, drawn: soft and round, like XP's viewer */
+static VOID Glyph(PSURFACE s, RECT r, int id, BOOLEAN Hot)
 {
-    GdiRoundRect(s, r, 6, ARGB(Hot ? 150 : 70, 0, 0, 0), ARGB(Hot ? 150 : 70, 0, 0, 0));
+    if (Hot) {
+        GdiRoundRect(s, r, 6, RGB(255, 255, 255), RGB(225, 234, 248));
+        GdiRoundFrame(s, r, 6, RGB(140, 170, 220));
+    }
     LONG cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
-    for (LONG i = 0; i < 9; i++) {
-        LONG x = Right ? cx - 4 + i : cx + 4 - i;
-        GdiFillRect(s, MakeRect(x, cy - 9 + i, 2, 18 - 2 * i), RGB(240, 240, 245));
+    ULONG green = RGB(60, 160, 50), blue = RGB(50, 110, 200), ink = RGB(70, 80, 100);
+    switch (id) {
+    case PH_PREV: case PH_NEXT: {
+        GdiRoundRect(s, MakeRect(cx - 11, cy - 11, 22, 22), 11, RGB(120, 200, 100), green);
+        BOOLEAN right = id == PH_NEXT;
+        for (LONG i = 0; i < 7; i++) { LONG x = right ? cx - 3 + i : cx + 3 - i; GdiFillRect(s, MakeRect(x, cy - 6 + i, 1, 13 - 2 * i), RGB(255, 255, 255)); }
+        break;
+    }
+    case PH_FIT: GdiFrameRect(s, MakeRect(cx - 10, cy - 8, 20, 16), blue); GdiFillRect(s, MakeRect(cx - 6, cy - 4, 12, 8), RGB(150, 190, 240)); break;
+    case PH_ACTUAL: GdiFrameRect(s, MakeRect(cx - 10, cy - 8, 20, 16), blue); FontDraw(s, Apxw.FontSmall, cx - 8, cy + 5, "1:1", ink); break;
+    case PH_SLIDE:
+        GdiFillRect(s, MakeRect(cx - 11, cy - 8, 22, 14), RGB(90, 140, 220));
+        GdiFillRect(s, MakeRect(cx - 9, cy - 6, 18, 10), RGB(190, 220, 250));
+        GdiFillRect(s, MakeRect(cx - 1, cy + 6, 2, 5), ink);
+        break;
+    case PH_ZOOMIN: case PH_ZOOMOUT:
+        GdiRoundFrame(s, MakeRect(cx - 9, cy - 9, 14, 14), 7, ink);
+        GdiRoundFrame(s, MakeRect(cx - 8, cy - 8, 12, 12), 6, ink);
+        for (LONG i = 0; i < 6; i++) GdiFillRect(s, MakeRect(cx + 3 + i, cy + 3 + i, 3, 2), ink);
+        GdiFillRect(s, MakeRect(cx - 5, cy - 3, 6, 2), ink);
+        if (id == PH_ZOOMIN) GdiFillRect(s, MakeRect(cx - 3, cy - 5, 2, 6), ink);
+        break;
+    case PH_ROTATE: case PH_ROTATEL: {
+        BOOLEAN cw = id == PH_ROTATE;
+        for (LONG a = 0; a < 270; a += 6) {
+            LONG ang = cw ? a + 135 : 45 - a;
+            LONG x = cx + 8 * GdiCos((LONG)(ang * 1024 / 360) & 1023) / 4096, y = cy + 8 * GdiSin((LONG)(ang * 1024 / 360) & 1023) / 4096;
+            GdiFillRect(s, MakeRect(x - 1, y - 1, 3, 3), blue);
+        }
+        LONG ex = cw ? cx - 6 : cx + 6;
+        for (LONG i = 0; i < 5; i++) GdiFillRect(s, MakeRect(ex - i, cy - 9 + i, 2 * i + 1, 1), blue);
+        break;
+    }
+    case PH_DELETE:
+        for (LONG i = 0; i < 14; i++) {
+            GdiFillRect(s, MakeRect(cx - 7 + i, cy - 7 + i, 3, 2), RGB(210, 50, 40));
+            GdiFillRect(s, MakeRect(cx + 5 - i, cy - 7 + i, 3, 2), RGB(210, 50, 40));
+        }
+        break;
+    case PH_EDIT:
+        for (LONG i = 0; i < 12; i++) GdiFillRect(s, MakeRect(cx - 7 + i, cy + 5 - i, 4, 3), RGB(230, 170, 40));
+        GdiFillRect(s, MakeRect(cx - 9, cy + 6, 4, 3), ink);
+        break;
+    case PH_BACK:                                  /* all the pictures: a little grid */
+        for (int i = 0; i < 4; i++) GdiFillRect(s, MakeRect(cx - 9 + (i % 2) * 10, cy - 9 + (i / 2) * 10, 8, 8), RGB(120, 160, 220));
+        break;
     }
 }
 
@@ -257,72 +306,71 @@ static RECT ThumbRect(RECT c, int i)
 static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
 {
     if (!Files || (!FileCount && Cur < 0)) LoadCollection();
-    GdiFillRect(s, c, RGB(32, 32, 36));
-    /* the command bar */
-    GdiFillRect(s, MakeRect(c.left, c.top, c.right - c.left, BAR_H), RGB(43, 43, 48));
-    GdiFillRect(s, MakeRect(c.left, c.top + BAR_H - 1, c.right - c.left, 1), RGB(60, 60, 66));
+    GdiFillRect(s, c, RGB(255, 255, 255));
+    if (Cur < 0) {                                   /* the heading */
+        GdiGradientRect(s, MakeRect(c.left, c.top, c.right - c.left, BAR_H), RGB(236, 242, 252), RGB(214, 226, 246));
+        GdiFillRect(s, MakeRect(c.left, c.top + BAR_H - 1, c.right - c.left, 1), RGB(170, 190, 225));
+    } else {                                         /* the button row */
+        GdiGradientRect(s, MakeRect(c.left, c.bottom - BAR_H, c.right - c.left, BAR_H), RGB(246, 248, 252), RGB(226, 232, 244));
+        GdiFillRect(s, MakeRect(c.left, c.bottom - BAR_H, c.right - c.left, 1), RGB(190, 200, 220));
+    }
     RECT st = Stage(c), clip = s->Clip, sc;
     if (Cur < 0) {
-        FontDraw(s, Apxw.FontDisplay, c.left + 16, c.top + 31, "Collection", RGB(240, 240, 245));
+        FontDraw(s, Apxw.FontDisplay, c.left + 16, c.top + 31, "My Pictures", RGB(30, 60, 130));
         CHAR t[64];
         _snprintf(t, sizeof(t), "%u pictures in Pictures and the Sample Pictures", FileCount);
-        FontDraw(s, Apxw.FontUi, c.left + 170, c.top + 28, t, RGB(160, 165, 175));
+        FontDraw(s, Apxw.FontUi, c.left + 180, c.top + 28, t, RGB(80, 100, 140));
         if (IntersectRect(&sc, &clip, &st)) {
             GdiSetClip(s, &sc);
             for (ULONG i = 0; i < FileCount; i++) {
                 RECT r = ThumbRect(c, (int)i);
                 if (r.bottom < st.top || r.top > st.bottom) continue;
                 BOOLEAN hot = w->Hot == PH_THUMB + (int)i;
-                if (hot) GdiRoundRect(s, InflateRectR(r, 4), 6, ARGB(40, 255, 255, 255), ARGB(40, 255, 255, 255));
+                if (hot) GdiRoundRect(s, InflateRectR(r, 4), 6, RGB(225, 234, 248), RGB(225, 234, 248));
                 RECT box = MakeRect(r.left, r.top, r.right - r.left, r.right - r.left);
-                GdiFillRect(s, box, RGB(24, 24, 28));
+                GdiFillRect(s, box, RGB(255, 255, 255)); GdiFrameRect(s, box, RGB(200, 208, 222));
                 PSURFACE th = Files[i].Thumb;
                 if (th) GdiBlit(s, box.left + (box.right - box.left - th->Width) / 2, box.top + (box.bottom - box.top - th->Height) / 2, th);
                 else GdiDrawImageScaled(s, ShIcons.Picture, MakeRect(box.left + 46, box.top + 46, 48, 48), Files[i].Tried ? 120 : 200);
                 CHAR n[120];
                 PCWSTR leaf = ShLeafName(Files[i].Path);
                 ShUtf16ToUtf8(n, sizeof(n), leaf, (ULONG)wcslen(leaf));
-                FontDrawFit(s, Apxw.FontSmall, r.left + 2, r.bottom - 3, n, RGB(200, 205, 215), r.right - r.left - 4);
+                FontDrawFit(s, Apxw.FontSmall, r.left + 2, r.bottom - 3, n, RGB(30, 30, 30), r.right - r.left - 4);
             }
-            if (!FileCount) FontDraw(s, Apxw.FontUi, st.left + 24, st.top + 40, "No pictures yet. Put some in your Pictures folder.", RGB(170, 175, 185));
+            if (!FileCount) FontDraw(s, Apxw.FontUi, st.left + 24, st.top + 40, "No pictures yet. Put some in your My Pictures folder.", RGB(90, 100, 120));
             GdiSetClip(s, &clip);
         }
         return;
     }
-    BarButton(s, BtnRect(c, PH_BACK), "Collection", w->Hot == PH_BACK);
-    BarButton(s, BtnRect(c, PH_ZOOMOUT), "-", w->Hot == PH_ZOOMOUT);
-    CHAR zt[16];
-    _snprintf(zt, sizeof(zt), Zoom ? "%d%%" : "Fit", Zoom);
-    BarButton(s, BtnRect(c, PH_FIT), zt, w->Hot == PH_FIT);
-    BarButton(s, BtnRect(c, PH_ZOOMIN), "+", w->Hot == PH_ZOOMIN);
-    BarButton(s, BtnRect(c, PH_ROTATE), "Rotate", w->Hot == PH_ROTATE);
-    BarButton(s, BtnRect(c, PH_SLIDE), Slideshow ? "Stop show" : "Slideshow", w->Hot == PH_SLIDE);
-    BarButton(s, BtnRect(c, PH_EDIT), "Edit", w->Hot == PH_EDIT);
-    BarButton(s, BtnRect(c, PH_DELETE), "Delete", w->Hot == PH_DELETE);
+    for (ULONG i = 0; i < ARRAYSIZE(RowIds); i++) {
+        if (!RowIds[i]) {                           /* a divider */
+            RECT p = BtnRect(c, RowIds[i - 1]);
+            GdiFillRect(s, MakeRect(p.right + 5, p.top + 4, 1, 24), RGB(190, 200, 220));
+            continue;
+        }
+        Glyph(s, BtnRect(c, RowIds[i]), RowIds[i], w->Hot == RowIds[i] || (RowIds[i] == PH_SLIDE && Slideshow));
+    }
     if (IntersectRect(&sc, &clip, &st)) {
         GdiSetClip(s, &sc);
         if (Loaded) {
             EnsureView(c);
             if (View) {
                 LONG x = (st.left + st.right - ViewW) / 2 + PanX, y = (st.top + st.bottom - ViewH) / 2 + PanY;
-                GdiFillRect(s, MakeRect(x + 4, y + 6, ViewW, ViewH), ARGB(80, 0, 0, 0));
+                GdiFillRect(s, MakeRect(x + 3, y + 3, ViewW, ViewH), RGB(210, 214, 222));
                 GdiBlit(s, x, y, View);
             }
         } else {
-            PCSTR t = LoadFailed ? "Photos can't open this picture. It reads PNG, JPEG, GIF and BMP." : "";
-            FontDraw(s, Apxw.FontUi, (st.left + st.right - FontMeasure(Apxw.FontUi, t)) / 2, (st.top + st.bottom) / 2, t, RGB(200, 200, 210));
-        }
-        if (FileCount > 1 && !Slideshow) {
-            Arrow(s, BtnRect(c, PH_PREV), FALSE, w->Hot == PH_PREV);
-            Arrow(s, BtnRect(c, PH_NEXT), TRUE, w->Hot == PH_NEXT);
+            PCSTR t = LoadFailed ? "The viewer can't open this picture. It reads PNG, JPEG, GIF and BMP." : "";
+            FontDraw(s, Apxw.FontUi, (st.left + st.right - FontMeasure(Apxw.FontUi, t)) / 2, (st.top + st.bottom) / 2, t, RGB(90, 100, 120));
         }
         /* the details, bottom left */
         if (Loaded) {
             CHAR t[96];
             _snprintf(t, sizeof(t), "%d x %d%s   %d of %u", Img.Width, Img.Height, Img.Frames > 1 ? "   animated" : "", Cur + 1, FileCount);
             LONG tw = FontMeasure(Apxw.FontSmall, t);
-            GdiRoundRect(s, MakeRect(st.left + 10, st.bottom - 30, tw + 16, 22), 4, ARGB(140, 0, 0, 0), ARGB(140, 0, 0, 0));
-            FontDraw(s, Apxw.FontSmall, st.left + 18, st.bottom - 14, t, RGB(220, 222, 230));
+            GdiSetClip(s, &clip);
+            UNREFERENCED_PARAMETER(tw);
+            FontDrawFit(s, Apxw.FontSmall, c.left + 10, c.bottom - BAR_H / 2 + 4, t, RGB(110, 120, 140), BtnRect(c, PH_PREV).left - c.left - 16);
         }
         GdiSetClip(s, &clip);
     }
@@ -339,12 +387,7 @@ static int HitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
         for (ULONG i = 0; i < FileCount; i++) { r = ThumbRect(c, (int)i); if (PtInRect(&r, x, y)) return PH_THUMB + (int)i; }
         return 0;
     }
-    static const int ids[] = { PH_BACK, PH_ZOOMOUT, PH_FIT, PH_ZOOMIN, PH_ROTATE, PH_SLIDE, PH_EDIT, PH_DELETE };
-    for (ULONG i = 0; i < ARRAYSIZE(ids); i++) { r = BtnRect(c, ids[i]); if (PtInRect(&r, x, y)) return ids[i]; }
-    if (FileCount > 1 && !Slideshow) {
-        r = BtnRect(c, PH_PREV); if (PtInRect(&r, x, y)) return PH_PREV;
-        r = BtnRect(c, PH_NEXT); if (PtInRect(&r, x, y)) return PH_NEXT;
-    }
+    for (ULONG i = 0; i < ARRAYSIZE(RowIds); i++) if (RowIds[i]) { r = BtnRect(c, RowIds[i]); if (PtInRect(&r, x, y)) return RowIds[i]; }
     r = Stage(c);
     return PtInRect(&r, x, y) ? PH_IMAGE : 0;
 }
@@ -424,8 +467,10 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     case PH_NEXT: Step(1); break;
     case PH_ZOOMIN: SetZoom(EffZoom(c) * 5 / 4 + 1); break;
     case PH_ZOOMOUT: SetZoom(EffZoom(c) * 4 / 5); break;
-    case PH_FIT: Zoom = Zoom ? 0 : 100; PanX = PanY = 0; break;
+    case PH_FIT: Zoom = 0; PanX = PanY = 0; break;
+    case PH_ACTUAL: Zoom = 100; PanX = PanY = 0; break;
     case PH_ROTATE: Rotate(); break;
+    case PH_ROTATEL: Rotate(); Rotate(); Rotate(); break;
     case PH_SLIDE: Slideshow = !Slideshow; SlideAt = KeQueryTickCount() + 3000; break;
     case PH_EDIT: if (Cur >= 0) PaintOpenFile(Files[Cur].Path); return;
     case PH_DELETE: AskDelete(); return;
@@ -459,7 +504,7 @@ static VOID ContextMenu(PSHWINDOW w, int id, LONG x, LONG y)
     static SH_MENU_ITEM m[6];
     m[0] = (SH_MENU_ITEM){ "Set as desktop background", PM_WALLPAPER };
     m[1] = (SH_MENU_ITEM){ NULL, 0 };
-    m[2] = (SH_MENU_ITEM){ "Edit with Apex Paint", PM_EDIT };
+    m[2] = (SH_MENU_ITEM){ "Edit with Paint", PM_EDIT };
     m[3] = (SH_MENU_ITEM){ "Rotate", PM_ROTATE, Cur < 0 };
     m[4] = (SH_MENU_ITEM){ NULL, 0 };
     m[5] = (SH_MENU_ITEM){ "Delete", PM_DELETE };
@@ -502,7 +547,8 @@ static VOID Wheel(PSHWINDOW w, LONG Delta)
 static VOID Key(PSHWINDOW w, PKEY_EVENT k)
 {
     RECT c = ShClientRect(w);
-    if (k->E0 && (k->Code == 0x4B || k->Code == 0x4D) && Cur >= 0) Step(k->Code == 0x4D ? 1 : -1);
+    if (k->Code == 0x1C && Cur < 0 && FileCount) Show(0);                     /* Enter: start at the first */
+    else if (k->E0 && (k->Code == 0x4B || k->Code == 0x4D) && Cur >= 0) Step(k->Code == 0x4D ? 1 : -1);
     else if (k->Ch == '+' || k->Ch == '=') SetZoom(EffZoom(c) * 5 / 4 + 1);
     else if (k->Ch == '-') SetZoom(EffZoom(c) * 4 / 5);
     else if (k->Ch == '0') { Zoom = 0; PanX = PanY = 0; }
@@ -579,7 +625,7 @@ static BOOLEAN QueryClose(PSHWINDOW w)
 VOID PhotosInitialize(VOID)
 {
     SHWINDOW *w = &PhotosWindow;
-    strcpy(TitleBuf, "Photos");
+    strcpy(TitleBuf, VIEWER);
     w->Title = TitleBuf;
     w->Icon = ShIcons.Photos16;
     w->Rect = MakeRect(120, 50, 800 + 2 * FRAME, 560 + TITLE_H + FRAME);
