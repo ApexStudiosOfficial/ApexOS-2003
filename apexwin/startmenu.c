@@ -681,7 +681,7 @@ static BOOLEAN StdClick(RECT m, int Id)
         case LK_CPANEL: ShLaunchProgram(ShFindProgram("control.exe")); break;
         case LK_PRINTERS: ShLaunch("control printers"); break;
         case LK_HELP: ShLaunch("helpctr.exe"); break;
-        case LK_SEARCHLK: ShLaunchProgram(ShFindProgram("explorer.exe")); break;
+        case LK_SEARCHLK: ShOpenWindow(&SearchCompWindow); ShBringToFront(&SearchCompWindow); break;
         case LK_RUN: ShCloseStartMenu(); ShShowRunDialog(); break;
         }
         return TRUE;

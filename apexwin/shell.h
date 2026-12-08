@@ -525,6 +525,8 @@ BOOLEAN XpInternetTest(VOID);
 VOID XpStartUpdateScan(VOID);
 LONG XpUpdateState(VOID);
 VOID XpSetAutoUpdates(BOOLEAN On);
+extern SHWINDOW SearchCompWindow; /* search.c */
+VOID SearchCompInitialize(VOID);
 BOOLEAN XpAutoUpdatesOn(VOID);
 extern SHWINDOW MailWindow;                  /* Apex99: Apex Mail (mail99.c) */
 VOID MailInitialize(VOID);

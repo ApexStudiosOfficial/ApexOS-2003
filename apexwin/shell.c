@@ -5575,6 +5575,7 @@ VOID DesktopThread(PVOID Context)
     SolitaireInitialize();
     Games99Initialize();                         /* Apex99: FreeCell, Mahjong, War */
     XpExtrasInitialize();                        /* ApexOS 2003: Apex Update, Security Center, Help and Support, the Tour */
+    SearchCompInitialize();                      /* ApexOS 2003: the Search Companion */
     MailInitialize();                            /* Apex99: Apex Mail */
     HardwareInitialize();
     FontViewInitialize();
