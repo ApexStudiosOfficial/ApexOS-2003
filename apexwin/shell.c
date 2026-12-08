@@ -871,7 +871,8 @@ static BOOLEAN InstallWallpaper(PSURFACE wp, BOOLEAN Animate)
     if (!blur) { GdiFreeSurface(wp); return FALSE; }
     GdiBoxBlur(blur, wp, 10, 3);
     PSURFACE oldWp = Apxw.Wallpaper, oldBlur = Apxw.WallBlur;
-    PSURFACE before = Animate ? GdiCreateSurface(W, H) : NULL;
+    PSURFACE before = NULL;                    /* ApexOS 2003: the new wallpaper just appears */
+    UNREFERENCED_PARAMETER(Animate);
     if (before) GdiCopySurface(before, Apxw.Back, MakeRect(0, 0, W, H));
     Apxw.Wallpaper = wp;
     Apxw.WallBlur = blur;
@@ -2943,7 +2944,7 @@ VOID ShShowPopupMenu(PSHWINDOW Owner, const SH_MENU_ITEM *Items, ULONG Count, LO
     PopupRect = LayoutMenu(PopupItems, PopupCount, X, Y, 0);
     PopupOpen = TRUE;
     PopupHot = -1;
-    PopupShownAt = ShAnimations && ShStyle != STYLE_CLASSIC ? KeQueryTickCount() : 0;   /* Classic menus just appear, like 95's */
+    PopupShownAt = 0;                         /* ApexOS 2003: menus just appear (no fades) */
     ShInvalidate(PopupBounds());
     ShPlaySound(SND_MENU);
 }
@@ -3006,7 +3007,7 @@ static VOID FullScreenMessage(BOOLEAN Restart, ULONG Ms)
     if (fade && screen) {
         GdiCopySurface(Apxw.Scratch, Apxw.Back, MakeRect(0, 0, W, H));
         LogonPaintExit(screen, W, H, style, Restart);
-        ULONG step = style == EXIT_CLASSIC ? 256 : 32;            /* 9x didn't fade */
+        ULONG step = 256;                                     /* ApexOS 2003: no fade (the Turn Off box's grey is the only one) */
         for (ULONG t = step; t < 256; t += step) {
             GdiCrossfade(fade, Apxw.Scratch, screen, t);
             ApxwPresent(fade, MakeRect(0, 0, W, H));
@@ -5222,24 +5223,8 @@ static VOID LogonSpin(ULONG Ms)
    wallpaper, then the icons and the taskbar fade in on it. From = the last Welcome frame. */
 static VOID RevealDesktop(PSURFACE From)
 {
-    RenderRegion(MakeRect(0, 0, W, H));                 /* the desktop, all of it */
-    PSURFACE fade = GdiCreateSurface(W, H);
-    PSURFACE wall = Apxw.Wallpaper && Apxw.Wallpaper->Width == W && Apxw.Wallpaper->Height == H ? Apxw.Wallpaper : Apxw.Back;
-    if (fade && From && From->Width == W && From->Height == H) {
-        for (ULONG i = 1; i <= 14; i++) {               /* ~0.45 s: Welcome -> the wallpaper (eased) */
-            ULONG e = i * 256 / 14, t = e * e * (768 - 2 * e) / 65536;
-            GdiCrossfade(fade, From, wall, MIN(t, 256u));
-            ApxwPresent(fade, MakeRect(0, 0, W, H));
-            KeSleepMs(22);
-        }
-        if (wall != Apxw.Back)
-            for (ULONG i = 1; i <= 9; i++) {            /* ~0.3 s: the icons and the taskbar come in */
-                GdiCrossfade(fade, wall, Apxw.Back, i * 256 / 9);
-                ApxwPresent(fade, MakeRect(0, 0, W, H));
-                KeSleepMs(22);
-            }
-    }
-    if (fade) GdiFreeSurface(fade);
+    UNREFERENCED_PARAMETER(From);                       /* ApexOS 2003: no dissolve; the desktop just appears */
+    RenderRegion(MakeRect(0, 0, W, H));
     PresentRect(MakeRect(0, 0, W, H));
     ClearDirty();
 }
@@ -5341,7 +5326,7 @@ static VOID LogOff(VOID)
     LogonSetBusy(TRUE);
     LogonSetMessage("Logging off...");
     RenderRegion(MakeRect(0, 0, W, H));
-    if (desk && fade)
+    if (desk && fade && FALSE)                    /* ApexOS 2003: no fade into "Logging off..." */
         for (ULONG i = 1; i <= 10; i++) {
             GdiCrossfade(fade, desk, Apxw.Back, i * 256 / 10);
             ApxwPresent(fade, MakeRect(0, 0, W, H));

@@ -10,10 +10,13 @@
  *            and nothing to the left or to the right). Hint, Shuffle, Undo.
  *  War       you and the computer split the deck; each turns up a card, the higher takes both. A tie is
  *            war: three face down and one up, the higher takes the lot. Whoever ends with all 52 wins.
+ *
+ * ApexOS 2003 adds Spider Solitaire and Hearts, the way XP did.
  */
 #include "shell.h"
 
 SHWINDOW FreeCellWindow, MahjongWindow, WarWindow;
+extern SHWINDOW SpiderWindow, HeartsWindow;
 
 #define MENU_H   21
 #define STAT_H   22
@@ -707,6 +710,605 @@ static VOID WrKey(PSHWINDOW w, PKEY_EVENT k)
 static VOID WrOpened(PSHWINDOW w) { UNREFERENCED_PARAMETER(w); WrDeal(); }
 
 /* ======================================================================== */
+/* ======================================================================== Spider Solitaire (ApexOS 2003)
+ * Two decks in ten columns (54 dealt, the top of each face up); the other 50 wait in the stock, dealt ten at a
+ * time, one on every column. Move a card onto one a rank higher of any suit; a run of the same suit, in order,
+ * moves together. A run from king to ace of one suit goes off the table. Take off all eight to win.
+ * Difficulty: one suit (beginner), two suits (intermediate) or four suits (advanced). The score starts at 500,
+ * loses one a move and gains 100 a run. */
+SHWINDOW SpiderWindow;
+enum { SP_COL = 40, SP_STOCK = 60, SP_FELT = 200 };
+enum { SPM_NEW = 1, SPM_RESTART, SPM_UNDO, SPM_DEAL, SPM_HINT, SPM_EASY, SPM_MEDIUM, SPM_HARD, SPM_EXIT, SPM_HOW, SPM_ABOUT };
+typedef struct { signed char Col[10][110]; UCHAR N[10], Down[10]; signed char Stock[50]; UCHAR StockN, Done; LONG Score, Moves; } SPSTATE;
+static SPSTATE Sp, SpUndo[40];
+static ULONG SpUndoN, SpGame, SpSuits = 1;
+static int SpSelCol = -1, SpSelIdx, SpHintFrom = -1, SpHintTo = -1;
+static BOOLEAN SpWon;
+
+#define SP_GAP 6
+static LONG SpLeft(RECT a) { return a.left + (a.right - a.left - (10 * CW + 9 * SP_GAP)) / 2; }
+static LONG SpFan(RECT a, int col, BOOLEAN Up)
+{
+    LONG room = a.bottom - a.top - 16 - CH - 8;
+    int n = Sp.N[col];
+    LONG down = 6, up = 20;
+    if (n > 1) {
+        LONG need = Sp.Down[col] * down + (n - 1 - Sp.Down[col]) * up;
+        if (need > room) { up = MAX(8L, (room - Sp.Down[col] * 4) / MAX(1, n - 1 - Sp.Down[col])); down = 4; }
+    }
+    return Up ? up : down;
+}
+static RECT SpCardRect(RECT a, int col, int i)
+{
+    LONG y = a.top + 10;
+    for (int k = 0; k < i; k++) y += SpFan(a, col, k >= Sp.Down[col]);
+    return MakeRect(SpLeft(a) + col * (CW + SP_GAP), y, CW, CH);
+}
+static RECT SpStockRect(RECT a) { return MakeRect(a.right - 14 - CW - 4 * 9, a.bottom - CH - 10, CW + 4 * 9, CH); }
+
+static VOID SpDeal(ULONG Game)
+{
+    SpGame = Game;
+    Rng = Game * 2246822519u + 11;
+    signed char deck[104];
+    for (int i = 0; i < 104; i++) {
+        int rank = i % 13, set = i / 13;            /* eight sets of 13 */
+        int suit = SpSuits == 1 ? 3 : SpSuits == 2 ? (set % 2 ? 2 : 3) : set % 4;
+        deck[i] = (signed char)(suit * 13 + rank);
+    }
+    for (int i = 103; i > 0; i--) { int j = (int)Rand((ULONG)i + 1); signed char t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
+    memset(&Sp, 0, sizeof(Sp));
+    int k = 0;
+    for (int col = 0; col < 10; col++) {
+        int n = col < 4 ? 6 : 5;
+        for (int i = 0; i < n; i++) Sp.Col[col][i] = deck[k++];
+        Sp.N[col] = (UCHAR)n;
+        Sp.Down[col] = (UCHAR)(n - 1);
+    }
+    for (int i = 0; i < 50; i++) Sp.Stock[i] = deck[k++];
+    Sp.StockN = 50;
+    Sp.Score = 500;
+    SpUndoN = 0;
+    SpSelCol = SpHintFrom = SpHintTo = -1;
+    SpWon = FALSE;
+    ShInvalidateWindow(&SpiderWindow);
+}
+
+static VOID SpSnap(VOID) { if (SpUndoN == ARRAYSIZE(SpUndo)) { memmove(SpUndo, SpUndo + 1, sizeof(SpUndo[0]) * (ARRAYSIZE(SpUndo) - 1)); SpUndoN--; } SpUndo[SpUndoN++] = Sp; }
+/* where a movable run (one suit, in order) starts in a column */
+static int SpRunStart(int col)
+{
+    int n = Sp.N[col];
+    if (!n) return 0;
+    int i = n - 1;
+    while (i > Sp.Down[col] && Suit(Sp.Col[col][i - 1]) == Suit(Sp.Col[col][i]) && Rank(Sp.Col[col][i - 1]) == Rank(Sp.Col[col][i]) + 1) i--;
+    return i;
+}
+static VOID SpTurnUp(int col) { if (Sp.N[col] && Sp.Down[col] >= Sp.N[col]) Sp.Down[col] = Sp.N[col] - 1; }
+/* a whole king-to-ace run of one suit on top goes off */
+static VOID SpTakeRuns(int col)
+{
+    int n = Sp.N[col];
+    if (n < 13 || n - 13 < Sp.Down[col]) return;
+    int top = Sp.Col[col][n - 1];
+    if (Rank(top) != 0) return;
+    for (int i = 1; i < 13; i++) {
+        int c = Sp.Col[col][n - 1 - i], p = Sp.Col[col][n - i];
+        if (Suit(c) != Suit(p) || Rank(c) != Rank(p) + 1) return;
+    }
+    Sp.N[col] -= 13;
+    Sp.Done++;
+    Sp.Score += 100;
+    SpTurnUp(col);
+    if (Sp.Done == 8) { SpWon = TRUE; ShPlaySound(SND_NOTIFY); }
+}
+static BOOLEAN SpMove(int From, int Idx, int To)
+{
+    if (From == To || Idx < SpRunStart(From) || Idx >= Sp.N[From]) return FALSE;
+    if (Sp.N[To] && Rank(Sp.Col[To][Sp.N[To] - 1]) != Rank(Sp.Col[From][Idx]) + 1) return FALSE;
+    SpSnap();
+    int k = Sp.N[From] - Idx;
+    for (int i = 0; i < k; i++) Sp.Col[To][Sp.N[To]++] = Sp.Col[From][Idx + i];
+    Sp.N[From] = (UCHAR)Idx;
+    SpTurnUp(From);
+    Sp.Score--;
+    Sp.Moves++;
+    SpTakeRuns(To);
+    return TRUE;
+}
+static VOID SpDealRow(PSHWINDOW w)
+{
+    if (!Sp.StockN) return;
+    for (int c = 0; c < 10; c++) if (!Sp.N[c]) { GmInfo(w, "Spider", "You can't deal a new row while any column is empty."); return; }
+    SpSnap();
+    for (int c = 0; c < 10; c++) Sp.Col[c][Sp.N[c]++] = Sp.Stock[--Sp.StockN];
+    for (int c = 0; c < 10; c++) SpTakeRuns(c);
+    SpSelCol = -1;
+}
+/* a hint: the best move it sees (a same-suit join first, then any) */
+static VOID SpHint(VOID)
+{
+    for (int pass = 0; pass < 2; pass++)
+        for (int f = 0; f < 10; f++) {
+            if (!Sp.N[f]) continue;
+            int i = SpRunStart(f), c = Sp.Col[f][i];
+            for (int t = 0; t < 10; t++) {
+                if (t == f || !Sp.N[t]) continue;
+                int d = Sp.Col[t][Sp.N[t] - 1];
+                if (Rank(d) != Rank(c) + 1) continue;
+                if (pass == 0 && Suit(d) != Suit(c)) continue;
+                if (pass == 1 && i > Sp.Down[f] && Rank(Sp.Col[f][i - 1]) == Rank(c) + 1) continue;   /* no use */
+                SpHintFrom = f; SpHintTo = t;
+                return;
+            }
+        }
+    SpHintFrom = SpHintTo = -1;
+}
+
+static VOID SpPaint(PSHWINDOW w, PSURFACE s, RECT c)
+{
+    RECT a = GmArea(c);
+    GdiFillRect(s, a, FELT);
+    for (int col = 0; col < 10; col++) {
+        RECT base = SpCardRect(a, col, 0);
+        if (!Sp.N[col]) Edge(s, base, RGB(0, 80, 0), RGB(0, 200, 0));
+        for (int i = 0; i < Sp.N[col]; i++) {
+            RECT r = SpCardRect(a, col, i);
+            ShDrawCard(s, r.left, r.top, Sp.Col[col][i], i >= Sp.Down[col]);
+            if (col == SpSelCol && i >= SpSelIdx) GdiFillRect(s, MakeRect(r.left + 2, r.top + 2, CW - 4, 4), RGB(0, 0, 128));
+        }
+        if (col == SpHintFrom || col == SpHintTo) {
+            RECT r = SpCardRect(a, col, MAX(Sp.N[col] - 1, 0));
+            Edge(s, InflateRectR(r, 2), RGB(255, 255, 0), RGB(255, 255, 0));
+        }
+    }
+    /* the stock, bottom right: one back a row left to deal */
+    RECT st = SpStockRect(a);
+    for (int i = 0; i < Sp.StockN / 10; i++) ShDrawCard(s, st.right - CW - i * 9, st.top, 0, FALSE);
+    /* the runs taken off, bottom left */
+    for (int i = 0; i < Sp.Done; i++) ShDrawCard(s, a.left + 14 + i * 14, a.bottom - CH - 10, 3 * 13 + 12, TRUE);
+    CHAR l[80], r[48];
+    static PCSTR const lvl[5] = { "", "One suit", "Two suits", "", "Four suits" };
+    if (SpWon) _snprintf(l, sizeof(l), "You won! Score: %d. Press F2 for another game.", Sp.Score);
+    else _snprintf(l, sizeof(l), "Score: %d    Moves: %d    %s", Sp.Score, Sp.Moves, lvl[SpSuits]);
+    _snprintf(r, sizeof(r), "Deals left: %u", Sp.StockN / 10);
+    GmFrame(w, s, c, l, r);
+}
+
+static int SpHitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
+{
+    UNREFERENCED_PARAMETER(w);
+    int m = GmHitMenu(c, x, y);
+    if (m) return m;
+    RECT a = GmArea(c), st = SpStockRect(a);
+    if (Sp.StockN && PtInRect(&st, x, y)) return SP_STOCK;
+    for (int col = 0; col < 10; col++) {
+        RECT top = SpCardRect(a, col, 0), bot = SpCardRect(a, col, MAX(Sp.N[col] - 1, 0));
+        RECT all = { top.left, top.top, top.right, bot.bottom };
+        if (PtInRect(&all, x, y)) return SP_COL + col;
+    }
+    return PtInRect(&a, x, y) ? SP_FELT : 0;
+}
+
+static VOID SpMenu(PSHWINDOW w, int i)
+{
+    static SH_MENU_ITEM m[12];
+    ULONG n = 0;
+    if (i == 0) {
+        m[n++] = (SH_MENU_ITEM){ "New Game\tF2", SPM_NEW };
+        m[n++] = (SH_MENU_ITEM){ "Restart This Game", SPM_RESTART };
+        m[n++] = (SH_MENU_ITEM){ NULL, 0 };
+        m[n++] = (SH_MENU_ITEM){ "Undo\tCtrl+Z", SPM_UNDO, !SpUndoN };
+        m[n++] = (SH_MENU_ITEM){ "Deal Next Row\tD", SPM_DEAL, !Sp.StockN };
+        m[n++] = (SH_MENU_ITEM){ "Show an Available Move\tM", SPM_HINT };
+        m[n++] = (SH_MENU_ITEM){ NULL, 0 };
+        m[n++] = (SH_MENU_ITEM){ "Beginner (one suit)", SPM_EASY, FALSE, SpSuits == 1, .Radio = TRUE };
+        m[n++] = (SH_MENU_ITEM){ "Intermediate (two suits)", SPM_MEDIUM, FALSE, SpSuits == 2, .Radio = TRUE };
+        m[n++] = (SH_MENU_ITEM){ "Advanced (four suits)", SPM_HARD, FALSE, SpSuits == 4, .Radio = TRUE };
+        m[n++] = (SH_MENU_ITEM){ NULL, 0 };
+        m[n++] = (SH_MENU_ITEM){ "Exit", SPM_EXIT };
+    } else {
+        m[n++] = (SH_MENU_ITEM){ "How to Play\tF1", SPM_HOW };
+        m[n++] = (SH_MENU_ITEM){ NULL, 0 };
+        m[n++] = (SH_MENU_ITEM){ "About Spider Solitaire", SPM_ABOUT };
+    }
+    RECT r = GmMenuRect(ShClientRect(w), i);
+    ShShowPopupMenu(w, m, n, r.left, r.bottom + 1);
+}
+
+static VOID SpCommand(PSHWINDOW w, int Cmd)
+{
+    SpHintFrom = SpHintTo = -1;
+    switch (Cmd) {
+    case SPM_NEW: SpDeal(1 + (ULONG)(KeQueryTickCount() % 32000)); break;
+    case SPM_RESTART: SpDeal(SpGame); break;
+    case SPM_UNDO: if (SpUndoN) { Sp = SpUndo[--SpUndoN]; Sp.Score--; SpSelCol = -1; SpWon = FALSE; } break;
+    case SPM_DEAL: SpDealRow(w); break;
+    case SPM_HINT: SpHint(); if (SpHintFrom < 0) ShDing(); break;
+    case SPM_EASY: SpSuits = 1; SpDeal(1 + (ULONG)(KeQueryTickCount() % 32000)); break;
+    case SPM_MEDIUM: SpSuits = 2; SpDeal(1 + (ULONG)(KeQueryTickCount() % 32000)); break;
+    case SPM_HARD: SpSuits = 4; SpDeal(1 + (ULONG)(KeQueryTickCount() % 32000)); break;
+    case SPM_EXIT: ShRequestClose(w); return;
+    case SPM_HOW: GmInfo(w, "How to Play Spider", "Take all the cards off the table in the fewest moves.\n\n"
+                         "Put a card on any card one rank higher, whatever its suit. Cards of the same suit in order (like the "
+                         "8, 7 and 6 of spades) move together. When you build a run from king down to ace in one suit, it "
+                         "leaves the table.\n\nClick a card, then click the column it goes to. When you're stuck, click the "
+                         "stock (bottom right) to deal a card onto every column. Press M for a hint."); return;
+    case SPM_ABOUT: GmInfo(w, "About Spider Solitaire", "Spider Solitaire\nfor ApexOS 2003\n\nCopyright (C) 2003 ApexSoft"); return;
+    }
+    ShInvalidateWindow(w);
+}
+
+static VOID SpClick(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
+{
+    UNREFERENCED_PARAMETER(Dbl);
+    if (id >= GM_MENU && id < GM_MENU + 2) { SpMenu(w, id - GM_MENU); return; }
+    SpHintFrom = SpHintTo = -1;
+    if (SpWon) return;
+    if (id == SP_STOCK) { SpDealRow(w); ShInvalidateWindow(w); return; }
+    if (id >= SP_COL && id < SP_COL + 10) {
+        int col = id - SP_COL;
+        if (SpSelCol < 0) {
+            if (!Sp.N[col]) return;
+            RECT a = GmArea(ShClientRect(w));
+            int i = Sp.N[col] - 1;
+            while (i > 0) { RECT r = SpCardRect(a, col, i); if (y >= r.top) break; i--; }   /* the card clicked */
+            UNREFERENCED_PARAMETER(x);
+            int run = SpRunStart(col);
+            if (i < run) i = run;
+            SpSelCol = col;
+            SpSelIdx = i;
+        } else if (col == SpSelCol) SpSelCol = -1;
+        else {
+            if (!SpMove(SpSelCol, SpSelIdx, col)) ShDing();
+            SpSelCol = -1;
+        }
+    } else SpSelCol = -1;
+    ShInvalidateWindow(w);
+}
+
+static VOID SpKey(PSHWINDOW w, PKEY_EVENT k)
+{
+    if (k->Code == 0x3C && !k->E0) SpCommand(w, SPM_NEW);            /* F2 */
+    else if (k->Code == 0x3B && !k->E0) SpCommand(w, SPM_HOW);       /* F1 */
+    else if (k->Ctrl && k->Code == 0x2C) SpCommand(w, SPM_UNDO);     /* Ctrl+Z */
+    else if (k->Code == 0x20) SpCommand(w, SPM_DEAL);                /* D */
+    else if (k->Code == 0x32) SpCommand(w, SPM_HINT);                /* M */
+    else if (k->Code == 0x01 && !k->E0) { SpSelCol = -1; ShInvalidateWindow(w); }
+}
+static VOID SpOpened(PSHWINDOW w) { UNREFERENCED_PARAMETER(w); SpDeal(1 + (ULONG)(KeQueryTickCount() % 32000)); }
+
+/* ======================================================================== Hearts (ApexOS 2003)
+ * You (south) and three computer players. Each hand starts by passing three cards (left, right, across, then
+ * keep), and whoever has the 2 of clubs leads it. Follow suit if you can; the highest card of the suit led takes
+ * the trick. Hearts can't be led until one has been played. Each heart costs a point, the queen of spades 13;
+ * take them all and the other three get 26 instead ("shooting the moon"). When someone reaches 100, the lowest
+ * score wins. */
+SHWINDOW HeartsWindow;
+enum { HT_CARD = 40, HT_PASS = 80, HT_FELT = 200 };
+enum { HTM_NEW = 1, HTM_EXIT, HTM_HOW, HTM_ABOUT };
+static const PCSTR HtNames[4] = { "You", "Ann", "Ben", "Cleo" };       /* south, west, north, east */
+static signed char HtHand[4][13];
+static int HtN[4], HtScore[4], HtTaken[4], HtHandNo, HtLeader, HtTurn, HtTrickN, HtLed;
+static signed char HtTrick[4];                  /* by player, -1 not yet */
+static BOOLEAN HtPassing, HtPicked[13], HtBroken, HtOver, HtFirstTrick;
+static ULONGLONG HtWaitUntil;
+static CHAR HtMsg[120];
+static int HtFocus;                                       /* the keyboard's card */
+
+static int HtVal(int c) { return Rank(c) == 0 ? 13 : Rank(c); }          /* aces high */
+static int HtPoints(int c) { return Suit(c) == 2 ? 1 : c == 3 * 13 + 11 ? 13 : 0; }
+static VOID HtSort(int p)
+{
+    for (int i = 1; i < HtN[p]; i++)
+        for (int j = i; j > 0; j--) {
+            int a = HtHand[p][j - 1], b = HtHand[p][j];
+            static const int order[4] = { 0, 1, 3, 2 };                     /* clubs, diamonds, spades, hearts */
+            int ka = order[Suit(a)] * 16 + HtVal(a), kb = order[Suit(b)] * 16 + HtVal(b);
+            if (ka <= kb) break;
+            HtHand[p][j - 1] = (signed char)b; HtHand[p][j] = (signed char)a;
+        }
+}
+static VOID HtRemove(int p, int i) { memmove(&HtHand[p][i], &HtHand[p][i + 1], (size_t)(HtN[p] - i - 1)); HtN[p]--; }
+static int HtPassDir(VOID) { return HtHandNo % 4; }                     /* 0 left, 1 right, 2 across, 3 keep */
+
+static BOOLEAN HtLegal(int p, int c)
+{
+    BOOLEAN hasLed = FALSE, onlyHearts = TRUE;
+    for (int i = 0; i < HtN[p]; i++) { if (HtLed >= 0 && Suit(HtHand[p][i]) == HtLed) hasLed = TRUE; if (Suit(HtHand[p][i]) != 2) onlyHearts = FALSE; }
+    if (HtFirstTrick && HtTrickN == 0) return c == 0 * 13 + 1;              /* the 2 of clubs leads */
+    if (HtTrickN == 0) return Suit(c) != 2 || HtBroken || onlyHearts;
+    if (hasLed) return Suit(c) == HtLed;
+    if (HtFirstTrick && HtPoints(c)) {                                       /* no points on the first trick, if it can be helped */
+        for (int i = 0; i < HtN[p]; i++) if (!HtPoints(HtHand[p][i])) return FALSE;
+    }
+    return TRUE;
+}
+
+static VOID HtDeal(VOID)
+{
+    int deck[52];
+    for (int i = 0; i < 52; i++) deck[i] = i;
+    Rng = (ULONG)KeQueryTickCount() * 2654435761u + (ULONG)HtHandNo;
+    for (int i = 51; i > 0; i--) { int j = (int)Rand((ULONG)i + 1), t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
+    for (int p = 0; p < 4; p++) { HtN[p] = 13; for (int i = 0; i < 13; i++) HtHand[p][i] = (signed char)deck[p * 13 + i]; HtSort(p); HtTaken[p] = 0; }
+    memset(HtPicked, 0, sizeof(HtPicked));
+    for (int i = 0; i < 4; i++) HtTrick[i] = -1;
+    HtTrickN = 0; HtLed = -1; HtBroken = FALSE; HtFirstTrick = TRUE;
+    HtPassing = HtPassDir() != 3;
+    static PCSTR const dir[3] = { "Pick three cards to pass to Ann (left).", "Pick three cards to pass to Cleo (right).", "Pick three cards to pass to Ben (across)." };
+    if (HtPassing) strcpy(HtMsg, dir[HtPassDir()]);
+    else HtMsg[0] = 0;
+}
+
+/* the computer's three to pass: its highest spades from the queen up, then its highest hearts, then high cards */
+static VOID HtChoosePass(int p, int *Out)
+{
+    int score[13];
+    for (int i = 0; i < 13; i++) {
+        int c = HtHand[p][i];
+        score[i] = HtVal(c) + (Suit(c) == 3 && HtVal(c) >= 12 ? 30 : 0) + (Suit(c) == 2 ? 8 : 0);
+    }
+    for (int k = 0; k < 3; k++) {
+        int best = -1;
+        for (int i = 0; i < 13; i++) if (score[i] >= 0 && (best < 0 || score[i] > score[best])) best = i;
+        Out[k] = best;
+        score[best] = -1;
+    }
+}
+
+static VOID HtDoPass(VOID)
+{
+    int give[4][3];
+    int k = 0;
+    for (int i = 0; i < 13; i++) if (HtPicked[i]) give[0][k++] = HtHand[0][i];
+    for (int p = 1; p < 4; p++) { int idx[3]; HtChoosePass(p, idx); for (int j = 0; j < 3; j++) give[p][j] = HtHand[p][idx[j]]; }
+    static const int off[3] = { 1, 3, 2 };
+    for (int p = 0; p < 4; p++) {                       /* take them out, then hand them on */
+        for (int j = 0; j < 3; j++) for (int i = 0; i < HtN[p]; i++) if (HtHand[p][i] == give[p][j]) { HtRemove(p, i); break; }
+    }
+    for (int p = 0; p < 4; p++) {
+        int to = (p + off[HtPassDir()]) % 4;
+        for (int j = 0; j < 3; j++) HtHand[to][HtN[to]++] = (signed char)give[p][j];
+    }
+    for (int p = 0; p < 4; p++) HtSort(p);
+    HtPassing = FALSE;
+    memset(HtPicked, 0, sizeof(HtPicked));
+}
+
+static VOID HtStartPlay(VOID)
+{
+    for (int p = 0; p < 4; p++) for (int i = 0; i < HtN[p]; i++) if (HtHand[p][i] == 1) HtLeader = p;   /* the 2 of clubs */
+    HtTurn = HtLeader;
+    _snprintf(HtMsg, sizeof(HtMsg), HtLeader == 0 ? "Lead the 2 of clubs." : "%s leads.", HtNames[HtLeader]);
+    HtWaitUntil = ShTicks() + 600;
+}
+
+/* the computer's card: follow low under what's winning, dump the queen and hearts when it can't follow */
+static int HtChoosePlay(int p)
+{
+    int best = -1, bestKey = 0;
+    int winning = -1;
+    for (int q = 0; q < 4; q++) if (HtTrick[q] >= 0 && Suit(HtTrick[q]) == HtLed && (winning < 0 || HtVal(HtTrick[q]) > HtVal(winning))) winning = HtTrick[q];
+    for (int i = 0; i < HtN[p]; i++) {
+        int c = HtHand[p][i];
+        if (!HtLegal(p, c)) continue;
+        int key;
+        if (HtTrickN == 0) key = 100 - HtVal(c) - (Suit(c) == 2 ? 20 : 0) - (Suit(c) == 3 && HtVal(c) >= 12 ? 40 : 0);   /* lead low */
+        else if (Suit(c) == HtLed) {
+            if (winning >= 0 && HtVal(c) < HtVal(winning)) key = 200 + HtVal(c);         /* the highest that still loses */
+            else key = HtTrickN == 3 && !HtPoints(winning) ? 150 + HtVal(c) : 100 - HtVal(c);
+        } else key = 300 + HtPoints(c) * 10 + HtVal(c);                                  /* off suit: shed the worst */
+        if (best < 0 || key > bestKey) { best = i; bestKey = key; }
+    }
+    return best;
+}
+
+static VOID HtPlay(int p, int i)
+{
+    int c = HtHand[p][i];
+    if (HtTrickN == 0) HtLed = Suit(c);
+    HtTrick[p] = (signed char)c;
+    HtRemove(p, i);
+    if (Suit(c) == 2) HtBroken = TRUE;
+    HtTrickN++;
+    HtTurn = (p + 1) % 4;
+    HtWaitUntil = ShTicks() + (HtTrickN == 4 ? 1100 : 450);
+}
+
+static VOID HtEndHand(VOID)
+{
+    int moon = -1;
+    for (int p = 0; p < 4; p++) if (HtTaken[p] == 26) moon = p;
+    for (int p = 0; p < 4; p++) HtScore[p] += moon < 0 ? HtTaken[p] : p == moon ? 0 : 26;
+    int top = 0;
+    for (int p = 0; p < 4; p++) top = MAX(top, HtScore[p]);
+    if (moon >= 0) _snprintf(HtMsg, sizeof(HtMsg), "%s shot the moon!", HtNames[moon]);
+    if (top >= 100) {
+        int w = 0;
+        for (int p = 1; p < 4; p++) if (HtScore[p] < HtScore[w]) w = p;
+        HtOver = TRUE;
+        _snprintf(HtMsg, sizeof(HtMsg), w == 0 ? "You won the game! Press F2 to play again." : "%s won the game. Press F2 to play again.", HtNames[w]);
+        if (w == 0) ShPlaySound(SND_NOTIFY);
+        return;
+    }
+    HtHandNo++;
+    HtDeal();
+    if (!HtPassing) HtStartPlay();
+}
+
+static VOID HtNewGame(VOID)
+{
+    memset(HtScore, 0, sizeof(HtScore));
+    HtHandNo = 0;
+    HtOver = FALSE;
+    HtDeal();
+}
+
+static VOID HtTick(PSHWINDOW w)
+{
+    if (HtOver || HtPassing || ShTicks() < HtWaitUntil) return;
+    if (HtTrickN == 4) {                                  /* the trick is over: who took it */
+        int win = HtLeader;
+        for (int p = 0; p < 4; p++) if (Suit(HtTrick[p]) == HtLed && HtVal(HtTrick[p]) > HtVal(HtTrick[win])) win = p;
+        for (int p = 0; p < 4; p++) { HtTaken[win] += HtPoints(HtTrick[p]); HtTrick[p] = -1; }
+        HtTrickN = 0; HtLed = -1; HtFirstTrick = FALSE;
+        HtLeader = HtTurn = win;
+        _snprintf(HtMsg, sizeof(HtMsg), win == 0 ? "You took the trick. Your lead." : "%s took the trick.", HtNames[win]);
+        HtWaitUntil = ShTicks() + 500;
+        if (!HtN[0]) HtEndHand();
+        ShInvalidateWindow(w);
+        return;
+    }
+    if (HtTurn == 0) return;                              /* your turn */
+    int i = HtChoosePlay(HtTurn);
+    if (i >= 0) HtPlay(HtTurn, i);
+    if (HtTurn == 0 && HtTrickN < 4) strcpy(HtMsg, "Your turn: click a card to play it.");
+    ShInvalidateWindow(w);
+}
+
+static RECT HtHandRect(RECT a, int i)
+{
+    LONG step = MIN(24L, (a.right - a.left - 40 - CW) / 12);
+    LONG x0 = a.left + (a.right - a.left - (12 * step + CW)) / 2;
+    return MakeRect(x0 + i * step, a.bottom - CH - 16 - (HtPicked[i] ? 18 : 0), i == HtN[0] - 1 ? CW : step, CH);
+}
+static RECT HtTrickRect(RECT a, int p)
+{
+    LONG cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2 - 30;
+    static const LONG dx[4] = { 0, -60, 0, 60 }, dy[4] = { 40, 0, -40, 0 };
+    return MakeRect(cx - CW / 2 + dx[p], cy - CH / 2 + dy[p], CW, CH);
+}
+static RECT HtPassRect(RECT a) { return MakeRect((a.left + a.right) / 2 - 50, a.bottom - CH - 16 - 54, 100, 26); }
+
+static VOID HtPaint(PSHWINDOW w, PSURFACE s, RECT c)
+{
+    RECT a = GmArea(c);
+    GdiFillRect(s, a, FELT);
+    /* the other three: their backs, fanned */
+    for (int i = 0; i < HtN[2]; i++) ShDrawCard(s, (a.left + a.right) / 2 - (HtN[2] * 10 + CW) / 2 + i * 10, a.top + 10 - CH / 2, 0, FALSE);
+    for (int i = 0; i < HtN[1]; i++) ShDrawCard(s, a.left + 10 - CW / 2, a.top + 70 + i * 12, 0, FALSE);
+    for (int i = 0; i < HtN[3]; i++) ShDrawCard(s, a.right - 10 - CW / 2, a.top + 70 + i * 12, 0, FALSE);
+    /* names and scores */
+    for (int p = 0; p < 4; p++) {
+        CHAR t[40];
+        _snprintf(t, sizeof(t), "%s: %d", HtNames[p], HtScore[p] + (HtOver ? 0 : 0));
+        LONG tw = FontMeasure(Apxw.FontUiBold, t);
+        LONG x = p == 0 ? a.left + 12 : p == 1 ? a.left + 50 : p == 2 ? (a.left + a.right) / 2 - tw / 2 : a.right - 50 - tw;
+        LONG y = p == 0 ? a.bottom - 8 : p == 2 ? a.top + CH / 2 + 26 : a.top + 60;
+        FontDraw(s, Apxw.FontUiBold, x, y, t, p == HtTurn && !HtPassing && !HtOver ? RGB(255, 255, 0) : RGB(255, 255, 255));
+    }
+    for (int p = 0; p < 4; p++) if (HtTrick[p] >= 0) { RECT r = HtTrickRect(a, p); ShDrawCard(s, r.left, r.top, HtTrick[p], TRUE); }
+    for (int i = 0; i < HtN[0]; i++) {
+        RECT r = HtHandRect(a, i);
+        ShDrawCard(s, r.left, r.top, HtHand[0][i], TRUE);
+        if (!HtPassing && HtTurn == 0 && HtTrickN < 4 && !HtOver && !HtLegal(0, HtHand[0][i]))
+            GdiFillRect(s, MakeRect(r.left + 1, r.top + 1, r.right - r.left - 1, CH - 2), ARGB(70, 0, 0, 0));
+        if (i == HtFocus) GdiFillRect(s, MakeRect(r.left + 2, r.top + CH + 3, MIN(r.right - r.left - 4, 18L), 3), RGB(255, 255, 0));
+    }
+    if (HtPassing) {
+        int k = 0;
+        for (int i = 0; i < 13; i++) k += HtPicked[i];
+        RECT b = HtPassRect(a);
+        GdiFillRect(s, b, FACE);
+        Edge(s, b, RGB(255, 255, 255), DARK);
+        static PCSTR const dir[3] = { "Pass Left", "Pass Right", "Pass Across" };
+        LONG tw = FontMeasure(Apxw.FontUi, dir[HtPassDir()]);
+        FontDraw(s, Apxw.FontUi, b.left + (100 - tw) / 2, b.top + 17, dir[HtPassDir()], k == 3 ? RGB(0, 0, 0) : SHADOW);
+    }
+    CHAR r[40];
+    _snprintf(r, sizeof(r), "Points this hand: %d", HtTaken[0]);
+    GmFrame(w, s, c, HtMsg, r);
+}
+
+static int HtHitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
+{
+    UNREFERENCED_PARAMETER(w);
+    int m = GmHitMenu(c, x, y);
+    if (m) return m;
+    RECT a = GmArea(c), r;
+    if (HtPassing) { r = HtPassRect(a); if (PtInRect(&r, x, y)) return HT_PASS; }
+    for (int i = HtN[0] - 1; i >= 0; i--) { r = HtHandRect(a, i); if (PtInRect(&r, x, y)) return HT_CARD + i; }
+    return PtInRect(&a, x, y) ? HT_FELT : 0;
+}
+
+static VOID HtCommand(PSHWINDOW w, int Cmd)
+{
+    switch (Cmd) {
+    case HTM_NEW: HtNewGame(); break;
+    case HTM_EXIT: ShRequestClose(w); return;
+    case HTM_HOW: GmInfo(w, "How to Play Hearts", "Try to take as few points as you can. Each heart is a point; the queen of spades is 13.\n\n"
+                         "At the start of a hand, pick three cards to pass, then click the Pass button. Whoever has the 2 of clubs "
+                         "leads it. Follow suit if you can; if you can't, play anything. The highest card of the suit led takes "
+                         "the trick. Hearts can't be led until one has been played.\n\nTake every heart and the queen of spades "
+                         "(\"shooting the moon\") and everyone else gets 26. When someone reaches 100, the lowest score wins."); return;
+    case HTM_ABOUT: GmInfo(w, "About Hearts", "Hearts\nfor ApexOS 2003\n\nCopyright (C) 2003 ApexSoft"); return;
+    }
+    ShInvalidateWindow(w);
+}
+
+static VOID HtMenu(PSHWINDOW w, int i)
+{
+    static SH_MENU_ITEM m[6];
+    ULONG n = 0;
+    if (i == 0) {
+        m[n++] = (SH_MENU_ITEM){ "New Game\tF2", HTM_NEW };
+        m[n++] = (SH_MENU_ITEM){ NULL, 0 };
+        m[n++] = (SH_MENU_ITEM){ "Exit", HTM_EXIT };
+    } else {
+        m[n++] = (SH_MENU_ITEM){ "How to Play\tF1", HTM_HOW };
+        m[n++] = (SH_MENU_ITEM){ NULL, 0 };
+        m[n++] = (SH_MENU_ITEM){ "About Hearts", HTM_ABOUT };
+    }
+    RECT r = GmMenuRect(ShClientRect(w), i);
+    ShShowPopupMenu(w, m, n, r.left, r.bottom + 1);
+}
+
+static VOID HtPlayIndex(PSHWINDOW w, int i)
+{
+    if (HtOver || i < 0 || i >= HtN[0]) return;
+    if (HtPassing) {
+        int k = 0;
+        for (int j = 0; j < 13; j++) k += HtPicked[j];
+        if (HtPicked[i]) HtPicked[i] = FALSE;
+        else if (k < 3) HtPicked[i] = TRUE;
+        else ShDing();
+    } else if (HtTurn == 0 && HtTrickN < 4) {
+        if (!HtLegal(0, HtHand[0][i])) { ShDing(); strcpy(HtMsg, HtFirstTrick && HtTrickN == 0 ? "Lead the 2 of clubs." : HtTrickN == 0 ? "Hearts haven't been broken yet." : "You have to follow suit."); }
+        else HtPlay(0, i);
+    }
+    ShInvalidateWindow(w);
+}
+
+static VOID HtClick(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
+{
+    UNREFERENCED_PARAMETER(x); UNREFERENCED_PARAMETER(y); UNREFERENCED_PARAMETER(Dbl);
+    if (id >= GM_MENU && id < GM_MENU + 2) { HtMenu(w, id - GM_MENU); return; }
+    if (id == HT_PASS) {
+        int k = 0;
+        for (int j = 0; j < 13; j++) k += HtPicked[j];
+        if (k != 3) { ShDing(); return; }
+        HtDoPass();
+        HtStartPlay();
+        ShInvalidateWindow(w);
+        return;
+    }
+    if (id >= HT_CARD && id < HT_CARD + 13) HtPlayIndex(w, id - HT_CARD);
+}
+
+static VOID HtKey(PSHWINDOW w, PKEY_EVENT k)
+{
+    if (k->Code == 0x3C && !k->E0) { HtCommand(w, HTM_NEW); return; }
+    if (k->Code == 0x3B && !k->E0) { HtCommand(w, HTM_HOW); return; }
+    if (k->E0 && k->Code == 0x4B && HtFocus > 0) HtFocus--;
+    else if (k->E0 && k->Code == 0x4D && HtFocus < HtN[0] - 1) HtFocus++;
+    else if (k->Code == 0x39) { HtPlayIndex(w, HtFocus); }                     /* Space: pick or play */
+    else if (k->Code == 0x1C && HtPassing) HtClick(w, HT_PASS, 0, 0, FALSE);  /* Enter: pass */
+    if (HtFocus >= HtN[0]) HtFocus = MAX(0, HtN[0] - 1);
+    ShInvalidateWindow(w);
+}
+static VOID HtOpened(PSHWINDOW w) { UNREFERENCED_PARAMETER(w); HtNewGame(); }
+
 VOID Games99Initialize(VOID)
 {
     SHWINDOW *w = &FreeCellWindow;
@@ -720,5 +1322,15 @@ VOID Games99Initialize(VOID)
     w = &WarWindow;
     GmWindow(w, "War", 600, 420);
     w->Paint = WrPaint; w->HitTest = WrHitTest; w->Click = WrClick; w->Key = WrKey; w->MenuCommand = WrCommand; w->Opened = WrOpened;
+    ShRegisterWindow(w);
+    w = &SpiderWindow;                                    /* ApexOS 2003 */
+    GmWindow(w, "Spider Solitaire", 10 * CW + 9 * SP_GAP + 20, 470);
+    w->Rect.left = 4; w->Rect.top = 4;
+    w->Paint = SpPaint; w->HitTest = SpHitTest; w->Click = SpClick; w->Key = SpKey; w->MenuCommand = SpCommand; w->Opened = SpOpened;
+    ShRegisterWindow(w);
+    w = &HeartsWindow;
+    GmWindow(w, "Hearts", 620, 450);
+    w->Rect.left = 80; w->Rect.top = 20;
+    w->Paint = HtPaint; w->HitTest = HtHitTest; w->Click = HtClick; w->Key = HtKey; w->MenuCommand = HtCommand; w->Opened = HtOpened; w->Tick = HtTick;
     ShRegisterWindow(w);
 }

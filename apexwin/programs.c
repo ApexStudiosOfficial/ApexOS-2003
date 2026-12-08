@@ -39,6 +39,8 @@ static const SH_PROGRAM BuiltIn[] = {
     { "Security Center", "wscui.cpl", "The firewall, Automatic Updates and virus protection at a glance", &ShIcons.Shield, &SecurityCenterWindow, NULL, PC_CONTROL, FALSE },
     { "3D Pinball", "pinball.exe", "3D Pinball for Windows - Space Cadet (needs the game files from Windows XP)", &ShIcons.Pinball, &PinballWindow, NULL, PC_GAMES, FALSE },
     { "Mahjong", "mahjong.exe", "Take the tiles off in matching pairs", &ShIcons.Cards, &MahjongWindow, NULL, PC_GAMES, FALSE },
+    { "Spider Solitaire", "spider.exe", "Build runs from king to ace with two decks", &ShIcons.Cards, &SpiderWindow, NULL, PC_GAMES, FALSE },
+    { "Hearts", "mshearts.exe", "Don't take the hearts or the queen of spades", &ShIcons.Cards, &HeartsWindow, NULL, PC_GAMES, FALSE },
     { "War", "war.exe", "The card game: the higher card takes both", &ShIcons.Cards, &WarWindow, NULL, PC_GAMES, FALSE },
     { "Minesweeper", "winmine.exe", "Clear the field without hitting a mine", &ShIcons.Mine, &MineWindow, NULL, PC_GAMES, FALSE },
     { "Task Manager", "taskmgr.exe", "See running programs and how busy the computer is", &ShIcons.TaskMgr, &TaskManagerWindow, NULL, PC_SYSTEM, FALSE },

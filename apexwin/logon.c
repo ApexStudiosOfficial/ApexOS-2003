@@ -488,6 +488,7 @@ static VOID ToyShelf(PSURFACE s, PCSTR Tag)
     GdiRoundFrame(s, MakeRect(16, 14, SW - 32, 52), 26, ARGB(160, 255, 255, 255));
     GdiDrawImageScaled(s, Apxw.Logo ? Apxw.Logo : Apxw.Orb, MakeRect(30, 20, 40, 40), 255);
     FontDrawGlow(s, Apxw.FontDisplay, 80, 50, "ApexOS 2003", RGB(255, 255, 255), ARGB(120, 10, 50, 140));
+    if (!Tag || !Tag[0] || !strcmp(Tag, "2003")) return;     /* (no "2003" tag after "ApexOS 2003") */
     LONG ex = 88 + FontMeasure(Apxw.FontDisplay, "ApexOS 2003"), ew = FontMeasure(Apxw.FontUiBold, Tag) + 20;
     GdiRoundRect(s, MakeRect(ex, 28, ew, 24), 12, RGB(255, 186, 60), RGB(240, 140, 20));
     FontDraw(s, Apxw.FontUiBold, ex + 10, 45, Tag, RGB(255, 255, 255));

@@ -514,6 +514,7 @@ BOOLEAN  ShIsPictureFileName(PCWSTR Name);
 BOOLEAN  ShIsAudioFileName(PCWSTR Name);
 extern SHWINDOW SolitaireWindow;
 extern SHWINDOW FreeCellWindow, MahjongWindow, WarWindow;   /* Apex99 (games99.c) */
+extern SHWINDOW SpiderWindow, HeartsWindow;                 /* ApexOS 2003 (games99.c) */
 VOID Games99Initialize(VOID);
 /* ApexOS 2003 (xpextras.c): Apex Update, Security Center, Help and Support, the Tour */
 extern SHWINDOW ApexUpdateWindow, SecurityCenterWindow, HelpCenterWindow, TourWindow;
