@@ -160,6 +160,27 @@ LONG FontDraw(PSURFACE S, PAPXFONT F, LONG X, LONG Baseline, PCSTR Text, ULONG C
         LONG gy = Baseline + g->BearingY;
         if (gx >= S->Clip.right || gx + g->Width <= S->Clip.left) { pen += g->Advance; continue; }
         PUCHAR bm = F->Bitmaps + g->Offset;
+        if (Apxw.ClearType) {                        /* ClearType: each of a pixel's red, green and blue stripes */
+            for (LONG y = 0; y < g->Height; y++) {  /* takes its own share of the edge, red on the left */
+                LONG py = gy + y;
+                if (py < S->Clip.top || py >= S->Clip.bottom) continue;
+                PULONG row = S->Bits + py * S->Stride;
+                PUCHAR line = bm + y * g->Width;
+                for (LONG x = -1; x <= g->Width; x++) {
+                    LONG px = gx + x;
+                    if (px < S->Clip.left || px >= S->Clip.right) continue;
+                    ULONG cl = x > 0 ? line[x - 1] : 0, cc = x >= 0 && x < g->Width ? line[x] : 0, cr = x + 1 < g->Width ? line[x + 1] : 0;
+                    if (!(cl | cc | cr)) continue;
+                    ULONG ar = (2 * cl + 5 * cc + cr) * ca / (8 * 255), ag = (cl + 6 * cc + cr) * ca / (8 * 255), ab = (cl + 5 * cc + 2 * cr) * ca / (8 * 255);
+                    ULONG d = row[px];
+                    ULONG r = (GetR(d) * (255 - ar) + GetR(Color) * ar) / 255, gg = (GetG(d) * (255 - ag) + GetG(Color) * ag) / 255,
+                          b = (GetB(d) * (255 - ab) + GetB(Color) * ab) / 255;
+                    row[px] = (d & 0xFF000000) | RGB(r, gg, b);
+                }
+            }
+            pen += g->Advance;
+            continue;
+        }
         for (LONG y = 0; y < g->Height; y++) {
             LONG py = gy + y;
             if (py < S->Clip.top || py >= S->Clip.bottom) continue;

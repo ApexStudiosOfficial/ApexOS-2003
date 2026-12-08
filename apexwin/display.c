@@ -32,7 +32,7 @@ enum {
     DS_SCHEME, DS_ITEM, DS_SWATCH,          /* DS_SWATCH + colour */
     DS_DEPTH = EL_FIRST + 60, DS_AREA,
     DS_ANIM, DS_FOLLOW, DS_3D,
-    DS_THEME, DS_WINSTYLE, DS_XPSCHEME,     /* ApexOS 2003: Themes' theme, Appearance's "Windows and buttons" and "Color scheme" */
+    DS_THEME, DS_WINSTYLE, DS_XPSCHEME, DS_CLEARTYPE,    /* ApexOS 2003: Themes' theme, Appearance's "Windows and buttons" and "Color scheme" */
     CMD_THEME = 700, CMD_WINSTYLE = 760, CMD_XPSCHEME = 770,
     CMD_RES = 100, CMD_DEPTH = 200, CMD_POS = 600, CMD_SAVER = 620, CMD_SCHEME = 640, CMD_ITEM = 680,
 };
@@ -439,6 +439,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         Cl99Combo(s, WinStyleRect(c), "Windows XP style", TRUE);
         FontDraw(s, Apxw.FontUi, p.left + 12, p.top + 256, "Color scheme:", BLACK);
         Cl99Combo(s, XpSchemeRect(c), !strcmp(ShThemes[ShSettings.Theme].Name, "Blue") ? "Default (blue)" : ShThemes[ShSettings.Theme].Name, TRUE);
+        Cl99CheckLabel(s, p.left + 12, p.top + 304, "Use ClearType to smooth the edges of screen fonts", Apxw.ClearType, TRUE);
         break;
     } else {
         if (Page == P_COLORS) {
@@ -546,6 +547,8 @@ static int HitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
         if (ShStyle == STYLE_LUNA) {
             r = WinStyleRect(c); if (PtInRect(&r, x, y)) return DS_WINSTYLE;
             r = XpSchemeRect(c); if (PtInRect(&r, x, y)) return DS_XPSCHEME;
+            r = Cl99CheckLabel(NULL, PageRect(c).left + 12, PageRect(c).top + 304, "Use ClearType to smooth the edges of screen fonts", FALSE, TRUE);
+            if (PtInRect(&r, x, y)) return DS_CLEARTYPE;
             break;
         }
         { RECT p0 = PageRect(c); r = MakeRect(p0.left + 12, p0.bottom - 30, 220, 21); if (PtInRect(&r, x, y)) return DS_WINSTYLE; }
@@ -754,6 +757,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
         Combo(w, m, (ULONG)n, XpSchemeRect(c));
     }
     else if (id == DS_ANIM) { ShAnimations = !ShAnimations; ShSaveSettings(); }
+    else if (id == DS_CLEARTYPE) { Apxw.ClearType = !Apxw.ClearType; ShSaveSettings(); ShInvalidate(MakeRect(0, 0, Apxw.Width, Apxw.Height)); }
     else if (id == DS_FOLLOW && ShProductInstalled("Apex Guest Additions")) { ShAutoResize = !ShAutoResize; ShSaveSettings(); }
     else if (id == DS_3D) Toggle3d(w);
     ShInvalidateWindow(w);

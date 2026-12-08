@@ -128,6 +128,7 @@ typedef struct _APXW_GLOBALS {
                     /* Magnifier (Milestone 37): 100 off, 150..1600; the screen shows the back buffer from View* */
     LONG ViewX, ViewY;
     ULONG Filter;               /* colour filter (Milestone 37): APXW_FILTER_* */
+    BOOLEAN ClearType;          /* ApexOS 2003: text smoothed per colour stripe (font.c) */
 } APXW_GLOBALS;
 enum { APXW_FILTER_NONE, APXW_FILTER_HIGHCONTRAST, APXW_FILTER_INVERT, APXW_FILTER_GRAY, APXW_FILTER_GRAYINVERT,
        APXW_FILTER_DEUTERANOPIA, APXW_FILTER_PROTANOPIA, APXW_FILTER_TRITANOPIA, APXW_FILTER_COUNT };
