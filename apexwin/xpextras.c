@@ -83,7 +83,7 @@ VOID XpStartUpdateScan(VOID)
     if (AuState == 1) return;
     AuState = 1;
     AuStarted = ShTicks();
-    PsCreateSystemThread(NULL, AuThread, NULL, 10, "ApexUpdate");
+    PsCreateSystemThread(NULL, AuThread, NULL, 10, "WebApexUpdate");
 }
 LONG XpUpdateState(VOID) { return AuState; }
 

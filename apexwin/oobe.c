@@ -71,7 +71,7 @@ static VOID NetCheck(VOID)
     if (NetState == 1) return;
     NetState = 1;
     NetStarted = ShTicks();
-    if (!NT_SUCCESS(PsCreateSystemThread(NULL, NetThread, NULL, 9, "OobeNet"))) NetState = 3;
+    if (!NT_SUCCESS(PsCreateSystemThread(NULL, NetThread, NULL, 9, "WebOobeNet"))) NetState = 3;
 }
 
 /* ------------------------------------------------------------ layout */

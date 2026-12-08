@@ -914,6 +914,7 @@ static VOID SplashThread(PVOID Context)
     DbgPrint("Boot: boot screen Kid's Toy\n");
     SplashEdition = NULL;                   /* (one product, no edition under the name) */
     XpSplash();                             /* ApexOS 2003's one boot screen: Kid's Toy, like XP's */
+    if (!ShSetupMode || !ShSetup16) ShDepthOverride = 0;     /* the desktop in its own depth (the boot screen was in 16 colours) */
     KeSetEvent(&SplashStopped, 0, FALSE);
     (void)BootScreen; (void)Y2kSplash; (void)ClassicSplash; (void)EightiesSplash; (void)ServerSplash; (void)SceneSplash; (void)PreviewStyle;
 }
