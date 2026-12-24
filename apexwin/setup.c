@@ -3671,8 +3671,12 @@ static VOID CompleteFirstBoot(VOID)
  * for the product key, the components and the copying.
  */
 enum { TM_WELCOME, TM_LICENSE, TM_UPGRADE, TM_PART, TM_CREATE, TM_DELETE, TM_FORMAT, TM_FMTCONFIRM, TM_WORKING, TM_QUIT,
-       TM_COPY, TM_REBOOT, TM_COPYFAIL };     /* Apex99: copying the files, then the restart into the wizard */
+       TM_COPY, TM_REBOOT, TM_COPYFAIL,      /* Apex99: copying the files, then the restart into the wizard */
+       TM_UPCOPY, TM_UPINIT };               /* ApexOS 2003: an upgrade from the running ApexOS, after its restart */
 static ULONGLONG TmRebootAt;
+static ULONG UpPermille;                 /* ApexOS 2003: finishing an upgrade (the text screen, then the Setup screen) */
+static CHAR UpCurrent[96];
+static VOID UpTextTick(VOID);
 static SHWINDOW TextWindow;
 static int Tm, TmBeforeQuit, TmLicTop, TmFmt, TmFirstLine;
 static BOOLEAN FromText;                 /* the wizard was opened from the text screens (Back and Cancel go back to them) */
@@ -3970,6 +3974,26 @@ static VOID TmPaint(PSHWINDOW w, PSURFACE s, RECT c)
         status = "ENTER=Restart Computer";
         break;
     }
+    case TM_UPCOPY: case TM_UPINIT: {               /* the upgrade, after the first restart (UPFINISH.INI) */
+        TmBar(10, 6, 60, TM_TEXT);
+        for (int k = 7; k < 9; k++) TmBar(10, k, 60, TM_TEXT);
+        TmWrap(12, 7, 56, Tm == TM_UPCOPY ? "Please wait while Setup copies files to the ApexOS 2003 installation folders. This might take several minutes to complete."
+                                          : "Please wait while Setup initializes your ApexOS 2003 configuration.", TM_BG);
+        if (Tm == TM_UPINIT) { status = ""; break; }
+        TmBox(14, 11, 52, 7);
+        TmPut(30, 12, "Setup is copying files...", TM_TEXT);
+        _snprintf(b, sizeof(b), "%u%%", UpPermille / 10);
+        TmPut(40 - (LONG)strlen(b) / 2, 14, b, TM_TEXT);
+        TmBar(16, 15, 48, TM_BG);
+        GdiFillRect(TmSurf, MakeRect(16 * TmCw, 15 * TmCh + 2, 48 * TmCw, 1), TM_TEXT);
+        GdiFillRect(TmSurf, MakeRect(16 * TmCw, 16 * TmCh - 3, 48 * TmCw, 1), TM_TEXT);
+        GdiFillRect(TmSurf, MakeRect(16 * TmCw, 15 * TmCh + 2, 1, TmCh - 4), TM_TEXT);
+        GdiFillRect(TmSurf, MakeRect(64 * TmCw - 1, 15 * TmCh + 2, 1, TmCh - 4), TM_TEXT);
+        GdiFillRect(TmSurf, MakeRect(16 * TmCw + 2, 15 * TmCh + 4, (48 * TmCw - 4) * (LONG)MIN(UpPermille, 1000u) / 1000, TmCh - 8), RGB(255, 255, 0));
+        _snprintf(b, sizeof(b), "Copying: %.60s", UpCurrent);
+        status = b;
+        break;
+    }
     case TM_COPYFAIL:
         TmBar(6, 6, 68, TM_TEXT);
         for (int k = 7; k < 15; k++) TmBar(6, k, 68, TM_TEXT);
@@ -4144,6 +4168,7 @@ static VOID TmTick(PSHWINDOW w)
 {
     UNREFERENCED_PARAMETER(w);
     ShSetPointerHidden(TRUE);                   /* a text screen has no mouse pointer */
+    if (Tm == TM_UPCOPY || Tm == TM_UPINIT) { UpTextTick(); return; }
     if (Tm == TM_COPY && Busy) {                /* the gauge and the file name, a few times a second */
         static ULONGLONG last;
         if (ShTicks() - last > 250) { last = ShTicks(); ShInvalidateWindow(&TextWindow); }
@@ -4265,4 +4290,252 @@ VOID SetupInitialize(VOID)
     w->Tick = Tick;
     w->QueryClose = QueryClose;
     w->Opened = WindowOpened;
+}
+
+
+/* ================================================================ ApexOS 2003: finishing an upgrade from the running ApexOS
+ *
+ * The disc's SETUP.EXE, run from Apex99 (or ApexOS 2003), copies the files, writes the start-up files and leaves
+ * \SystemRoot\UPFINISH.INI, then restarts. Like Windows XP's upgrade from Windows 2000, the rest happens here:
+ *
+ *   Stage 1  the blue text screen: "Please wait while Setup copies files to the ApexOS 2003 installation folders"
+ *            (Setup goes over every system file, checking it's there and readable), then "Please wait while Setup
+ *            initializes your ApexOS 2003 configuration", and a restart
+ *   Stage 2  the Setup screen (the sky, the hills and the shelf), its steps down the left - Installing ApexOS, then
+ *            Finalizing installation (Installing Start menu items, Registering components, Saving settings, Removing
+ *            any temporary files used) - and the billboards; then a restart into ApexOS 2003's Welcome screen
+ */
+#define UPFINISH_INI L"\\SystemRoot\\UPFINISH.INI"
+static int UpStage;
+static ULONGLONG UpAt;
+static CHAR UpFrom[48];
+static ULONG UpColors = 16;              /* the colours Apex99 was set to: Setup's screens use them (16 if never changed) */
+typedef struct { WCHAR Rel[100]; } UPFILE;
+static UPFILE *UpFiles;
+static ULONG UpCount, UpDone;
+
+BOOLEAN SetupUpgradeFinishPending(VOID)
+{
+    HANDLE h;
+    if (!NT_SUCCESS(ZwOpenFile(&h, UPFINISH_INI, FILE_NON_DIRECTORY_FILE))) return FALSE;
+    ZwClose(h);
+    return TRUE;
+}
+
+static VOID UpWriteStage(int Stage)
+{
+    CHAR t[200];
+    ULONG n = (ULONG)_snprintf(t, sizeof(t), "; ApexOS 2003 Setup: the upgrade finishes at the next start\r\n[Upgrade]\r\nFrom=%s\r\nStage=%d\r\nColors=%u\r\n", UpFrom, Stage, UpColors);
+    IoWriteWholeFile(UPFINISH_INI, t, n);
+}
+
+static VOID UpList(PCWSTR Rel, ULONG Depth)
+{
+    if (Depth > 3 || !UpFiles) return;
+    WCHAR dir[160];
+    _snwprintf(dir, ARRAYSIZE(dir), Rel[0] ? L"\\SystemRoot\\%s" : L"\\SystemRoot", Rel);
+    HANDLE h;
+    if (!NT_SUCCESS(ZwOpenFile(&h, dir, FILE_DIRECTORY_FILE))) return;
+    PUCHAR buf = ExAllocatePoolWithTag(NonPagedPool, 4096, 'pUpS');
+    ULONG got;
+    BOOLEAN restart = TRUE;
+    while (buf && NT_SUCCESS(ZwQueryDirectoryFile(h, buf, 4096, FALSE, restart, &got))) {
+        restart = FALSE;
+        for (PFILE_DIRECTORY_INFORMATION d = (PVOID)buf;; d = (PVOID)((PUCHAR)d + d->NextEntryOffset)) {
+            WCHAR name[64];
+            ULONG n = MIN(d->FileNameLength / 2, 63u);
+            memcpy(name, d->FileName, n * 2);
+            name[n] = 0;
+            if (wcscmp(name, L".") && wcscmp(name, L"..") && _wcsicmp(name, L"Restore") && UpCount < 1500) {
+                WCHAR r[100];
+                _snwprintf(r, ARRAYSIZE(r), Rel[0] ? L"%s\\%s" : L"%s%s", Rel, name);
+                if (d->FileAttributes & FILE_ATTRIBUTE_DIRECTORY) UpList(r, Depth + 1);
+                else wcscpy(UpFiles[UpCount++].Rel, r);
+            }
+            if (!d->NextEntryOffset) break;
+        }
+    }
+    if (buf) ExFreePool(buf);
+    ZwClose(h);
+}
+
+/* stage 1: the files, a few a pass, read through (so a bad copy shows now, not later) */
+static VOID UpTextTick(VOID)
+{
+    static ULONGLONG last;
+    if (Tm == TM_UPCOPY) {
+        if (!UpFiles) {
+            UpFiles = ExAllocatePoolWithTag(NonPagedPool, sizeof(UPFILE) * 1500, 'pUpS');
+            UpCount = UpDone = 0;
+            UpList(L"", 0);
+            DbgPrint("Setup: finishing the upgrade from %s: %u files\n", UpFrom, UpCount);
+        }
+        for (int k = 0; k < 3 && UpDone < UpCount; k++, UpDone++) {
+            WCHAR p[140];
+            _snwprintf(p, ARRAYSIZE(p), L"\\SystemRoot\\%s", UpFiles[UpDone].Rel);
+            PCWSTR leaf = UpFiles[UpDone].Rel;
+            for (PCWSTR q = leaf; *q; q++) if (*q == '\\') leaf = q + 1;
+            CHAR n[64];
+            ShUtf16ToUtf8(n, sizeof(n), leaf, (ULONG)wcslen(leaf));
+            for (PCHAR c = n; *c; c++) if (*c >= 'A' && *c <= 'Z') *c += 32;
+            strcpy(UpCurrent, n);
+            HANDLE h;
+            if (NT_SUCCESS(ZwOpenFile(&h, p, FILE_NON_DIRECTORY_FILE))) ZwClose(h);
+            KeSleepMs(12);
+        }
+        UpPermille = UpCount ? UpDone * 1000 / UpCount : 1000;
+        if (UpDone >= UpCount) { Tm = TM_UPINIT; UpAt = ShTicks(); }
+        if (ShTicks() - last > 150) { last = ShTicks(); ShInvalidateWindow(&TextWindow); }
+        return;
+    }
+    if (ShTicks() - UpAt > 5000) {               /* initialised: on to the Setup screen, after a restart */
+        UpWriteStage(2);
+        Restart();
+    }
+}
+
+/* stage 2: the Setup screen */
+static SHWINDOW UpWin;
+static int UpPart;                                  /* 0..3 installing, 4..7 finalizing, 8 restarting */
+static VOID UpBackdrop(PSURFACE s, LONG W, LONG H)
+{
+    static PCSTR const steps[5] = { "Collecting information", "Dynamic Update", "Preparing installation", "Installing ApexOS", "Finalizing installation" };
+    RECT side = GuiSideRect(H);
+    ShToyBox(s, side, "Setup");
+    LONG y = side.top + 76, cur = UpPart < 4 ? 3 : 4;
+    for (LONG i = 0; i < 5; i++, y += 38) {
+        RECT b = MakeRect(side.left + 18, y - 15, 20, 20);
+        if (i < cur) {
+            ShToyBubble(s, b, ShToyColors[1], FALSE);
+            GdiFillRect(s, MakeRect(b.left + 5, b.top + 9, 3, 3), RGB(255, 255, 255));
+            for (LONG k = 0; k < 7; k++) GdiFillRect(s, MakeRect(b.left + 7 + k, b.top + 11 - k, 2, 3), RGB(255, 255, 255));
+            FontDraw(s, Apxw.FontUi, side.left + 48, y, steps[i], RGB(90, 110, 140));
+        } else if (i == cur) {
+            ShToyBubble(s, b, ShToyColors[0], TRUE);
+            FontDraw(s, Apxw.FontUiBold, side.left + 48, y, steps[i], RGB(20, 60, 140));
+        } else {
+            ShToyBubble(s, b, RGB(190, 200, 215), FALSE);
+            FontDraw(s, Apxw.FontUi, side.left + 48, y, steps[i], RGB(140, 150, 165));
+        }
+    }
+    y += 10;
+    GdiFillRect(s, MakeRect(side.left + 18, y - 8, side.right - side.left - 36, 2), RGB(255, 196, 60));
+    FontDraw(s, Apxw.FontUi, side.left + 18, y + 18, "Setup will complete in", RGB(60, 80, 110));
+    FontDraw(s, Apxw.FontUi, side.left + 18, y + 36, "approximately:", RGB(60, 80, 110));
+    CHAR t[40];
+    ULONG m = UpPart >= 8 ? 1 : 33 - (ULONG)UpPart * 4;
+    _snprintf(t, sizeof(t), "%u minute%s", m, m == 1 ? "" : "s");
+    FontDraw(s, Apxw.FontDisplay, side.left + 18, y + 70, t, RGB(20, 60, 140));
+    LONG py = y + 104;
+    FontDrawFit(s, Apxw.FontSmall, side.left + 18, py, UpCurrent, RGB(60, 80, 110), side.right - side.left - 36);
+    RECT tr = MakeRect(side.left + 18, py + 10, side.right - side.left - 36, 18);
+    GdiRoundRect(s, tr, 9, RGB(214, 226, 242), RGB(236, 242, 250));
+    GdiRoundFrame(s, tr, 9, RGB(150, 176, 214));
+    LONG fw = (tr.right - tr.left - 4) * (LONG)MIN(UpPermille, 1000u) / 1000;
+    if (fw >= 14) GdiRoundRect(s, MakeRect(tr.left + 2, tr.top + 2, fw, 14), 7, RGB(120, 210, 90), RGB(60, 160, 40));
+    RECT bb = GuiBoardRect(W, H);
+    ULONG i = (ULONG)(ShTicks() / BILLBOARD_MS) % ARRAYSIZE(Billboards);
+    ShToyBox(s, bb, Billboards[i].Title);
+    PAPXIMAGE ic = *Billboards[i].Icon;
+    LONG bx = bb.left + 28, by = bb.top + 78, bw = bb.right - bb.left - 56;
+    if (ic) { GdiDrawImageScaled(s, ic, MakeRect(bx, by, 64, 64), 255); bx += 84; bw -= 84; }
+    Wrapped(s, Apxw.FontUi, bx, by + 16, bw, Billboards[i].Text, RGB(40, 60, 90));
+    for (ULONG k = 0; k < ARRAYSIZE(Billboards); k++)
+        ShToyBubble(s, MakeRect(bb.left + (bb.right - bb.left) / 2 - (LONG)ARRAYSIZE(Billboards) * 9 + (LONG)k * 18, bb.bottom - 30, 12, 12),
+                    k == i ? ShToyColors[0] : RGB(200, 210, 225), FALSE);
+}
+static VOID UpGuiTick(PSHWINDOW w)
+{
+    UNREFERENCED_PARAMETER(w);
+    static PCSTR const what[8] = { "Installing devices...", "Installing network...", "Copying files...", "Completing installation...",
+                                   "Installing Start menu items...", "Registering components...", "Saving settings...", "Removing any temporary files used..." };
+    static const ULONG ms[8] = { 9000, 6000, 8000, 5000, 4000, 5000, 3000, 3000 };
+    ULONG el = (ULONG)(ShTicks() - UpAt);
+    if (UpPart < 8 && el >= ms[UpPart]) {
+        if (UpPart == 4) ShMakeMissingShortcuts();                       /* the work each part stands for */
+        if (UpPart == 6) {
+            PCHAR d; ULONG n;
+            if (NT_SUCCESS(IoReadWholeFile(L"C:\\ApexOS\\setup.ini", (PVOID *)&d, &n))) { IoWriteWholeFile(L"C:\\ApexOS\\setup.ini", d, n); ExFreePool(d); }
+        }
+        if (UpPart == 7) { ZwDeleteFile(UPFINISH_INI); DbgPrint("Setup: the upgrade from %s is finished\n", UpFrom); }
+        UpPart++;
+        UpAt = ShTicks();
+        el = 0;
+    }
+    if (UpPart >= 8) {
+        strcpy(UpCurrent, "Setup is restarting the computer...");
+        UpPermille = 1000;
+        if (el > 3000) Restart();
+    } else {
+        strcpy(UpCurrent, what[UpPart]);
+        UpPermille = (UpPart < 4 ? 0 : 0) + MIN(el * 1000 / ms[UpPart], 1000u);
+    }
+    static ULONGLONG last;
+    if (ShTicks() - last > 200) { last = ShTicks(); ShInvalidate(MakeRect(0, 0, Apxw.Width, Apxw.Height)); }
+}
+static VOID UpGuiPaint(PSHWINDOW w, PSURFACE s, RECT c) { UNREFERENCED_PARAMETER(w); UNREFERENCED_PARAMETER(s); UNREFERENCED_PARAMETER(c); }
+static int UpGuiHit(PSHWINDOW w, LONG x, LONG y, RECT c) { UNREFERENCED_PARAMETER(w); UNREFERENCED_PARAMETER(x); UNREFERENCED_PARAMETER(y); UNREFERENCED_PARAMETER(c); return 0; }
+
+int SetupUpgradeFinishStage(VOID)
+{
+    PCHAR d;
+    ULONG n;
+    int st = 1;
+    if (NT_SUCCESS(IoReadWholeFile(UPFINISH_INI, (PVOID *)&d, &n))) {
+        for (ULONG k = 0; k + 6 < n; k++) if (!_strnicmp(d + k, "Stage=", 6)) st = d[k + 6] - '0';
+        ExFreePool(d);
+    }
+    return st;
+}
+
+/* the colours Setup's screens after the restart use: Apex99's own, as its user set them */
+ULONG SetupUpgradeColors(VOID)
+{
+    PCHAR d;
+    ULONG n, v = 16;
+    if (!NT_SUCCESS(IoReadWholeFile(UPFINISH_INI, (PVOID *)&d, &n))) return v;
+    for (ULONG k = 0; k + 7 < n; k++) if (!_strnicmp(d + k, "Colors=", 7)) {
+        ULONG c = 0;
+        for (ULONG j = k + 7; j < n && d[j] >= '0' && d[j] <= '9'; j++) c = c * 10 + (ULONG)(d[j] - '0');
+        if (ShColorDepthValid(c)) v = c;
+    }
+    ExFreePool(d);
+    return v;
+}
+
+VOID SetupBeginUpgradeFinish(VOID)
+{
+    UpStage = 1;
+    strcpy(UpFrom, "Apex99");
+    PCHAR d;
+    ULONG n;
+    if (NT_SUCCESS(IoReadWholeFile(UPFINISH_INI, (PVOID *)&d, &n))) {
+        for (ULONG k = 0; k + 6 < n; k++) {
+            if (!_strnicmp(d + k, "Stage=", 6)) UpStage = d[k + 6] - '0';
+            if (!_strnicmp(d + k, "Colors=", 7)) { ULONG v = 0; for (ULONG j = k + 7; j < n && d[j] >= '0' && d[j] <= '9'; j++) v = v * 10 + (ULONG)(d[j] - '0'); if (ShColorDepthValid(v)) UpColors = v; }
+            if (!_strnicmp(d + k, "From=", 5)) {
+                ULONG m = 0;
+                for (ULONG j = k + 5; j < n && d[j] != '\r' && d[j] != '\n' && m + 1 < sizeof(UpFrom); j++) UpFrom[m++] = d[j];
+                UpFrom[m] = 0;
+            }
+        }
+        ExFreePool(d);
+    }
+    UpAt = ShTicks();
+    DbgPrint("Setup: finishing the upgrade from %s, stage %d\n", UpFrom, UpStage);
+    if (UpStage <= 1) { UpPermille = 0; UpCurrent[0] = 0; TextModeAt(TM_UPCOPY); return; }
+    /* stage 2: the Setup screen behind; a window of no size runs the parts */
+    ShSetupBackdrop = UpBackdrop;
+    UpPart = 0;
+    SHWINDOW *w = &UpWin;
+    w->Title = "ApexOS 2003 Setup";
+    w->Rect = MakeRect(-10, -10, 1, 1);
+    w->Frameless = TRUE;
+    w->Dialog = TRUE;
+    w->Quiet = TRUE;
+    w->Paint = UpGuiPaint;
+    w->HitTest = UpGuiHit;
+    w->Tick = UpGuiTick;
+    ShRegisterWindow(w);
+    ShOpenWindow(w);
 }

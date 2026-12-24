@@ -107,6 +107,13 @@ static VOID Answer(PVOID Ctx, int Button)
     else if (Button == 1) { WCHAR root[] = L"X:\\"; root[0] = Pending.Letter; ExplorerOpenFolder(root); }
 }
 
+static VOID RunNow(PVOID Ctx)
+{
+    UNREFERENCED_PARAMETER(Ctx);
+    DbgPrint("AutoPlay: an ApexOS disc - running %S\n", Pending.Program);
+    ShOpenPath(NULL, Pending.Program);
+}
+
 static VOID Ask(PVOID Ctx)
 {
     UNREFERENCED_PARAMETER(Ctx);
@@ -152,7 +159,12 @@ static VOID Watch(PVOID Ctx)
                 if (ShReadAutorun(l, a.Program, ARRAYSIZE(a.Program), a.Label, sizeof(a.Label))) {
                     DbgPrint("AutoPlay: a disc in %c: (%s) wants %S\n", (CHAR)l, a.Label, a.Program);
                     Pending = a;
-                    ShRunOnDesktop(Ask, NULL);
+                    WCHAR k[] = L"X:\\APEX\\SYSTEM32\\APEXKRNL.EXE";
+                    k[0] = l;
+                    HANDLE kh;
+                    BOOLEAN apexDisc = NT_SUCCESS(ZwOpenFile(&kh, k, 0));      /* an ApexOS disc: its Setup opens at once, as Windows Setup's did */
+                    if (apexDisc) ZwClose(kh);
+                    ShRunOnDesktop(apexDisc ? RunNow : Ask, NULL);
                 }
             }
             serial[l - 'A'] = now;

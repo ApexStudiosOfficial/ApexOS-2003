@@ -1272,7 +1272,7 @@ RECT ShClientRect(PSHWINDOW w)
 }
 
 /* ------------------------------------------------------------ taskbar items (Milestone 25) */
-static const PCSTR TbDefaultPins[] = { "fileexplorer.exe", "iexplore.exe", "wmplayer.exe" };
+static const PCSTR TbDefaultPins[] = { NULL };     /* a fresh install: nothing beside the Start button (an upgrade keeps its Pins=) */
 
 /* "Pins=" in settings.ini: the programs' .exe names, | between them */
 static VOID SetPins(PCSTR List)
@@ -1303,7 +1303,7 @@ static VOID EnsurePins(VOID)
     if (TbPinCount >= 0) return;
     TbPinCount = 0;
     for (ULONG i = 0; i < ARRAYSIZE(TbDefaultPins); i++)
-        if (ShFindProgram(TbDefaultPins[i])) strcpy(TbPins[TbPinCount++], TbDefaultPins[i]);
+        if (TbDefaultPins[i] && ShFindProgram(TbDefaultPins[i])) strcpy(TbPins[TbPinCount++], TbDefaultPins[i]);
 }
 
 BOOLEAN ShIsPinnedToTaskbar(PCSTR Command)
@@ -5726,10 +5726,20 @@ VOID DesktopThread(PVOID Context)
     OldDesk = ExAllocatePoolZero(NonPagedPool, sizeof(DESK_ITEM) * MAX_DESK, 'kseD');
     if (!FromDisc) ShMakeMissingShortcuts();
     ReloadDesktop();
-    BOOLEAN guiSetup = !FromDisc && SetupGuiPending();     /* Apex99: the Setup Wizard, after the text screens' restart */
-    BOOLEAN firstBoot = !FromDisc && !guiSetup && ShFirstBoot && !ShAccountCount;
-    if (FromDisc || firstBoot || guiSetup) SetupLook(TRUE, FromDisc);   /* the disc's Setup in 16 colours, nothing animated */
-    if (FromDisc) {                                       /* like booting a Windows disc: the Setup environment */
+    BOOLEAN upFinish = !FromDisc && SetupUpgradeFinishPending();    /* ApexOS 2003: an upgrade from the running ApexOS, after its restart */
+    BOOLEAN guiSetup = !FromDisc && !upFinish && SetupGuiPending();     /* Apex99: the Setup Wizard, after the text screens' restart */
+    BOOLEAN firstBoot = !FromDisc && !guiSetup && !upFinish && ShFirstBoot && !ShAccountCount;
+    if (FromDisc || firstBoot || guiSetup || upFinish) SetupLook(TRUE, FromDisc);   /* the disc's Setup in 16 colours, nothing animated */
+    if (upFinish) {
+        ShSetupMode = TRUE;
+        {   /* Setup's screens in the colours Apex99 was set to (16 unless its user chose more) */
+            ULONG c = SetupUpgradeColors();
+            ShDepthOverride = c >= ShColorDepth ? 0 : c;
+            ShComputeColors();
+        }
+        InstallWallpaper(SetupUpgradeFinishStage() >= 2 ? SetupBuildToyBackground(W, H, "Setup") : SetupBuildBackground(W, H), FALSE);
+        SetupBeginUpgradeFinish();
+    } else if (FromDisc) {                                       /* like booting a Windows disc: the Setup environment */
         ShSetupMode = TRUE;
         InstallWallpaper(SetupBuildBackground(W, H), FALSE);
         SetupStartTextMode();                             /* Apex99: Windows 2000's blue text screens first, then the wizard */
@@ -5742,7 +5752,7 @@ VOID DesktopThread(PVOID Context)
         InstallWallpaper(SetupBuildToyBackground(W, H, NULL), FALSE);
         OobeBegin();
     }
-    if (ShAccountCount && autoLogon < 0 && !guiSetup) BeginLogon(LOGON_WELCOME);
+    if (ShAccountCount && autoLogon < 0 && !guiSetup && !upFinish) BeginLogon(LOGON_WELCOME);
     else if (autoLogon >= 0) DbgPrint("Shell: \"%s\" signed in automatically\n", ShUserName);
     if (!ShSetupMode) ShRunStartupPrograms();         /* installed services: Apex Guest Additions */
 
@@ -5838,7 +5848,7 @@ VOID DesktopThread(PVOID Context)
             }
             continue;
         }
-        if (ShSaverKind != SS_NONE && tick - LastInput >= (ULONGLONG)ShSaverWait * 60000 && DragMode == DRAG_NONE) {
+        if (ShSaverKind != SS_NONE && !ShSetupMode && tick - LastInput >= (ULONGLONG)ShSaverWait * 60000 && DragMode == DRAG_NONE) {     /* (never during Setup) */
             ShStartScreenSaver(ShSaverKind);
             continue;
         }

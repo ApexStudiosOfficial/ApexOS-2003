@@ -733,7 +733,11 @@ VOID SetupBeginGuiPhase(VOID);                 /* Apex99: the Setup Wizard, afte
 BOOLEAN SetupGuiPending(VOID);                 /* ...when \SystemRoot\GUISETUP.INI says so */
 VOID ShFirstBootSelectUser(PCSTR Name);      /* shell.c: First Boot's new account, before Ultimate's extras go in */
 VOID ShFirstBootDone(BOOLEAN HasPassword);   /* shell.c: load what First Boot saved and go to the desktop */
-VOID SetupStartTextMode(VOID);      /* Apex99: Setup from the disc starts in its text screens (setup.c) */
+VOID SetupStartTextMode(VOID);
+ULONG SetupUpgradeColors(VOID);             /* setup.c: Apex99's colour depth, for the upgrade's screens */
+BOOLEAN SetupUpgradeFinishPending(VOID);     /* ApexOS 2003: an upgrade from the running ApexOS finishes (UPFINISH.INI) */
+int     SetupUpgradeFinishStage(VOID);
+VOID    SetupBeginUpgradeFinish(VOID);      /* Apex99: Setup from the disc starts in its text screens (setup.c) */
 PSURFACE SetupBuildBackground(LONG W, LONG H);
 PSURFACE SetupBuildToyBackground(LONG W, LONG H, PCSTR Tag);   /* ApexOS 2003: the GUI Setup's and the OOBE's */
 /* product keys (prodkey.c) */
