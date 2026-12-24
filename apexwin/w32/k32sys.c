@@ -3,6 +3,7 @@
  * environment, modules and resources, errors, versions.
  */
 #include "w32.h"
+#include "../appcompat.h"
 
 /* ------------------------------------------------------------ heaps */
 HANDLE WINAPI kernel32_GetProcessHeap(VOID) { PW32_PROCESS P = W32CurrentProcess(); return P ? P->ProcessHeap : NULL; }
@@ -1264,15 +1265,36 @@ typedef struct { DWORD dwOSVersionInfoSize, dwMajorVersion, dwMinorVersion, dwBu
 #define VER_CSDA  "Service Pack 3"
 #define VER_CSDW  L"Service Pack 3"
 #endif
-DWORD WINAPI kernel32_GetVersion(VOID) { return ((DWORD)VER_BUILD << 16) | (VER_MINOR << 8) | VER_MAJOR; }
+/* Properties > Compatibility: a program in a mode is told that release's version (appcompat.h) */
+static VOID Ver(DWORD *Major, DWORD *Minor, DWORD *Build, DWORD *Sp, DWORD *Platform)
+{
+    PW32_PROCESS P = W32CurrentProcess();
+    UCHAR m = P ? P->CompatMode : 0;
+    if (m && m < COMPAT_MAX) { *Major = CompatVersions[m].Major; *Minor = CompatVersions[m].Minor; *Build = CompatVersions[m].Build; *Sp = CompatVersions[m].Sp; *Platform = CompatVersions[m].Platform; return; }
+    *Major = VER_MAJOR; *Minor = VER_MINOR; *Build = VER_BUILD; *Sp = VER_SP; *Platform = 2;
+}
+static VOID SpText(DWORD Sp, PCHAR Out)
+{
+    if (!Sp) { Out[0] = 0; return; }
+    strcpy(Out, "Service Pack ");
+    Out[13] = (CHAR)('0' + Sp % 10);
+    Out[14] = 0;
+}
+DWORD WINAPI kernel32_GetVersion(VOID)
+{
+    DWORD ma, mi, bu, sp, pl;
+    Ver(&ma, &mi, &bu, &sp, &pl);
+    return (pl == 1 ? 0x80000000u : ((DWORD)bu << 16)) | (mi << 8) | ma;
+}
 BOOL WINAPI kernel32_GetVersionExA(OSVERSIONINFOEXA *v)
 {
     DWORD sz = v->dwOSVersionInfoSize;
     if (sz != 148 && sz != sizeof(OSVERSIONINFOEXA)) { W32SetLastError(ERROR_INSUFFICIENT_BUFFER); return FALSE; }
     memset((PUCHAR)v + 4, 0, sz - 4);
-    v->dwMajorVersion = VER_MAJOR; v->dwMinorVersion = VER_MINOR; v->dwBuildNumber = VER_BUILD; v->dwPlatformId = 2;
-    strcpy(v->szCSDVersion, VER_CSDA);
-    if (sz == sizeof(OSVERSIONINFOEXA)) { v->wServicePackMajor = VER_SP; v->wSuiteMask = 0x100; v->wProductType = 1; }
+    DWORD sp;
+    Ver(&v->dwMajorVersion, &v->dwMinorVersion, &v->dwBuildNumber, &sp, &v->dwPlatformId);
+    SpText(sp, v->szCSDVersion);
+    if (sz == sizeof(OSVERSIONINFOEXA)) { v->wServicePackMajor = (WORD)sp; v->wSuiteMask = 0x100; v->wProductType = 1; }
     return TRUE;
 }
 BOOL WINAPI kernel32_GetVersionExW(OSVERSIONINFOEXW *v)
@@ -1280,9 +1302,12 @@ BOOL WINAPI kernel32_GetVersionExW(OSVERSIONINFOEXW *v)
     DWORD sz = v->dwOSVersionInfoSize;
     if (sz != 276 && sz != sizeof(OSVERSIONINFOEXW)) { W32SetLastError(ERROR_INSUFFICIENT_BUFFER); return FALSE; }
     memset((PUCHAR)v + 4, 0, sz - 4);
-    v->dwMajorVersion = VER_MAJOR; v->dwMinorVersion = VER_MINOR; v->dwBuildNumber = VER_BUILD; v->dwPlatformId = 2;
-    wcscpy(v->szCSDVersion, VER_CSDW);
-    if (sz == sizeof(OSVERSIONINFOEXW)) { v->wServicePackMajor = VER_SP; v->wSuiteMask = 0x100; v->wProductType = 1; }
+    DWORD sp;
+    Ver(&v->dwMajorVersion, &v->dwMinorVersion, &v->dwBuildNumber, &sp, &v->dwPlatformId);
+    CHAR t[20];
+    SpText(sp, t);
+    for (int i = 0; i < 20; i++) { v->szCSDVersion[i] = (WCHAR)(UCHAR)t[i]; if (!t[i]) break; }
+    if (sz == sizeof(OSVERSIONINFOEXW)) { v->wServicePackMajor = (WORD)sp; v->wSuiteMask = 0x100; v->wProductType = 1; }
     return TRUE;
 }
 BOOL WINAPI kernel32_VerifyVersionInfoW(OSVERSIONINFOEXW *v, DWORD Mask, DWORDLONG Cond)
@@ -1291,7 +1316,9 @@ BOOL WINAPI kernel32_VerifyVersionInfoW(OSVERSIONINFOEXW *v, DWORD Mask, DWORDLO
     /* "at least" comparisons: major, then minor, then service pack, then build */
     LONGLONG want[4] = { (Mask & 2) ? (LONGLONG)v->dwMajorVersion : -1, (Mask & 1) ? (LONGLONG)v->dwMinorVersion : -1,
                          (Mask & 0x20) ? (LONGLONG)v->wServicePackMajor : -1, (Mask & 4) ? (LONGLONG)v->dwBuildNumber : -1 };
-    const LONGLONG have[4] = { VER_MAJOR, VER_MINOR, VER_SP, VER_BUILD };
+    DWORD ma, mi, bu, sp, pl;
+    Ver(&ma, &mi, &bu, &sp, &pl);
+    const LONGLONG have[4] = { ma, mi, sp, bu };
     for (int i = 0; i < 4; i++) {
         if (want[i] < 0) continue;
         if (want[i] > have[i]) { W32SetLastError(1150); return FALSE; }
@@ -1301,7 +1328,7 @@ BOOL WINAPI kernel32_VerifyVersionInfoW(OSVERSIONINFOEXW *v, DWORD Mask, DWORDLO
 }
 BOOL WINAPI kernel32_VerifyVersionInfoA(OSVERSIONINFOEXA *v, DWORD m, DWORDLONG c) { return kernel32_VerifyVersionInfoW((OSVERSIONINFOEXW *)v, m, c); }
 ULONGLONG WINAPI kernel32_VerSetConditionMask(ULONGLONG m, DWORD t, BYTE c) { UNREFERENCED_PARAMETER(t); UNREFERENCED_PARAMETER(c); return m; }
-LONG WINAPI ntdll_RtlGetVersion(OSVERSIONINFOEXW *v) { v->dwMajorVersion = VER_MAJOR; v->dwMinorVersion = VER_MINOR; v->dwBuildNumber = VER_BUILD; v->dwPlatformId = 2; return 0; }
+LONG WINAPI ntdll_RtlGetVersion(OSVERSIONINFOEXW *v) { DWORD sp; Ver(&v->dwMajorVersion, &v->dwMinorVersion, &v->dwBuildNumber, &sp, &v->dwPlatformId); return 0; }
 
 /* ------------------------------------------------------------ modules */
 HMODULE WINAPI kernel32_GetModuleHandleW(LPCWSTR Name)

@@ -593,6 +593,7 @@ static BOOLEAN MakeTop(PW32_WND w)
     t->MenuBarH = w->Menu ? W32GetSystemMetrics(15) : 0;
     PW32_PROCESS P = W32CurrentProcess();
     s->Elevated = P && P->Elevated;
+    t->Colors = P && (P->CompatFlags & 0x01) ? 8 : P && (P->CompatFlags & 0x02) ? 16 : 0;    /* Compatibility: reduced colour */
     if (!t->Registered) W32OnDesktop(RegisterTop, t);
     return TRUE;
 }
@@ -615,7 +616,13 @@ static VOID TopPaint(PSHWINDOW sw, PSURFACE s, RECT c)
         if (sy >= src->Height) { for (LONG x = r.left; x < r.right; x++) out[x] = 0xFFF0F0F0u; continue; }
         PULONG in = src->Bits + sy * src->Stride;
         LONG x0 = r.left - c.left, n = MIN(r.right - r.left, src->Width - x0);
-        if (n > 0) for (LONG i = 0; i < n; i++) out[r.left + i] = in[x0 + i] | 0xFF000000u;
+        if (n > 0 && t->Colors == 8) for (LONG i = 0; i < n; i++) {        /* Compatibility: 256 colours - a 6x6x6 cube */
+            ULONG p = in[x0 + i], cr = ((p >> 16 & 255) * 5 + 127) / 255 * 51, cg = ((p >> 8 & 255) * 5 + 127) / 255 * 51, cb = ((p & 255) * 5 + 127) / 255 * 51;
+            out[r.left + i] = 0xFF000000u | cr << 16 | cg << 8 | cb;
+        } else if (n > 0 && t->Colors == 16) for (LONG i = 0; i < n; i++) {   /* 16-bit: 5-6-5 */
+            ULONG p = in[x0 + i], cr = p >> 16 & 0xF8, cg = p >> 8 & 0xFC, cb = p & 0xF8;
+            out[r.left + i] = 0xFF000000u | (cr | cr >> 5) << 16 | (cg | cg >> 6) << 8 | (cb | cb >> 5);
+        } else if (n > 0) for (LONG i = 0; i < n; i++) out[r.left + i] = in[x0 + i] | 0xFF000000u;
         for (LONG x = r.left + MAX(n, 0); x < r.right; x++) out[x] = 0xFFF0F0F0u;
     }
     ExReleaseFastMutex(&t->SurfLock);

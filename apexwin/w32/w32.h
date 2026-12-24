@@ -563,6 +563,7 @@ struct _W32_PROCESS {
     CHAR ExeNameA[MAX_PATH];                /* the program's path, for _pgmptr */
     BOOLEAN Elevated;
     ULONG StartTick;
+    UCHAR CompatMode, CompatFlags;          /* Properties > Compatibility (appcompat.h) */
 };
 
 /* w32proc.c */
@@ -970,6 +971,7 @@ struct _W32_TOPWIN {
     HWND LastClickWnd[3];
     PAPXIMAGE IconImage;
     HWND Overlay;                           /* a combo box's open list: other windows don't draw over it */
+    UCHAR Colors;                           /* Compatibility: 0 full colour, 8 or 16 bits */
 };
 
 /* user32 exports other parts call */

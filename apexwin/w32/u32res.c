@@ -64,6 +64,8 @@ BOOL WINAPI user32_SetSysColors(int n, const INT *idx, const COLORREF *c)
 int W32GetSystemMetrics(int i)
 {
     LONG W = Apxw.Width, H = Apxw.Height, work = H - TASKBAR_H;
+    PW32_PROCESS P = W32CurrentProcess();
+    if (P && (P->CompatFlags & 0x04)) { W = MIN(W, 640L); H = MIN(H, 480L); work = H - TASKBAR_H; }   /* Compatibility: 640 x 480 */
     switch (i) {
     case 0: return W;                       /* SM_CXSCREEN */
     case 1: return H;

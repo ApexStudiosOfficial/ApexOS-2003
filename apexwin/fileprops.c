@@ -7,10 +7,13 @@
  *   Shortcut  (shortcuts only) what it starts - the target can be changed - Open File
  *             Location, and Change Icon: a picture from ApexOS's own set, saved in the
  *             shortcut as Icon=.
+ *   Compatibility  (programs, and shortcuts to them) run it in an earlier release's compatibility mode,
+ *             in reduced colour, at 640 x 480, or as an administrator (appcompat.h).
  *
  * Opened from a right-click on a file in Computer or on the desktop, or Alt+Enter.
  */
 #include "shell.h"
+#include "appcompat.h"
 
 #define CLIENT_W    400
 #define CLIENT_H    500
@@ -19,7 +22,8 @@ SHWINDOW FilePropsWindow;
 
 enum {
     EL_OK = EL_FIRST, EL_CANCEL, EL_APPLY, EL_TAB0, EL_TAB1, EL_NAME, EL_TARGET, EL_RO, EL_HIDDEN,
-    EL_LOCATION, EL_CHANGEICON, EL_PICKOK, EL_PICKBACK, EL_ICON = EL_FIRST + 40,
+    EL_LOCATION, EL_CHANGEICON, EL_PICKOK, EL_PICKBACK, EL_TAB2, EL_CMODE, EL_CMODELIST, EL_CCOLOR, EL_CCOLORLIST, EL_C640, EL_CADMIN,
+    EL_ICON = EL_FIRST + 40,
 };
 
 /* ------------------------------------------------------------ the icons a shortcut can have */
@@ -77,6 +81,10 @@ static struct {
     int PickSel;
     CHAR NewIcon[32];
     BOOLEAN Dirty;
+    WCHAR CompatPath[260];      /* the program the Compatibility tab is for ("" none) */
+    UCHAR CMode, CFlags;        /* CMode 0: off; the list's choice is kept in CPick */
+    UCHAR CPick;
+    BOOLEAN COn;
 } Fp;
 static SH_EDIT NameEdit, TargetEdit;
 static BOOLEAN CaretOn = TRUE;
@@ -216,6 +224,18 @@ static VOID Load(PCWSTR Path)
     }
     ShEditSet(&NameEdit, u, FALSE);
     ShEditSet(&TargetEdit, Fp.Target, FALSE);
+    /* Compatibility: a program, or a shortcut to one */
+    PCWSTR ext = ExtOf(Fp.Name);
+    if (!Fp.Dir_ && ext && !_wcsicmp(ext, L"exe")) wcscpy(Fp.CompatPath, Fp.Path);
+    else if (Fp.Shortcut) {
+        SIZE_T tl = strlen(Fp.Target);
+        if (tl > 4 && !_stricmp(Fp.Target + tl - 4, ".exe") && strchr(Fp.Target, '\\')) Utf8ToUtf16(Fp.CompatPath, 260, Fp.Target[0] == '"' ? Fp.Target + 1 : Fp.Target);
+    }
+    if (Fp.CompatPath[0]) {
+        CompatLookup(Fp.CompatPath, &Fp.CMode, &Fp.CFlags);
+        Fp.COn = Fp.CMode != 0;
+        Fp.CPick = Fp.CMode ? Fp.CMode : COMPAT_MODES_HERE >= 3 ? 3 : 1;   /* ApexOS 2003 offered first, as Windows offers XP */
+    }
     _snprintf(Fp.Title, sizeof(Fp.Title), "%s Properties", u);
     FilePropsWindow.Title = Fp.Title;
 }
@@ -223,7 +243,13 @@ static VOID Load(PCWSTR Path)
 /* ------------------------------------------------------------ geometry */
 static RECT ButtonRect(RECT c, int Id) { return MakeRect(c.right - 12 - (EL_APPLY - Id + 1) * 88 + 4, c.bottom - 38, 80, 26); }
 static RECT PanelRect(RECT c) { return (RECT){ c.left + 10, c.top + 34, c.right - 10, c.bottom - 50 }; }
-static RECT TabRect(RECT c, int i) { return MakeRect(c.left + 10 + i * 78, c.top + 10, 76, 25); }
+static RECT TabRect(RECT c, int i) { return MakeRect(c.left + 10 + i * 98, c.top + 10, 96, 25); }
+static int TabCount(VOID) { return (Fp.Shortcut ? 2 : 1) + (Fp.CompatPath[0] ? 1 : 0); }
+static int TabOf(int i) { if (Fp.Shortcut) return i == 0 ? 1 : i == 1 ? 0 : 2; return i == 0 ? 0 : 2; }   /* Shortcut first, like Windows */
+/* Compatibility's places */
+static RECT CCheck(RECT c, int i) { RECT p = PanelRect(c); static const LONG ys[4] = { 108, 214, 276, 304 }; return MakeRect(p.left + 24, p.top + ys[i] - 14, p.right - p.left - 48, 18); }
+static RECT CModeBox(RECT c) { RECT p = PanelRect(c); return MakeRect(p.left + 44, p.top + 122, p.right - p.left - 80, 24); }
+static RECT CColorBox(RECT c) { RECT p = PanelRect(c); return MakeRect(p.left + 44, p.top + 226, 200, 24); }
 static RECT NameRect(RECT c) { RECT p = PanelRect(c); return MakeRect(p.left + 124, p.top + 18, p.right - p.left - 138, 24); }
 static RECT TargetRect(RECT c) { RECT p = PanelRect(c); return MakeRect(p.left + 124, p.top + 158, p.right - p.left - 138, 24); }
 static LONG AttrY = 330;              /* where Attributes went (below the dates) */
@@ -386,14 +412,44 @@ static VOID PaintPicker(PSHWINDOW w, PSURFACE s, RECT c, RECT p)
     ShDrawButton(s, PickButton(c, 1), "Cancel", w->Hot == EL_PICKBACK, w->Pressed == EL_PICKBACK);
 }
 
+static VOID DropBox(PSURFACE s, RECT r, PCSTR Text, BOOLEAN En, BOOLEAN Hot)
+{
+    GdiFillRect(s, r, En ? RGB(255, 255, 255) : RGB(240, 240, 240));
+    GdiRoundFrame(s, r, 0, Hot && En ? RGB(60, 120, 200) : RGB(160, 160, 160));
+    FontDrawFit(s, Apxw.FontUi, r.left + 6, r.top + 17, Text, En ? RGB(20, 20, 20) : RGB(150, 150, 150), r.right - r.left - 30);
+    LONG ax = r.right - 16, ay = r.top + 10;
+    for (LONG k = 0; k < 4; k++) GdiFillRect(s, MakeRect(ax + k, ay + k, 8 - 2 * k, 1), En ? RGB(60, 60, 60) : RGB(160, 160, 160));
+}
+static VOID Group(PSURFACE s, RECT r, PCSTR Title)
+{
+    GdiRoundFrame(s, r, 2, RGB(214, 214, 214));
+    LONG tw = FontMeasure(Apxw.FontUi, Title);
+    GdiFillRect(s, MakeRect(r.left + 6, r.top - 8, tw + 8, 16), RGB(255, 255, 255));
+    FontDraw(s, Apxw.FontUi, r.left + 10, r.top + 5, Title, RGB(20, 20, 20));
+}
+static VOID PaintCompat(PSHWINDOW w, PSURFACE s, RECT c, RECT p)
+{
+    FontDrawFit(s, Apxw.FontUi, p.left + 14, p.top + 24, "If this program isn't working correctly on this release,", RGB(20, 20, 20), p.right - p.left - 28);
+    FontDrawFit(s, Apxw.FontUi, p.left + 14, p.top + 42, "try running it in compatibility mode for an earlier one.", RGB(20, 20, 20), p.right - p.left - 28);
+    Group(s, MakeRect(p.left + 12, p.top + 78, p.right - p.left - 24, 82), "Compatibility mode");
+    Check(s, CCheck(c, 0), Fp.COn, w->Hot == EL_CMODE, "Run this program in compatibility mode for:");
+    DropBox(s, CModeBox(c), CompatModeNames[Fp.CPick], Fp.COn, w->Hot == EL_CMODELIST);
+    Group(s, MakeRect(p.left + 12, p.top + 184, p.right - p.left - 24, 140), "Settings");
+    Check(s, CCheck(c, 1), (Fp.CFlags & (COMPAT_256 | COMPAT_16BIT)) != 0, w->Hot == EL_CCOLOR, "Reduced color mode");
+    DropBox(s, CColorBox(c), (Fp.CFlags & COMPAT_16BIT) ? "16-bit (65536) color" : "8-bit (256) color", (Fp.CFlags & (COMPAT_256 | COMPAT_16BIT)) != 0, w->Hot == EL_CCOLORLIST);
+    Check(s, CCheck(c, 2), (Fp.CFlags & COMPAT_640) != 0, w->Hot == EL_C640, "Run in 640 x 480 screen resolution");
+    Check(s, CCheck(c, 3), (Fp.CFlags & COMPAT_ADMIN) != 0, w->Hot == EL_CADMIN, "Run this program as an administrator");
+    FontDrawFit(s, Apxw.FontSmall, p.left + 14, p.top + 350, "A program in a mode is told that release's (or that Windows') version.", RGB(96, 110, 126), p.right - p.left - 28);
+}
+
 static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
 {
     GdiFillRect(s, c, RGB(240, 240, 240));
     RECT p = PanelRect(c);
-    int tabs = Fp.Shortcut ? 2 : 1;
-    static const PCSTR names[2] = { "General", "Shortcut" };
+    int tabs = TabCount();
+    static const PCSTR names[3] = { "General", "Shortcut", "Compatibility" };
     for (int i = 0; i < tabs; i++) {
-        int tab = Fp.Shortcut ? (i == 0 ? 1 : 0) : 0;             /* Shortcut first, like Windows */
+        int tab = TabOf(i);
         RECT r = TabRect(c, i);
         BOOLEAN on = Fp.Tab == tab;
         if (!on) r.top += 2;
@@ -404,10 +460,11 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     GdiFillRect(s, p, RGB(255, 255, 255));
     GdiRoundFrame(s, p, 1, RGB(137, 140, 149));
     for (int i = 0; i < tabs; i++) {
-        int tab = Fp.Shortcut ? (i == 0 ? 1 : 0) : 0;
+        int tab = TabOf(i);
         if (Fp.Tab == tab) { RECT r = TabRect(c, i); GdiFillRect(s, MakeRect(r.left + 1, p.top, r.right - r.left - 2, 1), RGB(255, 255, 255)); }
     }
     if (Fp.Picking) PaintPicker(w, s, c, p);
+    else if (Fp.Tab == 2) PaintCompat(w, s, c, p);
     else if (Fp.Tab == 1) PaintShortcut(w, s, c, p);
     else PaintGeneral(w, s, c, p);
     ShDrawButton(s, ButtonRect(c, EL_OK), "OK", w->Hot == EL_OK, w->Pressed == EL_OK);
@@ -421,11 +478,18 @@ static int HitTest(PSHWINDOW w, LONG x, LONG y, RECT c)
     UNREFERENCED_PARAMETER(w);
     RECT r;
     for (int id = EL_OK; id <= EL_APPLY; id++) { r = ButtonRect(c, id); if (PtInRect(&r, x, y)) return id; }
-    for (int i = 0; i < (Fp.Shortcut ? 2 : 1); i++) { r = TabRect(c, i); if (PtInRect(&r, x, y)) return EL_TAB0 + i; }
+    for (int i = 0; i < TabCount(); i++) { r = TabRect(c, i); if (PtInRect(&r, x, y)) return i == 2 ? EL_TAB2 : EL_TAB0 + i; }
     if (Fp.Picking) {
         for (int i = 0; i < ICON_COUNT; i++) { r = PickCell(c, i); if (PtInRect(&r, x, y)) return EL_ICON + i; }
         r = PickButton(c, 0); if (PtInRect(&r, x, y)) return EL_PICKOK;
         r = PickButton(c, 1); if (PtInRect(&r, x, y)) return EL_PICKBACK;
+        return 0;
+    }
+    if (Fp.Tab == 2) {
+        for (int i = 0; i < 4; i++) { r = CCheck(c, i); r.right = r.left + 20 + FontMeasure(Apxw.FontUi, i == 0 ? "Run this program in compatibility mode for:" : i == 1 ? "Reduced color mode" : "Run this program as an administrator") + 8;
+                                      if (PtInRect(&r, x, y)) return i == 0 ? EL_CMODE : i == 1 ? EL_CCOLOR : i == 2 ? EL_C640 : EL_CADMIN; }
+        r = CModeBox(c); if (PtInRect(&r, x, y)) return EL_CMODELIST;
+        r = CColorBox(c); if (PtInRect(&r, x, y)) return EL_CCOLORLIST;
         return 0;
     }
     r = NameRect(c); if (PtInRect(&r, x, y)) return EL_NAME;
@@ -460,6 +524,35 @@ static BOOLEAN Apply(VOID)
         strcpy(Fp.Target, TargetEdit.Text);
         strcpy(Fp.Icon, Fp.NewIcon);
         ShShortcutsChanged();
+    }
+    /* Compatibility: C:\ApexOS\appcompat.ini, this program's line replaced */
+    if (Fp.CompatPath[0]) {
+        UCHAR om, of;
+        CompatLookup(Fp.CompatPath, &om, &of);
+        UCHAR nm = Fp.COn ? Fp.CPick : 0;
+        if (om != nm || of != Fp.CFlags) {
+            PCHAR d = NULL;
+            ULONG n = 0;
+            IoReadWholeFile(COMPAT_INI, (PVOID *)&d, &n);
+            PCHAR out = ExAllocatePoolWithTag(NonPagedPool, n + 400, 'pmoC');
+            if (out) {
+                ULONG o = 0;
+                CHAR me[300];
+                ShUtf16ToUtf8(me, sizeof(me), Fp.CompatPath, (ULONG)wcslen(Fp.CompatPath));
+                ULONG ml = (ULONG)strlen(me);
+                for (ULONG i = 0; d && i < n;) {
+                    ULONG j = i;
+                    while (j < n && d[j] != '\n') j++;
+                    BOOLEAN mine = j - i > ml && d[i + ml] == '|' && !_strnicmp(d + i, me, ml);
+                    if (!mine && j > i) { memcpy(out + o, d + i, j - i); o += j - i; if (out[o - 1] != '\r') out[o++] = '\r'; out[o++] = '\n'; }
+                    i = j + 1;
+                }
+                if (nm || Fp.CFlags) o += (ULONG)_snprintf(out + o, 400 - 8, "%s|%u|%u\r\n", me, nm, Fp.CFlags);
+                IoWriteWholeFile(COMPAT_INI, out, o);
+                ExFreePool(out);
+            }
+            if (d) ExFreePool(d);
+        }
     }
     /* attributes */
     BOOLEAN ro = (Fp.Basic.FileAttributes & FILE_ATTRIBUTE_READONLY) != 0, hid = (Fp.Basic.FileAttributes & FILE_ATTRIBUTE_HIDDEN) != 0;
@@ -522,14 +615,36 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     if (id == EL_OK) { if (Apply()) ShCloseWindow(w); return; }
     if (id == EL_CANCEL) { ShCloseWindow(w); return; }
     if (id == EL_APPLY) { if (Fp.Dirty) Apply(); ShInvalidateWindow(w); return; }
-    if (id == EL_TAB0 || id == EL_TAB1) {
-        int i = id - EL_TAB0;
-        Fp.Tab = Fp.Shortcut ? (i == 0 ? 1 : 0) : 0;
+    if (id == EL_TAB0 || id == EL_TAB1 || id == EL_TAB2) {
+        int i = id == EL_TAB2 ? 2 : id - EL_TAB0;
+        Fp.Tab = TabOf(i);
         Fp.Picking = FALSE;
         Fp.Focus = 0;
     } else if (id == EL_NAME) { Fp.Focus = EL_NAME; ShEditClick(&NameEdit, NameRect(c), x); }
     else if (id == EL_TARGET) { Fp.Focus = EL_TARGET; ShEditClick(&TargetEdit, TargetRect(c), x); }
     else if (id == EL_RO) { Fp.Ro = !Fp.Ro; Fp.Dirty = TRUE; }
+    else if (id == EL_CMODE) { Fp.COn = !Fp.COn; Fp.Dirty = TRUE; }
+    else if (id == EL_CCOLOR) { if (Fp.CFlags & (COMPAT_256 | COMPAT_16BIT)) Fp.CFlags &= ~(COMPAT_256 | COMPAT_16BIT); else Fp.CFlags |= COMPAT_256; Fp.Dirty = TRUE; }
+    else if (id == EL_C640) { Fp.CFlags ^= COMPAT_640; Fp.Dirty = TRUE; }
+    else if (id == EL_CADMIN) { Fp.CFlags ^= COMPAT_ADMIN; Fp.Dirty = TRUE; }
+    else if (id == EL_CMODELIST && Fp.COn) {
+        UCHAR modes[COMPAT_MAX];
+        int n = CompatListed(modes);
+        static SH_MENU_ITEM m[COMPAT_MAX + 1];
+        int k = 0;
+        for (int i = 0; i < n; i++) {
+            if (i && modes[i] >= COMPAT_WIN_FIRST && modes[i - 1] < COMPAT_WIN_FIRST) m[k++] = (SH_MENU_ITEM){ NULL, 0 };   /* the Windows modes, under a line */
+            m[k++] = (SH_MENU_ITEM){ CompatModeNames[modes[i]], 1000 + modes[i], FALSE, Fp.CPick == modes[i], .Radio = TRUE };
+        }
+        RECT b = CModeBox(c);
+        ShShowPopupMenu(w, m, (ULONG)k, b.left, b.bottom);
+    } else if (id == EL_CCOLORLIST && (Fp.CFlags & (COMPAT_256 | COMPAT_16BIT))) {
+        static SH_MENU_ITEM m[2];
+        m[0] = (SH_MENU_ITEM){ "8-bit (256) color", 1100, FALSE, (Fp.CFlags & COMPAT_256) != 0, .Radio = TRUE };
+        m[1] = (SH_MENU_ITEM){ "16-bit (65536) color", 1101, FALSE, (Fp.CFlags & COMPAT_16BIT) != 0, .Radio = TRUE };
+        RECT b = CColorBox(c);
+        ShShowPopupMenu(w, m, 2, b.left, b.bottom);
+    }
     else if (id == EL_HIDDEN) { Fp.Hidden = !Fp.Hidden; Fp.Dirty = TRUE; }
     else if (id == EL_LOCATION) {
         CHAR t[260];
@@ -564,6 +679,14 @@ static VOID Key(PSHWINDOW w, PKEY_EVENT k)
 {
     if (k->Code == 0x01 && !k->E0) { if (Fp.Picking) { Fp.Picking = FALSE; ShInvalidateWindow(w); } else ShCloseWindow(w); return; }
     if (k->Code == 0x1C) { if (Fp.Picking) Click(w, EL_PICKOK, 0, 0, FALSE); else Click(w, EL_OK, 0, 0, FALSE); return; }
+    if (k->Code == 0x0F && k->Ctrl && !Fp.Picking) {       /* Ctrl+Tab: the next tab */
+        int n = TabCount(), i = 0;
+        while (i < n && TabOf(i) != Fp.Tab) i++;
+        Fp.Tab = TabOf((i + (k->Shift ? n - 1 : 1)) % n);
+        Fp.Focus = 0;
+        ShInvalidateWindow(w);
+        return;
+    }
     if (k->Code == 0x0F && !Fp.Picking) {                  /* Tab: the next box */
         Fp.Focus = Fp.Focus == EL_NAME && Fp.Tab == 1 ? EL_TARGET : EL_NAME;
         ShInvalidateWindow(w);
@@ -608,6 +731,13 @@ VOID ShShowFileProperties(PCWSTR Path)
     ShInvalidateWindow(w);
 }
 
+static VOID MenuCommand(PSHWINDOW w, int Cmd)
+{
+    if (Cmd >= 1000 && Cmd < 1000 + COMPAT_MAX) { Fp.CPick = (UCHAR)(Cmd - 1000); Fp.Dirty = TRUE; }
+    else if (Cmd == 1100 || Cmd == 1101) { Fp.CFlags = (UCHAR)((Fp.CFlags & ~(COMPAT_256 | COMPAT_16BIT)) | (Cmd == 1100 ? COMPAT_256 : COMPAT_16BIT)); Fp.Dirty = TRUE; }
+    ShInvalidateWindow(w);
+}
+
 VOID FilePropsInitialize(VOID)
 {
     SHWINDOW *w = &FilePropsWindow;
@@ -620,4 +750,5 @@ VOID FilePropsInitialize(VOID)
     w->Click = Click;
     w->Key = Key;
     w->Tick = Tick;
+    w->MenuCommand = MenuCommand;
 }

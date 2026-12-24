@@ -19,6 +19,7 @@
  * the system, or at the next clock tick if they are running the program's own code.
  */
 #include "w32.h"
+#include "../appcompat.h"
 
 /* the stubs and hooks below are entered from assembly with the 32-bit cdecl convention (x86-64 has just the one) */
 #ifdef __x86_64__
@@ -1887,6 +1888,8 @@ static NTSTATUS StartProcessIn(PCWSTR Path, PCWSTR CommandLine, PCWSTR Directory
     P->Elevated = Elevated;
     P->StartTick = (ULONG)KeQueryTickCount();
     wcsncpy(P->ImagePath, Path, MAX_PATH - 1);
+    if (CompatLookup(Path, &P->CompatMode, &P->CompatFlags))      /* Properties > Compatibility */
+        DbgPrint("W32: %S runs in compatibility mode %u (%s), flags %x\n", Path, P->CompatMode, CompatModeNames[P->CompatMode], P->CompatFlags);
     PCWSTR leaf = wcsrchr(Path, L'\\');
     W32WtoA(P->Name, sizeof(P->Name), leaf ? leaf + 1 : Path, -1);
     PCHAR dot = strrchr(P->Name, '.');

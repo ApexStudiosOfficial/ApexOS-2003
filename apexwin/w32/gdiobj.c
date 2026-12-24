@@ -1888,7 +1888,7 @@ int WINAPI gdi32_GetDeviceCaps(HDC h, int Index)
     case VERTSIZE: return Apxw.Height * 254 / 960;
     case HORZRES: return Apxw.Width;
     case VERTRES: return Apxw.Height;
-    case BITSPIXEL: return mono ? 1 : 32;
+    case BITSPIXEL: { PW32_PROCESS P = W32CurrentProcess(); return mono ? 1 : P && (P->CompatFlags & 0x01) ? 8 : P && (P->CompatFlags & 0x02) ? 16 : 32; }   /* Compatibility: reduced colour */
     case PLANES: return 1;
     case 18: return 0;                        /* NUMBRUSHES */
     case 20: return 0;                        /* NUMPENS */

@@ -9,6 +9,7 @@
  * (kernel/ldr) maps into memory and starts.
  */
 #include "shell.h"
+#include "appcompat.h"
 
 #define PROGRAMS_INI L"C:\\ApexOS\\programs.ini"
 #define MAX_RECS 32
@@ -544,8 +545,30 @@ NTSTATUS ShRunProgramArgs(PCWSTR Path, PCWSTR Args, PCWSTR Document)
     return ShRunProgramFile(Path, Document, FALSE);
 }
 
+/* Properties > Compatibility: "Run this program as an administrator" asks first */
+typedef struct { WCHAR Path[260], Doc[260]; } COMPAT_RUN;
+static VOID CompatElevated(PVOID Ctx, BOOLEAN Allowed)
+{
+    COMPAT_RUN *r = Ctx;
+    if (Allowed) ShRunProgramFile(r->Path, r->Doc[0] ? r->Doc : NULL, TRUE);
+    ExFreePool(r);
+}
+
 NTSTATUS ShRunProgramFile(PCWSTR Path, PCWSTR Document, BOOLEAN Elevated)
 {
+    if (!Elevated) {
+        UCHAR mode, flags;
+        COMPAT_RUN *r;
+        if (CompatLookup(Path, &mode, &flags) && (flags & COMPAT_ADMIN) && (r = ExAllocatePoolZero(NonPagedPool, sizeof(*r), 'pmoC')) != NULL) {
+            wcsncpy(r->Path, Path, 259);
+            if (Document) wcsncpy(r->Doc, Document, 259);
+            CHAR n[128];
+            PCWSTR leaf = ShLeafName(Path);
+            ShUtf16ToUtf8(n, sizeof(n), leaf, (ULONG)wcslen(leaf));
+            ShElevate(n, ShIcons.Setup, CompatElevated, r);
+            return STATUS_PENDING;
+        }
+    }
     if (!Elevated && FamilyActive() && FamilyHold(Path, NULL, Document)) return STATUS_PENDING;
     /* a program made for Windows runs in the Win32 subsystem (apexwin/w32) */
     if (W32IsWindowsProgram(Path)) return RunWin32(Path, Document, TRUE, Elevated);
