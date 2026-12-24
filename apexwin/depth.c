@@ -82,6 +82,68 @@ static VOID Build(VOID)
 
 static ULONG Clamp(LONG v) { return v < 0 ? 0 : v > 255 ? 255 : (ULONG)v; }
 
+/*
+ * The boot screen's own 16 colours, as Windows XP's boot screen had: its 16 weren't the VGA's
+ * but ones picked for its picture (VGA's palette registers can hold any 16). ShBootPaletteFrom
+ * picks the 16 that suit the boot screen as drawn (black and white, then the colours it uses
+ * most, by k-means), and while the boot screen is up 16 colours means those 16.
+ */
+static ULONG BootPal[16];
+static UCHAR LutBoot[32768];
+static BOOLEAN BootPalOn;
+static ULONG BinN[4096], BinR[4096], BinG[4096], BinB[4096];
+
+VOID ShBootPaletteFrom(PSURFACE S, const ULONG *Keep, ULONG NKeep)
+{
+    RtlZeroMemory(BinN, sizeof(BinN)); RtlZeroMemory(BinR, sizeof(BinR)); RtlZeroMemory(BinG, sizeof(BinG)); RtlZeroMemory(BinB, sizeof(BinB));
+    for (LONG y = 0; y < S->Height; y += 2) {
+        PULONG row = S->Bits + y * S->Stride;
+        for (LONG x = 0; x < S->Width; x += 2) {
+            ULONG c = row[x], i = ((GetR(c) >> 4) << 8) | ((GetG(c) >> 4) << 4) | (GetB(c) >> 4);
+            BinN[i]++; BinR[i] += GetR(c); BinG[i] += GetG(c); BinB[i] += GetB(c);
+        }
+    }
+    /* how much a colour is seen counts, but not so much that the black background takes every entry */
+    ULONG n = 0, fixed;
+    BootPal[n++] = RGB(0, 0, 0);
+    BootPal[n++] = RGB(255, 255, 255);
+    for (ULONG k = 0; k < NKeep && n < 16; k++) BootPal[n++] = Keep[k] & 0xFFFFFF;
+    fixed = n;
+    while (n < 16) {                        /* the rest: farthest from what there is, weighted by use */
+        ULONG best = 0, bs = 0;
+        for (ULONG i = 0; i < 4096; i++) if (BinN[i]) {
+            ULONG c = RGB(BinR[i] / BinN[i], BinG[i] / BinN[i], BinB[i] / BinN[i]), d = 0xFFFFFFFF;
+            for (ULONG k = 0; k < n; k++) { ULONG e = Dist(c, BootPal[k]); if (e < d) d = e; }
+            ULONG w = BinN[i] > 400 ? 400 : BinN[i];
+            ULONGLONG sc = (ULONGLONG)d * w;
+            if (sc > bs) { bs = (ULONG)MIN(sc, 0xFFFFFFFFull); best = i; }
+        }
+        if (!bs) break;
+        BootPal[n++] = RGB(BinR[best] / BinN[best], BinG[best] / BinN[best], BinB[best] / BinN[best]);
+    }
+    while (n < 16) BootPal[n++] = RGB(128, 128, 128);
+    for (ULONG it = 0; it < 8; it++) {      /* k-means over the bins; the kept colours stay put */
+        ULONGLONG sr[16] = { 0 }, sg[16] = { 0 }, sb[16] = { 0 }, sn[16] = { 0 };
+        for (ULONG i = 0; i < 4096; i++) if (BinN[i]) {
+            ULONG c = RGB(BinR[i] / BinN[i], BinG[i] / BinN[i], BinB[i] / BinN[i]), d = 0xFFFFFFFF, b = 0;
+            for (ULONG k = 0; k < 16; k++) { ULONG e = Dist(c, BootPal[k]); if (e < d) { d = e; b = k; } }
+            ULONG w = BinN[i] > 400 ? 400 : BinN[i];
+            sr[b] += (ULONGLONG)GetR(c) * w; sg[b] += (ULONGLONG)GetG(c) * w; sb[b] += (ULONGLONG)GetB(c) * w; sn[b] += w;
+        }
+        for (ULONG k = fixed; k < 16; k++) if (sn[k]) BootPal[k] = RGB((ULONG)(sr[k] / sn[k]), (ULONG)(sg[k] / sn[k]), (ULONG)(sb[k] / sn[k]));
+    }
+    for (ULONG i = 0; i < 32768; i++) {
+        ULONG c = RGB(((i >> 10) & 31) * 255 / 31, ((i >> 5) & 31) * 255 / 31, (i & 31) * 255 / 31), d = 0xFFFFFFFF, b = 0;
+        for (ULONG k = 0; k < 16; k++) { ULONG e = Dist(c, BootPal[k]); if (e < d) { d = e; b = k; } }
+        LutBoot[i] = (UCHAR)b;
+    }
+    BootPalOn = TRUE;
+    DbgPrint("Boot: the boot screen's 16 colours: %06X %06X %06X %06X %06X %06X %06X %06X ...\n", BootPal[2], BootPal[3], BootPal[4],
+             BootPal[5], BootPal[6], BootPal[7], BootPal[8], BootPal[9]);
+}
+
+VOID ShBootPaletteOff(VOID) { BootPalOn = FALSE; }
+
 /* one pixel at (X, Y) in the colours there are */
 ULONG ShReduceColor(ULONG c, LONG X, LONG Y)
 {
@@ -90,6 +152,9 @@ ULONG ShReduceColor(ULONG c, LONG X, LONG Y)
     if (!SH_PALETTED(depth)) return c;
     if (!Built) Build();
     LONG t = (LONG)Bayer[Y & 3][X & 3] * 2 - 15;          /* -15 .. +15 */
+    if (BootPalOn && depth == 16) {
+        return BootPal[LutBoot[(R5(c) << 10) | (G5(c) << 5) | B5(c)]];   /* the nearest of its own 16: solid, never dithered */
+    }
     if (depth <= 2) {
         if (c == RGB(255, 255, 255) || c == RGB(212, 208, 200) || c == RGB(192, 192, 192) || c == RGB(240, 240, 240)) return RGB(255, 255, 255);
         if (c == RGB(0, 0, 0) || c == RGB(10, 36, 106)) return RGB(0, 0, 0);

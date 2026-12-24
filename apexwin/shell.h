@@ -106,6 +106,8 @@ extern ULONG ShDepthOverride;   /* Apex99: 16 for the boot screen and Setup, els
 #define SH_DEPTH (ShDepthOverride ? ShDepthOverride : ShColorDepth)   /* the depth on the screen now */
 #define SH_PALETTED(d) ((d) == 2 || (d) == 16 || (d) == 256)   /* 2, 16 or 256 colours (24 and 32 are bits: true colour) */
 ULONG ShReduceColor(ULONG c, LONG X, LONG Y);
+VOID ShBootPaletteFrom(PSURFACE S, const ULONG *Keep, ULONG NKeep);   /* the boot screen's own 16 colours (depth.c) */
+VOID ShBootPaletteOff(VOID);
 BOOLEAN ShColorDepthValid(ULONG Depth);
 PCSTR ShColorDepthName(ULONG Depth);
 VOID ShSetColorDepth(ULONG Depth);            /* the current theme's */

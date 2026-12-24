@@ -5,6 +5,8 @@
 extern BOOLEAN ShSetupMode;
 extern BOOLEAN ShSetup16;
 extern ULONG ShColorDepth, ShDepthOverride;    /* (Apex99: depth.c) */
+VOID ShBootPaletteFrom(PSURFACE S, const ULONG *Keep, ULONG NKeep);   /* depth.c: the boot screen's own 16 colours */
+VOID ShBootPaletteOff(VOID);
 #ifndef SH_PALETTED
 #define SH_PALETTED(d) ((d) == 2 || (d) == 16 || (d) == 256)   /* 2, 16 or 256 colours (24 and 32 are bits) */
 #endif
@@ -513,8 +515,14 @@ static ULONG Shade(ULONG c, int Pct)                            /* lighter (+) o
  * and three toy balls (orange, green, blue) rolling and hopping along a rounded track.
  */
 
+static BOOLEAN SplashFlat;                       /* 16 colours: solid colours only */
 static VOID ToyBall(PSURFACE s, LONG x, LONG y, LONG d, ULONG Color)
 {
+    if (SplashFlat) {                           /* a solid ball with a small light spot */
+        GdiRoundRect(s, MakeRect(x, y, d, d), d / 2, Color, Color);
+        GdiRoundRect(s, MakeRect(x + d / 4, y + 2, d / 3, d / 4), d / 8, RGB(255, 255, 255), RGB(255, 255, 255));
+        return;
+    }
     GdiRoundRect(s, MakeRect(x + 1, y + 2, d, d), d / 2, ARGB(90, 0, 0, 0), ARGB(40, 0, 0, 0));
     GdiRoundRect(s, MakeRect(x, y, d, d), d / 2, Shade(Color, 35), Shade(Color, -25));
     GdiRoundRect(s, MakeRect(x + d / 4, y + 2, d / 2, d / 3), d / 4, ARGB(150, 255, 255, 255), ARGB(30, 255, 255, 255));
@@ -528,8 +536,10 @@ static VOID XpSplash(VOID)
     CHAR edBuf[40];
     PCSTR edition = BootEdition(edBuf, sizeof(edBuf));
 
+    BOOLEAN flat = (ShDepthOverride ? ShDepthOverride : ShColorDepth) <= 16;   /* 16 colours: flat colours, nothing to dither */
+    SplashFlat = flat;
     GdiFillRect(s, full, RGB(0, 0, 0));
-    GdiSoftGlow(s, W / 2, H / 2 - 30, MIN(W, H) / 2, ARGB(70, 20, 50, 130));
+    if (!flat) GdiSoftGlow(s, W / 2, H / 2 - 30, MIN(W, H) / 2, ARGB(70, 20, 50, 130));
     /* the logo and the name; the edition on a tag above the name's end */
     PCSTR name = "ApexOS 2003";
     PAPXIMAGE mark = Apxw.Logo ? Apxw.Logo : Apxw.OrbBig;
@@ -537,29 +547,43 @@ static VOID XpSplash(VOID)
     LONG ew = edition ? FontMeasure(Apxw.FontUiBold, edition) + 22 : 0;
     LONG lw = orb + 16 + nw + (edition ? 10 + ew : 0), lx = W / 2 - lw / 2, ly = H / 2 - 78;
     if (mark) GdiDrawImageScaled(s, mark, MakeRect(lx, ly, orb, orb), 255);
-    FontDrawGlow(s, Apxw.FontDisplay, lx + orb + 16, ly + 52, name, RGB(255, 255, 255), ARGB(120, 40, 90, 200));
+    if (flat) FontDraw(s, Apxw.FontDisplay, lx + orb + 16, ly + 52, name, RGB(255, 255, 255));
+    else FontDrawGlow(s, Apxw.FontDisplay, lx + orb + 16, ly + 52, name, RGB(255, 255, 255), ARGB(120, 40, 90, 200));
     if (edition) {
         RECT tag = MakeRect(lx + orb + 16 + nw + 10, ly + 22, ew, 22);
         ULONG ec = EditionColor(edition);                       /* each edition its colour, as XP had */
-        GdiRoundRect(s, tag, 11, Shade(ec, 25), Shade(ec, -20));
+        if (flat) GdiRoundRect(s, tag, 11, ec, ec);
+        else GdiRoundRect(s, tag, 11, Shade(ec, 25), Shade(ec, -20));
         FontDraw(s, Apxw.FontUiBold, tag.left + 11, tag.top + 16, edition, RGB(255, 255, 255));
     }
     /* the track */
     LONG tw = 168, th = 26;
     RECT track = MakeRect(W / 2 - tw / 2, H / 2 + 44, tw, th);
     RECT inner = MakeRect(track.left + 4, track.top + 4, tw - 8, th - 8);
-    GdiRoundRect(s, track, th / 2, RGB(30, 34, 48), RGB(10, 12, 20));
+    GdiRoundRect(s, track, th / 2, flat ? RGB(20, 23, 34) : RGB(30, 34, 48), flat ? RGB(20, 23, 34) : RGB(10, 12, 20));
     GdiRoundFrame(s, track, th / 2, RGB(120, 130, 160));
     /* along the bottom: who made it, and the little mark */
     PCSTR copy = "Copyright (C) The ApexOS 2003 Project";
     FontDraw(s, Apxw.FontSmall, 28, H - 26, copy, RGB(120, 124, 136));
-    if (Apxw.Orb) GdiDrawImageScaled(s, Apxw.Orb, MakeRect(W - 116, H - 42, 22, 22), 255);
+    if (Apxw.Logo) GdiDrawImageScaled(s, Apxw.Logo, MakeRect(W - 116, H - 44, 24, 24), 255);    /* the 2003 mark (not the orb) */
     FontDraw(s, Apxw.FontUiBold, W - 88, H - 26, "ApexOS 2003", RGB(150, 154, 168));
+
+    /* the balls in the logo's colours (gold, green, blue) */
+    static const ULONG balls[3] = { RGB(0xF9, 0xB8, 0x1E), RGB(0x3D, 0xB0, 0x4A), RGB(0x1E, 0x88, 0xE5) };
+    LONG d = inner.bottom - inner.top - 2, gap = 6, run = 3 * (d + gap), span = (inner.right - inner.left) + run;
+    /* in 16 colours, the screen's own 16 (as XP's boot screen had): picked from the picture with the balls in it */
+    {
+        GdiSetClip(s, &inner);
+        for (LONG i = 0; i < 3; i++) ToyBall(s, inner.left + 20 + i * (d + gap), inner.top + 1, d, balls[i]);
+        static const ULONG keep[4] = { RGB(0x1E, 0x88, 0xE5), RGB(0x3D, 0xB0, 0x4A), RGB(0xF9, 0xB8, 0x1E), RGB(0xEF, 0x45, 0x3A) };
+        ShBootPaletteFrom(s, keep, 4);
+        GdiSetClip(s, NULL);
+        GdiRoundRect(s, track, th / 2, flat ? RGB(20, 23, 34) : RGB(30, 34, 48), flat ? RGB(20, 23, 34) : RGB(10, 12, 20));
+        GdiRoundFrame(s, track, th / 2, RGB(120, 130, 160));
+    }
     GdiSetClip(s, NULL);
     ApxwPresent(s, full);
 
-    static const ULONG balls[3] = { RGB(255, 150, 40), RGB(80, 200, 70), RGB(60, 160, 240) };
-    LONG d = inner.bottom - inner.top - 2, gap = 6, run = 3 * (d + gap), span = (inner.right - inner.left) + run;
     ULONG frame = 0;
     while (SplashRunning) {
         if (DisplayTakenOver || (frame && frame % 15 == 0)) {   /* the whole screen again (see the Setup screen) */
@@ -569,7 +593,7 @@ static VOID XpSplash(VOID)
         }
         RECT area = track;
         GdiSetClip(s, &area);
-        GdiRoundRect(s, track, th / 2, RGB(30, 34, 48), RGB(10, 12, 20));
+        GdiRoundRect(s, track, th / 2, flat ? RGB(20, 23, 34) : RGB(30, 34, 48), flat ? RGB(20, 23, 34) : RGB(10, 12, 20));
         GdiRoundFrame(s, track, th / 2, RGB(120, 130, 160));
         GdiSetClip(s, &inner);
         LONG x0 = inner.left - run + (LONG)((frame * 6 + (ULONG)run + 20) % (ULONG)span);   /* in view from the first frame */
@@ -914,6 +938,7 @@ static VOID SplashThread(PVOID Context)
     DbgPrint("Boot: boot screen Kid's Toy\n");
     SplashEdition = NULL;                   /* (one product, no edition under the name) */
     XpSplash();                             /* ApexOS 2003's one boot screen: Kid's Toy, like XP's */
+    ShBootPaletteOff();                     /* (16 colours are the VGA's again) */
     if (!ShSetupMode || !ShSetup16) ShDepthOverride = 0;     /* the desktop in its own depth (the boot screen was in 16 colours) */
     KeSetEvent(&SplashStopped, 0, FALSE);
     (void)BootScreen; (void)Y2kSplash; (void)ClassicSplash; (void)EightiesSplash; (void)ServerSplash; (void)SceneSplash; (void)PreviewStyle;
