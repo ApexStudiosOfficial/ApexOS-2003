@@ -470,7 +470,8 @@ $(B)/sdk/APEXOS.DLL: $(B)/sdk/apexos_stub.c $(B)/sdk/apexos.def
 	$(CC) $(PROGC) -ffreestanding -fno-pic -fno-ident -w -c $(B)/sdk/apexos_stub.c -o $(B)/sdk/apexos_stub.o
 	$(LD) -m $(PEEMU) --no-leading-underscore --dll -e 0 -nostdlib -o $@ $(B)/sdk/apexos_stub.o $(B)/sdk/apexos.def
 
-PCFLAGS := $(KCFLAGS) -DAPEX_PROGRAM -include $(B)/sdk/apexdata.h -Isdk -Ioffice/common
+OFC_YEAR ?= 2003
+PCFLAGS := $(KCFLAGS) -DAPEX_PROGRAM -include $(B)/sdk/apexdata.h -Isdk -Ioffice/common -DOFC_YEAR=$(OFC_YEAR)
 PROG_HDR := $(KERNEL_HDR) $(B)/sdk/apexdata.h $(wildcard sdk/*.h) $(wildcard office/common/*.h) $(wildcard ga/service/*.h)
 $(B)/pobj/%.o: %.c $(PROG_HDR)
 	@mkdir -p $(dir $@)
@@ -542,7 +543,7 @@ $(B)/office.stamp: tools/iconsets.py tools/mkoffice.py build/officefonts.stamp
 	cp -r $(OFONTS) $(B)/office/disc/FONTS
 	@touch $@
 $(B)/ApexOffice.iso: $(OFFICE_FILES) $(B)/office.stamp tools/mkiso.py
-	$(PY) tools/mkautorun.py $(B)/office/disc "Apex Office"
+	$(PY) tools/mkautorun.py $(B)/office/disc "Apex Office $(OFC_YEAR)"
 	APEX_VOLID=APEX_OFFICE $(PY) tools/mkiso.py $(B)/office/disc - $@
 
 # ------------------------------------------------------------------ the upgrade (Milestone 29)

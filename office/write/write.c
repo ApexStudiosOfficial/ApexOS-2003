@@ -936,7 +936,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     ScrollY = CLAMP(ScrollY, 0, MAX(DocHeight() - vh, 0));
     if (IntersectRect(&vc, &clip, &v)) {
         GdiSetClip(s, &vc);
-        GdiFillRect(s, v, RGB(225, 228, 233));
+        GdiFillRect(s, v, OFC_WORKSPACE);
         LONG px = PageX(v);
         for (LONG p = 0; p < PageCount; p++) {
             LONG py = v.top + PageTop(p) - ScrollY;

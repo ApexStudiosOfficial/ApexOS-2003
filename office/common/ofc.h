@@ -1,5 +1,5 @@
 /*
- * ofc.h - what every Apex Office program shares, in the style of Office 2010:
+ * ofc.h - what every Apex Office program shares (in its ApexOS's era's style, OFC_YEAR below):
  *
  *   the Ribbon       tabs of groups of large and small buttons, drop-downs, galleries and
  *                    check boxes, with dialog launchers, contextual tabs, collapsing groups
@@ -14,6 +14,42 @@
  */
 #pragma once
 #include "apexprog.h"
+
+/* ------------------------------------------------------------ which Apex Office this is
+ * Every ApexOS has its own, built from these sources with -DOFC_YEAR=<year> (the Makefile):
+ * 2000 Apex99's (Office 2000's look), 2003 ApexOS 2003's (Office XP's), 2008 ApexOS 2008's
+ * (Office 2007's), 2011 ApexOS 2011's (Office 2010's), 2012 ApexOS 2012's and Touch's (Office
+ * 2013's), 2015 ApexOS 15's (Office 2016's), 2026 Apex26's (Microsoft 365's). */
+#ifndef OFC_YEAR
+#define OFC_YEAR 2011
+#endif
+#define ERA_2000    (OFC_YEAR <= 2000)
+#define ERA_XP      (OFC_YEAR > 2000 && OFC_YEAR <= 2003)
+#define ERA_CLASSIC (OFC_YEAR <= 2003)              /* menus and toolbars */
+#define ERA_2007    (OFC_YEAR > 2003 && OFC_YEAR <= 2008)
+#define ERA_2010    (OFC_YEAR > 2008 && OFC_YEAR <= 2011)
+#define ERA_2013    (OFC_YEAR > 2011 && OFC_YEAR <= 2012)
+#define ERA_2016    (OFC_YEAR > 2012 && OFC_YEAR <= 2015)
+#define ERA_365     (OFC_YEAR > 2015)
+#define ERA_FLAT    (OFC_YEAR > 2011)               /* 2013 onwards */
+#define OFC_STR2(x) #x
+#define OFC_STR(x)  OFC_STR2(x)
+#define OFC_PRODUCT "Apex Office " OFC_STR(OFC_YEAR)
+#if OFC_YEAR <= 2000
+#define OFC_LIKE "Office 2000"
+#elif OFC_YEAR <= 2003
+#define OFC_LIKE "Office XP"
+#elif OFC_YEAR <= 2008
+#define OFC_LIKE "Office 2007"
+#elif OFC_YEAR <= 2011
+#define OFC_LIKE "Office 2010"
+#elif OFC_YEAR <= 2012
+#define OFC_LIKE "Office 2013"
+#elif OFC_YEAR <= 2015
+#define OFC_LIKE "Office 2016"
+#else
+#define OFC_LIKE "Microsoft 365"
+#endif
 
 /* ------------------------------------------------------------ the program */
 enum {                                      /* Backstage's commands and pages (OFC_APP.Backstage) */
@@ -142,6 +178,8 @@ VOID  OfcGlyphLarge(PSURFACE s, RECT r, UCHAR Glyph);          /* 32 pixels */
 /* shows the program's window: the first time, after a moment of its splash screen (Milestone 29) */
 VOID  OfcOpen(OFC_BAR *B, PSHWINDOW Main, PAPEX_PROGRAM_ARGS Args);
 VOID  OfcTitle(PSHWINDOW w, OFC_BAR *B, PCHAR Buf, ULONG Size, BOOLEAN Modified);   /* "Letter.rtf - Apex Write" */
+/* the grey (or blue) around the pages, in the era's colour */
+#define OFC_WORKSPACE (ERA_CLASSIC ? RGB(144, 144, 144) : ERA_2007 ? RGB(171, 190, 217) : ERA_2010 ? RGB(225, 228, 233) : ERA_365 ? RGB(240, 240, 240) : RGB(230, 230, 230))
 
 /* recent files (Backstage Recent), kept per user and program */
 VOID  OfcAddRecent(OFC_BAR *B, PCWSTR Path);

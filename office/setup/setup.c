@@ -17,7 +17,19 @@
 
 static SHWINDOW Win;
 #define PRODUCT   "Apex Office"
-#define VERSION   "2.0"
+#if ERA_2000
+#define VERSION   "9.0"                 /* each era's Apex Office numbers itself as its Office did */
+#elif ERA_XP
+#define VERSION   "10.0"
+#elif ERA_2007
+#define VERSION   "12.0"
+#elif ERA_2010
+#define VERSION   "14.0"
+#elif ERA_2013
+#define VERSION   "15.0"
+#else
+#define VERSION   "16.0"
+#endif
 #define PUBLISHER "Apex Studios"
 static const WCHAR Target[] = L"C:\\Program Files\\Apex Office";
 
@@ -240,16 +252,22 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
 {
     GdiFillRect(s, c, RGB(255, 255, 255));
     RECT head = { c.left, c.top, c.right, c.top + 72 };
-    GdiGradientRect(s, head, RGB(250, 226, 210), RGB(240, 196, 170));
-    GdiFillRect(s, MakeRect(c.left, head.bottom, c.right - c.left, 1), RGB(220, 160, 130));
+    /* the banner, in its era's manner */
+    ULONG title = RGB(150, 52, 22), sub = RGB(150, 90, 70);
+    if (ERA_CLASSIC) { GdiGradientRect(s, head, ERA_XP ? RGB(60, 110, 200) : RGB(0, 0, 128), ERA_XP ? RGB(140, 180, 240) : RGB(16, 132, 208)); title = RGB(255, 255, 255); sub = RGB(220, 230, 250); }
+    else if (ERA_2007) { GdiGradientRect(s, head, RGB(255, 236, 200), RGB(250, 180, 90)); title = RGB(120, 50, 0); sub = RGB(130, 80, 30); }
+    else if (ERA_2013 || ERA_2016) { GdiFillRect(s, head, RGB(210, 71, 38)); title = RGB(255, 255, 255); sub = RGB(250, 220, 210); }
+    else if (ERA_365) { GdiFillRect(s, head, RGB(243, 243, 243)); title = RGB(32, 32, 32); sub = RGB(96, 96, 96); }
+    else GdiGradientRect(s, head, RGB(250, 226, 210), RGB(240, 196, 170));
+    GdiFillRect(s, MakeRect(c.left, head.bottom, c.right - c.left, 1), ERA_365 ? RGB(224, 224, 224) : ERA_CLASSIC ? RGB(0, 0, 0) : RGB(220, 160, 130));
     if (BigIcon) GdiDrawImage(s, BigIcon, c.left + 20, c.top + 12, 255);
-    FontDraw(s, Apxw.FontDisplay, c.left + 82, c.top + 46, "Apex Office Setup", RGB(150, 52, 22));
+    FontDraw(s, Apxw.FontDisplay, c.left + 82, c.top + 46, OFC_PRODUCT " Setup", title);
     if (Page != PG_KEY || DiscEdition != OE_ANY) {
         CHAR ed[48];
         _snprintf(ed, sizeof(ed), "%s edition", OeNames[Page == PG_KEY ? DiscEdition : Edition]);
-        FontDraw(s, Apxw.FontSmall, c.left + 84, c.top + 64, ed, RGB(150, 90, 70));
+        FontDraw(s, Apxw.FontSmall, c.left + 84, c.top + 64, ed, sub);
     }
-    FontDraw(s, Apxw.FontSmall, c.right - 20 - FontMeasure(Apxw.FontSmall, "Version " VERSION), c.top + 64, "Version " VERSION, RGB(150, 90, 70));
+    FontDraw(s, Apxw.FontSmall, c.right - 20 - FontMeasure(Apxw.FontSmall, "Version " VERSION), c.top + 64, "Version " VERSION, sub);
 
     RECT r = Content(c);
     LONG mw = r.right - r.left;
@@ -273,7 +291,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
             LONG cx = k.right + 14, cy = k.top + 17;
             GdiFillRect(s, MakeRect(cx, cy, 3, 6), RGB(30, 150, 60));
             for (int i = 0; i < 9; i++) GdiFillRect(s, MakeRect(cx + 2 + i, cy + 4 - i, 3, 3), RGB(30, 150, 60));
-            _snprintf(b, sizeof(b), "Apex Office %s", OeNames[KeyEdition]);
+            _snprintf(b, sizeof(b), OFC_PRODUCT " %s", OeNames[KeyEdition]);
             FontDraw(s, Apxw.FontUiBold, k.right + 34, k.top + 22, b, RGB(30, 120, 50));
             _snprintf(b, sizeof(b), "%s: %s", OeNames[KeyEdition], OeText[KeyEdition]);
             Wrapped(s, Apxw.FontUi, r.left, k.bottom + 26, mw, b, ink);
@@ -288,7 +306,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
                           "Use the %s disc, or a key for %s.", OeNames[e], OeNames[DiscEdition], OeNames[e], OeNames[DiscEdition]);
             else
                 _snprintf(b, sizeof(b), "This product key isn't correct. Check that you typed it the way it's printed, "
-                          "and that it's an Apex Office key, not an Apex99 one.");
+                          "and that it's an Apex Office key, not an ApexOS one.");
             Wrapped(s, Apxw.FontUi, r.left, k.bottom + 26, mw, b, RGB(170, 60, 20));
         }
         break;
@@ -296,7 +314,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
     case PG_WELCOME: {
         FontDraw(s, Apxw.FontUiBold, r.left, r.top + 10, "Welcome", head2);
         CHAR b[600];
-        _snprintf(b, sizeof(b), "Setup installs Apex Office %s 2.0 on this computer: %s The Office fonts come with it.\n\n"
+        _snprintf(b, sizeof(b), "Setup installs " OFC_PRODUCT " %s on this computer: %s The Office fonts come with it.\n\n"
                   "Click Install Now to install all of it, or Customize to pick. The programs go in C:\\Program Files\\Apex Office "
                   "and appear on the Start menu under All Programs > Apex Office.", OeNames[Edition], OeText[Edition]);
         Wrapped(s, Apxw.FontUi, r.left, r.top + 40, mw, b, ink);
@@ -323,13 +341,13 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         break;
     }
     case PG_COPY: {
-        FontDraw(s, Apxw.FontUiBold, r.left, r.top + 10, "Installing Apex Office...", head2);
+        FontDraw(s, Apxw.FontUiBold, r.left, r.top + 10, "Installing " OFC_PRODUCT "...", head2);
         ProgressBar(s, MakeRect(r.left, r.top + 60, mw, 18), JobDone, JobCount + 1);
         FontDrawFit(s, Apxw.FontSmall, r.left, r.top + 100, Current, RGB(110, 120, 132), mw);
         break;
     }
     case PG_DONE: {
-        FontDraw(s, Apxw.FontUiBold, r.left, r.top + 10, "Apex Office is installed", head2);
+        FontDraw(s, Apxw.FontUiBold, r.left, r.top + 10, OFC_PRODUCT " is installed", head2);
         LONG y = Wrapped(s, Apxw.FontUi, r.left, r.top + 40, mw,
                 "Find the programs on the Start menu under All Programs > Apex Office, or double-click "
                 "a document to open it in the right one.", ink);
@@ -347,7 +365,7 @@ static VOID Paint(PSHWINDOW w, PSURFACE s, RECT c)
         break;
     case PG_MAINT: {
         CHAR t0[64];
-        _snprintf(t0, sizeof(t0), "Apex Office %s is already installed", OeNames[Edition]);
+        _snprintf(t0, sizeof(t0), OFC_PRODUCT " %s is already installed", OeNames[Edition]);
         FontDraw(s, Apxw.FontUiBold, r.left, r.top + 10, t0, head2);
         FontDraw(s, Apxw.FontUi, r.left, r.top + 40, "What would you like to do?", ink);
         static PCSTR const t[2] = { "Repair", "Remove" };
@@ -445,7 +463,7 @@ static VOID MakeFolders(PCWSTR Path);
 static VOID StartCopy(VOID)
 {
     if (IoQueryDriveKind('C') != DRIVE_KIND_FIXED) {
-        Fail("Apex Office installs on drive C:, and this computer doesn't have one. Install Apex99 on the hard disk first.",
+        Fail("Apex Office installs on drive C:, and this computer doesn't have one. Install ApexOS on the hard disk first.",
              STATUS_OBJECT_PATH_NOT_FOUND);
         return;
     }
@@ -577,7 +595,7 @@ static VOID ElevatedFor(PVOID Ctx, BOOLEAN Allowed)
 static VOID AsAdmin(int What)
 {
     if (ShIsAdmin()) ElevatedFor((PVOID)(ULONG_PTR)What, TRUE);
-    else ShElevate("Apex Office Setup", BigIcon ? BigIcon : ShIcons.Setup, ElevatedFor, (PVOID)(ULONG_PTR)What);
+    else ShElevate(OFC_PRODUCT " Setup", BigIcon ? BigIcon : ShIcons.Setup, ElevatedFor, (PVOID)(ULONG_PTR)What);
 }
 
 static VOID RemoveAnswer(PVOID Ctx, int Button)
@@ -637,7 +655,7 @@ static VOID Click(PSHWINDOW w, int id, LONG x, LONG y, BOOLEAN Dbl)
     case EL_REPAIR: Page = PG_OPTIONS; break;
     case EL_REMOVE: {
         static PCSTR const b[2] = { "Remove", "Cancel" };
-        ShMessageBox(w, "Apex Office Setup", "Remove Apex Office from this computer?\n\nThe programs and the Office fonts "
+        ShMessageBox(w, OFC_PRODUCT " Setup", "Remove Apex Office from this computer?\n\nThe programs and the Office fonts "
                      "are removed. Documents, notebooks, mail and web sites you made with them are kept.", MB_ICON_QUESTION, b, 2, 1, 1, RemoveAnswer, NULL);
         return;
     }
@@ -710,7 +728,7 @@ NTSTATUS ProgramMain(PAPEX_PROGRAM_ARGS Args)
         BigIcon = ShLoadImageFile(ip);
         ShJoinPath(ip, ARRAYSIZE(ip), Args->Folder, L"SETUP16.AIM");
         PAPXIMAGE small = ShLoadImageFile(ip);
-        Win.Title = "Apex Office Setup";
+        Win.Title = OFC_PRODUCT " Setup";
         Win.Icon = small ? small : ShIcons.Setup;
         RECT wa = ShWorkArea();
         Win.Rect = MakeRect(wa.left + (wa.right - wa.left - 640) / 2, wa.top + (wa.bottom - wa.top - 500) / 2, 640, 500);
