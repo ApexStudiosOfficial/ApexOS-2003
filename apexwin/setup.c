@@ -1630,7 +1630,7 @@ static const struct { PCSTR Title, Text; PAPXIMAGE *Icon; } Billboards[] = {
     { "A fresh new look", "ApexOS 2003 is bright and friendly: matte blue title bars, rolling green hills and a Start menu "
       "that keeps the programs you use most just one click away. Similar windows group together on the taskbar, so "
       "it stays tidy however much you have open.", &ShIcons.Pc },
-    { "The Internet, your way", "Apex Thundershock 6 takes you to the Web. It blocks the pop-up windows you didn't ask "
+    { "The Internet, your way", "Apex Thundershock 2 takes you to the Web. It blocks the pop-up windows you didn't ask "
       "for, and the Information Bar tells you when it does, so you can still see the ones you want.", &ShIcons.Browser },
     { "Everyone gets a space of their own", "Each person who uses this computer can have an account with a picture, a "
       "desktop and a My Documents folder of their own. Switch between accounts without closing anyone's programs.", &ShIcons.Users },

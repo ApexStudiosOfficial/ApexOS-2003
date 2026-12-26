@@ -248,12 +248,12 @@ static const struct { PCSTR Title; PAPXIMAGE *Icon; PCSTR Text; } Topics[] = {
     { "What's new in ApexOS 2003", &ShIcons.Pc,
       "ApexOS 2003 brings the Kid's Toy look: matte blue plastic title bars, a new Start menu with Internet and E-mail at the top, "
       "and your most-used programs under them.\n\nControl Panel opens in Category View, Explorer shows the tasks you can do on its "
-      "left, similar taskbar buttons group together, and Thundershock 6 blocks pop-up windows." },
+      "left, similar taskbar buttons group together, and Thundershock 2 blocks pop-up windows." },
     { "Music, video, games, and photos", &ShIcons.Media,
       "Play music and videos with Media Player, look at your pictures in the picture viewer, and play Solitaire, FreeCell, "
       "Minesweeper, Mahjong, War and 3D Pinball from All Programs > Games." },
     { "Networking and the Web", &ShIcons.Network,
-      "Apex Thundershock 6 takes you to the Web. Network Connections in Control Panel shows your connection and its address. "
+      "Apex Thundershock 2 takes you to the Web. Network Connections in Control Panel shows your connection and its address. "
       "If a page opens a pop-up window, the yellow Information Bar tells you, and you can see it anyway." },
     { "Working remotely", &ShIcons.Rdp,
       "Remote Desktop lets you use another computer from this one. Ask the other computer's owner to allow it first." },
@@ -367,7 +367,7 @@ static const struct { PCSTR Title; PCSTR Text; PAPXIMAGE *Icon; } Slides[] = {
       "a button: click it to pick the one you want.", &ShIcons.Display },
     { "Your files", "My Documents keeps your files, My Pictures your photos, My Music your songs. The tasks down the left of each folder "
       "show what you can do: make a new folder, copy, move or delete.", &ShIcons.FDocuments },
-    { "The Internet", "Apex Thundershock 6 takes you to the Web, and blocks pop-up windows you didn't ask for.", &ShIcons.Browser },
+    { "The Internet", "Apex Thundershock 2 takes you to the Web, and blocks pop-up windows you didn't ask for.", &ShIcons.Browser },
     { "Staying safe", "Security Center shows whether your firewall, Automatic Updates and virus protection are on. Keep all three on.", &ShIcons.Shield },
     { "Have fun!", "That's the tour. Enjoy ApexOS 2003! You can take it again any time from All Programs > Accessories.", NULL },
 };

@@ -780,7 +780,7 @@ static const struct { PCSTR Title, Text; } Boards[] = {
       "the programs you use most just one click away. Similar windows group together on the taskbar." },
     { "Upgrading keeps what's yours", "Your accounts and passwords, your documents, your settings and the programs you've installed "
       "all come with you to ApexOS 2003. Setup only replaces Apex99's own files." },
-    { "The Internet, your way", "Apex Thundershock 6 blocks the pop-up windows you didn't ask for, and the Information Bar tells "
+    { "The Internet, your way", "Apex Thundershock 2 blocks the pop-up windows you didn't ask for, and the Information Bar tells "
       "you when it does, so you can still see the ones you want." },
     { "Stay safe", "Security Center keeps an eye on the Apex Firewall, Automatic Updates and virus protection, and lets you know "
       "when something needs your attention." },

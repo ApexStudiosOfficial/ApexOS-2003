@@ -650,6 +650,7 @@ VOID    ShEditPaintBare(PSURFACE s, RECT r, PSH_EDIT e, BOOLEAN Focused, BOOLEAN
 typedef enum { MB_ICON_NONE, MB_ICON_INFO, MB_ICON_QUESTION, MB_ICON_WARNING, MB_ICON_ERROR } SH_MB_ICON;
 /* Buttons: up to 3 labels. The callback gets the button index, or Cancel when closed with X/Esc. */
 typedef VOID (*SH_MSGBOX_CALLBACK)(PVOID Context, int Button);
+VOID TsShowAbout(PSHWINDOW Owner, int Version);   /* Apex Thundershock's About box (1 = 1.0/1999 .. 8 = 8.0/2026) */
 VOID ShMessageBox(PSHWINDOW Owner, PCSTR Title, PCSTR Text, SH_MB_ICON Icon, PCSTR const *Buttons, int Count,
                   int Default, int Cancel, SH_MSGBOX_CALLBACK Callback, PVOID Context);
 /* Open / Save As. The callback gets the full path, or NULL when cancelled. */

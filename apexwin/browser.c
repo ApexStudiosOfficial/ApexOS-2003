@@ -120,7 +120,7 @@ static const char StartPage[] =                /* ApexOS 2003: the start page as
     "<div class=srch><form action='https://html.duckduckgo.com/html/' method=get><b style='color:#003399'>Search the Web</b>&nbsp; "
     "<input type=text name=q size=36> <input type=submit value='Search'></form></div><br>"
     "<span class=hl>Welcome to ApexOS 2003!</span><br>"
-    "<p style='font-size:12px'>Apex Thundershock 6 is ready to go. Type an address in the Address bar, search the Web above, "
+    "<p style='font-size:12px'>Apex Thundershock 2 is ready to go. Type an address in the Address bar, search the Web above, "
     "or start with one of these sites.</p>"
     "<div class=box><div class=bh>Today's Picks</div><div class=bb>"
     "<table width='100%' cellpadding=4 cellspacing=0>"
@@ -131,7 +131,7 @@ static const char StartPage[] =                /* ApexOS 2003: the start page as
     "<tr><td valign=top><a href='https://wiby.me/'><b>Wiby</b></a><br>A search engine for the classic Web.</td>"
     "<td valign=top><a href='http://info.cern.ch/hypertext/WWW/TheProject.html'><b>The First Web Site</b></a><br>Where it all began.</td></tr>"
     "</table></div></div>"
-    "<div class=tip><b>New in Thundershock 6:</b> the pop-up blocker. When a site tries to open a pop-up window, the yellow "
+    "<div class=tip><b>New in Thundershock 2:</b> the pop-up blocker. When a site tries to open a pop-up window, the yellow "
     "Information Bar tells you, and you can choose to see it anyway.</div>"
     "</td>"
     "<td width=190 valign=top>"
@@ -2033,13 +2033,7 @@ static VOID MenuCommand(PSHWINDOW w, int Cmd)
     case CMD_HOME: Navigate(HOME_URL, NULL, 0); ShInvalidateWindow(w); return;
     case CMD_LIVEBAR: LiveHidden = !LiveHidden; LiveSave(); DoLayout(TRUE); ShInvalidateWindow(w); return;
     case CMD_OPTIONS: ShOpenWindow(&BrowserOptionsWindow); return;
-    case CMD_ABOUT: {
-        static PCSTR const ok[] = { "OK" };
-        ShMessageBox(w, "About " APP_NAME, APP_NAME "\nThe web browser of ApexOS 2003 (Apex Browser until Milestone 30)\n\n"
-                     "Tabs, CSS flex and grid, calc(), gradients and shadows, JavaScript, and secure sites over TLS 1.2.",
-                     MB_ICON_INFO, ok, 1, 0, 0, NULL, NULL);
-        return;
-    }
+    case CMD_ABOUT: TsShowAbout(w, 2); return;      /* this version's About box, dressed for its year */
     }
     if (Cmd >= CMD_ENGINE + 10 && Cmd < CMD_ENGINE + 10 + (int)ARRAYSIZE(Engines)) {      /* Favorites: the site's front page */
         CHAR u[HTTP_URL_MAX];

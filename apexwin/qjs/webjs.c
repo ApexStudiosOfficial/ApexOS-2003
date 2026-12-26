@@ -1260,7 +1260,7 @@ static const char Bootstrap[] =
 " get search(){return new URL(U()).search;},get hash(){return new URL(U()).hash;},set hash(h){}};"
 "Object.defineProperty(d,'location',{get(){return g.location;},set(u){__navigate(u);}});"
 "g.history={length:1,state:null,pushState(s){this.state=s;},replaceState(s){this.state=s;},back(){},forward(){},go(){}};"
-"g.navigator={userAgent:'Mozilla/5.0 (Apex99; Apex Thundershock 3.1) QuickJS',appName:'Apex Thundershock',appVersion:'3.1',platform:'Apex99',vendor:'Apex99',"
+"g.navigator={userAgent:'Mozilla/5.0 (Apex99; Apex Thundershock 2.0) QuickJS',appName:'Apex Thundershock',appVersion:'2.0',platform:'Apex99',vendor:'Apex99',"
 " language:'en-US',languages:['en-US'],cookieEnabled:false,onLine:true,hardwareConcurrency:1,maxTouchPoints:0,webdriver:false,"
 " clipboard:{writeText:()=>Promise.resolve(),readText:()=>Promise.resolve('')},sendBeacon:()=>true,serviceWorker:undefined};"
 "g.screen={width:1024,height:768,availWidth:1024,availHeight:728,colorDepth:32,pixelDepth:32};"
