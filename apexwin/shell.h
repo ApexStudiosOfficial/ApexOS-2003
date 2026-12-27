@@ -535,6 +535,7 @@ extern SHWINDOW CdWizWindow;      /* cdburn.c */
 VOID CdWizInitialize(VOID);
 VOID CdSendFiles(PCWSTR const *Paths, ULONG Count);
 BOOLEAN CdStagingFolder(PWCHAR Out, ULONG Chars);
+NTSTATUS CdWriteImage(PCWSTR Root, PCSTR VolumeLabel, PCWSTR OutIso, volatile LONG *Progress, volatile BOOLEAN *Cancel);
 BOOLEAN XpAutoUpdatesOn(VOID);
 extern SHWINDOW MailWindow;                  /* Apex99: Apex Mail (mail99.c) */
 VOID MailInitialize(VOID);
@@ -566,6 +567,7 @@ VOID    MediaPlayerInitialize(VOID);
 VOID    MediaPlayerOpenFile(PCWSTR Path);
 extern SHWINDOW PinballWindow;
 VOID    PinballInitialize(VOID);
+VOID    ShPinballPlayTable(PCWSTR Folder, PCSTR Title, PCSTR Id, PAPXIMAGE Icon16);   /* Apex Pinball Tables: a table in its own folder; NULL Folder for Space Cadet */
 extern SHWINDOW BrowserWindow, BrowserOptionsWindow;
 VOID    BrowserInitialize(VOID);
 VOID    BrowserOpenUrl(PCSTR Url);

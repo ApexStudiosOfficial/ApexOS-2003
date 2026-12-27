@@ -295,17 +295,28 @@ static VOID Descriptor(PUCHAR d, BOOLEAN J, ULONG Total, ULONG PtSize, ULONG PtL
     d[881] = 1;
 }
 
-static VOID WriteThread(PVOID Ctx)
+/* make an ISO 9660 + Joliet image of a folder (synchronously: call it on a thread of your own). Used by the CD
+   Writing Wizard, and by programs (the CD Burner Wizard). One at a time. */
+static volatile LONG ImageBusy;
+NTSTATUS CdWriteImage(PCWSTR Root, PCSTR VolumeLabel, PCWSTR OutIso, volatile LONG *Prog, volatile BOOLEAN *Stop)
 {
-    UNREFERENCED_PARAMETER(Ctx);
+    static volatile LONG dummyP; static volatile BOOLEAN dummyS;
+    if (!Prog) Prog = &dummyP;
+    if (!Stop) Stop = &dummyS;
+    if (!__sync_bool_compare_and_swap(&ImageBusy, 0, 1)) return STATUS_DEVICE_BUSY;
+    CHAR savedLabel[33]; WCHAR savedOut[260];
+    memcpy(savedLabel, Label, sizeof(savedLabel)); memcpy(savedOut, OutPath, sizeof(savedOut));
+    strncpy(Label, VolumeLabel ? VolumeLabel : "CD", sizeof(Label) - 1); Label[sizeof(Label) - 1] = 0;
+    wcsncpy(OutPath, OutIso, ARRAYSIZE(OutPath) - 1);
     NTSTATUS st = STATUS_SUCCESS;
     PUCHAR sec = NULL, dirbuf = NULL, pt = NULL, data = NULL;
     HANDLE out = NULL;
     WCHAR root[260];
+    wcsncpy(root, Root, ARRAYSIZE(root) - 1); root[ARRAYSIZE(root) - 1] = 0;
     LARGE_INTEGER t;
     KeQuerySystemTime(&t);
     RtlTimeToTimeFields(&t, &Now);
-    if (!CdStagingFolder(root, ARRAYSIZE(root)) || !Gather(root)) { st = STATUS_INSUFFICIENT_RESOURCES; goto done; }
+    if (!Gather(root)) { st = STATUS_INSUFFICIENT_RESOURCES; goto done; }
 
     /* the layout: descriptors at 16-18, the four path tables, the directories (ISO, then Joliet), the files */
     ULONG ptSize = PathTable(FALSE, FALSE, NULL), jptSize = PathTable(TRUE, FALSE, NULL);
@@ -358,7 +369,7 @@ static VOID WriteThread(PVOID Ctx)
     ULONGLONG written = 0;
     for (int i = 0; i < NodeCount && NT_SUCCESS(st); i++) {
         if (Nodes[i].Dir || !Nodes[i].Size) continue;
-        if (Cancel) { st = STATUS_CANCELLED; break; }
+        if (*Stop) { st = STATUS_CANCELLED; break; }
         WCHAR p[260];
         NodePath(root, i, p, ARRAYSIZE(p));
         HANDLE in;
@@ -374,7 +385,7 @@ static VOID WriteThread(PVOID Ctx)
             if (pad > got) memset(data + got, 0, pad - got);
             st = WriteAt(out, Nodes[i].Lba + (ULONG)(pos / SECTOR), data, pad);
             pos += got; left -= got; written += got;
-            Progress = (LONG)(TotalBytes ? written * 1000 / TotalBytes : 1000);
+            *Prog = (LONG)(TotalBytes ? written * 1000 / TotalBytes : 1000);
         }
         ZwClose(in);
     }
@@ -385,8 +396,18 @@ done:
     if (pt) ExFreePool(pt);
     if (data) ExFreePool(data);
     DbgPrint("CD: \"%s\": %d items, %u KB -> %S (%08X)\n", Label, NodeCount - 1, (ULONG)(TotalBytes / 1024), OutPath, st);
+    *Prog = 1000;
+    memcpy(Label, savedLabel, sizeof(savedLabel)); memcpy(OutPath, savedOut, sizeof(savedOut));
+    __sync_lock_release(&ImageBusy);
+    return st;
+}
+static VOID WriteThread(PVOID Ctx)
+{
+    UNREFERENCED_PARAMETER(Ctx);
+    WCHAR root[260], out[260]; CHAR lab[33];
+    memcpy(lab, Label, sizeof(lab)); wcscpy(out, OutPath);
+    Result = CdStagingFolder(root, ARRAYSIZE(root)) ? CdWriteImage(root, lab, out, &Progress, &Cancel) : STATUS_OBJECT_PATH_NOT_FOUND;
     Progress = 1000;
-    Result = st;
     Busy = FALSE;
     PsTerminateSystemThread(STATUS_SUCCESS);
 }

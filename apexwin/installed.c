@@ -110,7 +110,10 @@ static VOID Build(VOID)
             RtlAnsiToUnicode(leaf, ARRAYSIZE(leaf), r->Icon);
             wcscpy(p, r->Path);
             PWCHAR s = wcsrchr(p, L'\\');
-            if (s) { s[1] = 0; wcscat(p, leaf); r->IconImage = ShLoadImageFile(p); }
+            ULONG fl = (ULONG)strlen(r->File), pl = (ULONG)wcslen(p);
+            if (strchr(r->Icon, '\\') && pl > fl) { p[pl - fl] = 0; wcscat(p, leaf); r->IconImage = ShLoadImageFile(p); }   /* "SUB\\ICON.AIM": from the product's folder */
+            else if (s) { s[1] = 0; wcscat(p, leaf); r->IconImage = ShLoadImageFile(p); }
+            if (!r->IconImage && s) { wcscpy(p, r->Path); s = wcsrchr(p, L'\\'); PCSTR il = strrchr(r->Icon, '\\'); WCHAR l2[64]; RtlAnsiToUnicode(l2, ARRAYSIZE(l2), il ? il + 1 : r->Icon); s[1] = 0; wcscat(p, l2); r->IconImage = ShLoadImageFile(p); }
         }
         if (!r->IconImage) r->IconImage = ShIcons.Setup;
         SH_PROGRAM *p = &ShPrograms[ShProgramCount];

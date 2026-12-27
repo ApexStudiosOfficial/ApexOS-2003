@@ -49,6 +49,10 @@ static BOOLEAN GameOn, Focus;
 static PSURFACE Frame;
 static CHAR DataFolder[300];
 static BOOLEAN KeyDown[256];
+/* a table from Apex Pinball Tables (ShPinballPlayTable): its own folder, title and high scores */
+static CHAR TableFolder[300], TableId[32], TableTitle[96];
+static PAPXIMAGE TableIcon;
+static BOOLEAN TableAsked;
 
 /* ================================================================ the bridge */
 PVOID ScpAlloc(ULONG n) { return ExAllocatePoolWithTag(NonPagedPool, n ? n : 1, 'pcpS'); }
@@ -135,7 +139,8 @@ VOID ScpSettingsPath(PCHAR Out, int Size)
     if (!ShGetUserFolder(NULL, dir, ARRAYSIZE(dir), TRUE)) return;
     CHAR d[260];
     ShUtf16ToUtf8(d, sizeof(d), dir, (ULONG)wcslen(dir));
-    _snprintf(Out, Size, "%s\\Pinball.ini", d);
+    if (TableFolder[0]) _snprintf(Out, Size, "%s\\Pinball-%s.ini", d, TableId);       /* each table keeps its own high scores */
+    else _snprintf(Out, Size, "%s\\Pinball.ini", d);
 }
 
 /* ---------------------------------------------------------------- dialogs */
@@ -242,6 +247,16 @@ static BOOLEAN FindGame(VOID)
     static PCWSTR const subs[] = { L"\\Program Files\\Windows NT\\Pinball", L"\\Pinball", L"" };
     WCHAR found[300] = L"";
     ULONG foundKind = 0;
+    if (TableFolder[0]) {                        /* an Apex Pinball Tables table */
+        WCHAR w[300];
+        ShUtf8ToUtf16(w, ARRAYSIZE(w), TableFolder, (ULONG)strlen(TableFolder));
+        if (!HasGame(w)) return FALSE;
+        strcpy(DataFolder, TableFolder);
+        SIZE_T n = strlen(DataFolder);
+        if (n && DataFolder[n - 1] != '\\') { DataFolder[n++] = '\\'; DataFolder[n] = 0; }
+        DbgPrint("Pinball: the table \"%s\" in %s\n", TableTitle, DataFolder);
+        return TRUE;
+    }
     /* the copy that comes with ApexOS (\APEX\PINBALL on the disc, C:\ApexOS\PINBALL installed) */
     if (HasGame(L"\\SystemRoot\\PINBALL")) {
         strcpy(DataFolder, "\\SystemRoot\\PINBALL\\");
@@ -496,9 +511,17 @@ static VOID Tick(PSHWINDOW w)
     ShInvalidate(g);
 }
 
+static VOID SetTitle(VOID)
+{
+    PinballWindow.Title = TableFolder[0] ? TableTitle : "3D Pinball for Windows - Space Cadet";
+    PinballWindow.Icon = TableFolder[0] && TableIcon ? TableIcon : ShIcons.Pinball16;
+}
+
 static VOID Opened(PSHWINDOW w)
 {
     UNREFERENCED_PARAMETER(w);
+    if (!TableAsked) { TableFolder[0] = 0; SetTitle(); }      /* opened as 3D Pinball itself: Space Cadet */
+    TableAsked = FALSE;
     Start();
     ShWantFrames();
 }
@@ -508,6 +531,27 @@ static BOOLEAN QueryClose(PSHWINDOW w)
     UNREFERENCED_PARAMETER(w);
     Stop();
     return TRUE;
+}
+
+/* Apex Pinball Tables: play the table in Folder (its PINBALL.DAT, sounds and music); NULL for Space Cadet */
+VOID ShPinballPlayTable(PCWSTR Folder, PCSTR Title, PCSTR Id, PAPXIMAGE Icon16)
+{
+    CHAR f[300] = "";
+    if (Folder) ShUtf16ToUtf8(f, sizeof(f), Folder, (ULONG)wcslen(Folder));
+    BOOLEAN change = strcmp(f, TableFolder) != 0;
+    strncpy(TableFolder, f, sizeof(TableFolder) - 1);
+    strncpy(TableTitle, Title ? Title : "Apex Pinball", sizeof(TableTitle) - 1);
+    strncpy(TableId, Id ? Id : "Table", sizeof(TableId) - 1);
+    TableIcon = Icon16;
+    SetTitle();
+    if (PinballWindow.Open) {
+        if (change || !GameOn) { Stop(); Start(); }
+        ShBringToFront(&PinballWindow);
+        ShInvalidateWindow(&PinballWindow);
+    } else {
+        TableAsked = TRUE;
+        ShOpenWindow(&PinballWindow);
+    }
 }
 
 VOID PinballInitialize(VOID)

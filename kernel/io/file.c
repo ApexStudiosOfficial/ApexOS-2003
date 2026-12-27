@@ -131,7 +131,7 @@ NTSTATUS IoVerifyVolume(PDEVICE_OBJECT RealDevice)
     return st;
 }
 
-/* CD drives: was the disc changed since we last looked? The drive is asked at most every quarter
+/* CD and floppy drives: was the disc changed since we last looked? The drive is asked at most every quarter
    second; a new disc drops the mounted file system and the cached sectors (IoMediaChanged) */
 static VOID IopCheckDisc(PDEVICE_OBJECT Dev)
 {
@@ -219,7 +219,7 @@ NTSTATUS IoCreateFileObject(PCWSTR Path, ULONG Disposition, ULONG Options, ULONG
         return STATUS_SUCCESS;
     }
 
-    if (dev->DeviceType == FILE_DEVICE_CD_ROM) IopCheckDisc(dev);   /* a different disc: mount it afresh */
+    if (dev->DeviceType == FILE_DEVICE_CD_ROM || (dev->Characteristics & FILE_FLOPPY_DISKETTE)) IopCheckDisc(dev);   /* a different disc or floppy: mount it afresh */
     st = IoVerifyVolume(dev);
     if (!NT_SUCCESS(st)) { ObDereferenceObject(fo); return st; }
     fo->Vpb = dev->Vpb;

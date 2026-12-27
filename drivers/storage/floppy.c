@@ -247,7 +247,16 @@ static NTSTATUS FdDispatch(PDEVICE_OBJECT Dev, PIRP Irp)
         if (NT_SUCCESS(st)) info = sp->Parameters.Read.Length;
         break;
     case IRP_MJ_DEVICE_CONTROL:
-        if (sp->Parameters.DeviceIoControl.IoControlCode == IOCTL_DISK_GET_LENGTH_INFO &&
+        if (sp->Parameters.DeviceIoControl.IoControlCode == IOCTL_STORAGE_CHECK_VERIFY) {
+            /* the I/O manager asks before opening a file: a different disk drops the old one's files */
+            if (KeQueryTickCount() < x->EmptyUntil) st = STATUS_NO_MEDIA_IN_DEVICE;
+            else {
+                ExAcquireFastMutex(&FdLock);
+                st = FdCheckChange(Dev) ? STATUS_SUCCESS : STATUS_NO_MEDIA_IN_DEVICE;
+                if (st == STATUS_NO_MEDIA_IN_DEVICE) x->EmptyUntil = KeQueryTickCount() + 2000;
+                ExReleaseFastMutex(&FdLock);
+            }
+        } else if (sp->Parameters.DeviceIoControl.IoControlCode == IOCTL_DISK_GET_LENGTH_INFO &&
             sp->Parameters.DeviceIoControl.OutputBufferLength >= 8) {
             *(PULONGLONG)Irp->UserBuffer = (ULONGLONG)x->Sectors * 512;
             info = 8;

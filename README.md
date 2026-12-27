@@ -67,6 +67,27 @@ Releases come as zips: `ApexOS-x86-64.zip` and `ApexOS-x86.zip` (the edition dis
 ProductKeys.txt), `ApexOSExtras.zip` (Guest Additions, Apex Live, Apex Games, Apex Plus) and
 `ApexOffice.zip` (the four Apex Office editions).
 
+## ApexOS 2003 add-on packs
+
+Separate disks, each with its own Setup (`make packs`, then `tools/mkpacks.py` builds the images
+in `build/packs`). Every program is an .EXE of its own with its own files; the packs only share
+Setup and `packs/common` (code they're built with). Release: `ApexOS2003-Packs.zip`.
+
+| Disk | Programs |
+|---|---|
+| `MESSENGR.IMG` (floppy) | **Apex Messenger 4.0**: sign in, contacts with status and personal messages, conversations with emoticons, nudges and a typing indicator, saved history; the contacts (and ApexBot, who knows the time, the date, sums, jokes and facts) live in the program |
+| `CLEANUP.IMG` (floppy) | **Desktop Cleanup Wizard**: finds the desktop shortcuts you haven't used and moves them to Unused Desktop Shortcuts; offers itself again every 60 days |
+| `PWRTOYS.IMG` (floppy) | **Apex PowerToys**: Tweak UI, Image Resizer, Power Calculator (functions, variables, graphs, conversions), HTML Slide Show Wizard, and SyncToy (synchronize, echo or contribute between two folders) |
+| `MM2003.ISO` (CD) | **ApexOS 2003 Multimedia**: Movie Maker 2 (video clips and pictures, titles and rolling credits, transitions, video effects and captions, music; AVI out), Photo Story (pictures with words, pan and zoom, and music - a song of yours or music it makes - as an AVI), Music Mixer (songs from 22 synthesized loops on six tracks; WAV out), CD Burner Wizard (data CDs as .iso, audio CDs as .bin + .cue, copies of CDs, round CD labels to save or print). Sample pictures, music and a sample video made for the CD |
+| `PINTABLE.ISO` (CD) | **Apex Pinball Tables**: five new tables for 3D Pinball - Grid Runner, The Future We Were Promised, The Apex Guard, Pixel Quest and Christmas Eve Express - each with its own art, lights, palette, sounds and music, and its own high scores. `tools/mkpintables.py` makes them: the playfield is painted from Space Cadet's depth map (the walls and ramps the physics uses), every part is redrawn from its shape, and the sounds and music are synthesized. The Apex Guard art is in `assets/pintables` |
+| `BOARD3D.ISO` (CD) | **Apex Board Games**: Backgammon (Beginner or Expert, undo, statistics) and Checkers 3D (a board you turn, tilt and zoom) |
+
+ApexOS 2003 itself gained: Pinball plays a table from another folder (`ShPinballPlayTable`, used
+by Apex Pinball Tables) and keeps each table's settings and scores apart; `CdWriteImage` makes a
+disc image of any folder (the CD Writing Wizard and the CD Burner Wizard use it); a program's
+icon may be in a sub-folder of its product; and a floppy that is changed in the drive is noticed
+the next time a file on it is opened (as CDs were).
+
 ## Running it in VirtualBox
 
 1. **New VM**: Name `ApexOS`, Type **Other**, Version **Other/Unknown** (32-bit).

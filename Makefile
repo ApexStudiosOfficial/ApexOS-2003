@@ -723,6 +723,29 @@ $(B)/ApexPlus.iso: $(PLUS_FILES) $(B)/plus.stamp tools/mkiso.py
 	APEX_VOLID=APEX_PLUS $(PY) tools/mkiso.py $(B)/plus/disc - $@
 plus: $(B)/ApexPlus.iso
 
+# ------------------------------------------------------------------ ApexOS 2003's packs (the XP era's own programs)
+# Apex Messenger, Desktop Cleanup Wizard and Apex PowerToys (floppies), ApexOS 2003 Multimedia, Apex Pinball
+# Tables and Apex Board Games (CDs). Each program is an Apex program of its own; packs/setup is the Setup of
+# them all, told what to install by the SETUP.INF tools/mkpacks.py writes beside it.
+define PACKPROGRAM
+$(B)/packs/bin/$(1): $(patsubst %.c,$(B)/pobj/%.o,$(2)) $(B)/sdk/APEXOS.DLL
+	@mkdir -p $$(dir $$@)
+	$(LD) -m $(PEEMU) --no-leading-underscore --dll --subsystem windows -e ProgramMain --image-base 0x10000000 -s \
+	    --section-alignment 0x1000 --file-alignment 0x200 -nostdlib -o $$@ $$(filter %.o,$$^) $(B)/sdk/APEXOS.DLL
+	@echo "$(1): $$$$(stat -c %s $$@) bytes"
+endef
+$(B)/pobj/packs/%.o: PCFLAGS += -Ipacks/common
+$(B)/pobj/packs/%.o: packs/common/pk.h
+PK_COMMON := packs/common/pk.c packs/common/pkrt.c
+PACK_PROGS := SETUP:setup CLEANUP:cleanup MESSENGR:messengr TWEAKUI:tweakui IMGRESIZ:imgresiz POWERCAL:powercal SLIDESHW:slideshw SYNCTOY:synctoy BACKGAMN:backgamn CHECKR3D:checkr3d MOVIEMK:moviemk PHOTOSTY:photosty MUSICMIX:musicmix CDBURNER:cdburner PINTABLE:pintable
+$(foreach p,$(PACK_PROGS),$(eval $(call PACKPROGRAM,$(firstword $(subst :, ,$(p))).EXE,$(wildcard packs/$(lastword $(subst :, ,$(p)))/*.c) $(PK_COMMON))))
+PACK_FILES := $(foreach p,$(PACK_PROGS),$(B)/packs/bin/$(firstword $(subst :, ,$(p))).EXE)
+$(B)/packs.stamp: $(PACK_FILES) tools/mkpacks.py tools/w2kicons.py
+	$(PY) tools/mkpacks.py $(B)/packs
+	@touch $@
+packs: $(B)/packs.stamp
+.PHONY: packs
+
 # ------------------------------------------------------------------ the Apex Live disc (Milestone 32)
 # Like Windows Live Essentials: Setup lets you pick the programs. They're Apex programs built on
 # Apex Office's Ribbon (office/common), so each architecture has its own folder (LIVE, LIVE64).
